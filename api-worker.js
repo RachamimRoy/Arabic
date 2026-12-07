@@ -1,19 +1,254 @@
-const ALLOWED_ORIGINS = new Set([
-  "https://rachamimroy.github.io",
-  "http://localhost:8000",
-]);
+const APP_ORIGIN = "https://rachamimroy.github.io";
+const SPREADSHEET_ID = "1oOI5YFHJ2K8fDkMTykxogmslsszNNFZEd1Ol8Nwk6_U";
+const LOCALHOST_ORIGINS = new Set(["http://localhost:8000"]);
+const MAX_BODY_BYTES = 1024 * 1024;
+const RATE_LIMITS = Object.freeze({
+  "generate": { limit: 5, windowMs: 60_000 },
+  "evaluate": { limit: 30, windowMs: 60_000 },
+  "pilot-speech": { limit: 10, windowMs: 60_000 },
+  "vocabulary-speech": { limit: 20, windowMs: 60_000 },
+  "google-login": { limit: 5, windowMs: 60_000 },
+  "lessons": { limit: 60, windowMs: 60_000 },
+  "vocabulary": { limit: 60, windowMs: 60_000 },
+  "progress-read": { limit: 60, windowMs: 60_000 },
+  "save-progress": { limit: 30, windowMs: 60_000 },
+  "reset-progress": { limit: 5, windowMs: 60_000 },
+});
 
-function cors(origin) {
-  const allowed = ALLOWED_ORIGINS.has(origin) ? origin : "https://rachamimroy.github.io";
+function isAllowedOrigin(origin, env) {
+  if (!origin) return false;
+  if (origin === APP_ORIGIN) return true;
+  return env?.ENVIRONMENT === "development"
+    && env?.ALLOW_LOCALHOST_ORIGIN === "true"
+    && LOCALHOST_ORIGINS.has(origin);
+}
+
+function cors(origin, env) {
+  if (!isAllowedOrigin(origin, env)) return {};
   return {
-    "Access-Control-Allow-Origin": allowed,
+    "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Expose-Headers": "Retry-After",
     "Vary": "Origin",
   };
 }
 
-const SPREADSHEET_ID = "1oOI5YFHJ2K8fDkMTykxogmslsszNNFZEd1Ol8Nwk6_U";
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function json(data, status, origin, env) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", ...cors(origin, env) },
+  });
+}
+
+async function readJsonBody(request, maxBytes = MAX_BODY_BYTES) {
+  const contentType = request.headers.get("Content-Type") || "";
+  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
+    throw new HttpError(415, "Content-Type must be application/json");
+  }
+
+  const contentLength = request.headers.get("Content-Length");
+  if (contentLength !== null) {
+    if (!/^\d+$/.test(contentLength) || Number(contentLength) > maxBytes) {
+      throw new HttpError(413, "Request body too large");
+    }
+  }
+
+  if (!request.body) throw new HttpError(400, "Request body is required");
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new HttpError(413, "Request body too large");
+    }
+    chunks.push(value);
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new HttpError(400, "Request body must be valid UTF-8");
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new HttpError(400, "Request body must be valid JSON");
+  }
+}
+
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function requireKeys(body, required, optional = []) {
+  const allowed = new Set(["action", ...required, ...optional]);
+  if (Object.keys(body).some(key => !allowed.has(key))) {
+    throw new HttpError(400, "Unexpected request field");
+  }
+  if (required.some(key => !Object.hasOwn(body, key))) {
+    throw new HttpError(400, "Missing request field");
+  }
+}
+
+function stringField(value, name, max, { optional = false } = {}) {
+  if (optional && value === undefined) return "";
+  if (typeof value !== "string" || !value.trim() || value.length > max) {
+    throw new HttpError(400, `Invalid ${name}`);
+  }
+  return value.trim();
+}
+
+function validateBody(body) {
+  if (!isRecord(body) || typeof body.action !== "string") {
+    throw new HttpError(400, "Invalid request");
+  }
+
+  switch (body.action) {
+    case "generate":
+      requireKeys(body, ["word", "meaning"], ["grammar"]);
+      stringField(body.word, "word", 100);
+      stringField(body.meaning, "meaning", 200);
+      if (body.grammar !== undefined) stringField(body.grammar, "grammar", 200, { optional: true });
+      break;
+    case "evaluate":
+      requireKeys(body, ["word", "acceptedMeanings", "answer"]);
+      stringField(body.word, "word", 100);
+      stringField(body.answer, "answer", 300);
+      if (!Array.isArray(body.acceptedMeanings) || body.acceptedMeanings.length < 1 || body.acceptedMeanings.length > 10) {
+        throw new HttpError(400, "Invalid acceptedMeanings");
+      }
+      body.acceptedMeanings.forEach(value => stringField(value, "accepted meaning", 100));
+      break;
+    case "pilot-speech":
+      requireKeys(body, ["text"]);
+      stringField(body.text, "text", 500);
+      if (!AUDIO_PILOT_TEXTS.has(body.text.trim())) throw new HttpError(400, "Invalid pilot text");
+      break;
+    case "vocabulary-speech":
+      requireKeys(body, ["sheet", "id", "kind"]);
+      stringField(body.sheet, "sheet", 120);
+      stringField(body.id, "id", 160);
+      if (!["word", "sentence"].includes(body.kind)) throw new HttpError(400, "Invalid kind");
+      break;
+    case "google-login":
+      requireKeys(body, ["credential"], ["anonymousUserId"]);
+      stringField(body.credential, "credential", 5000);
+      if (body.anonymousUserId !== undefined && body.anonymousUserId !== "" && (typeof body.anonymousUserId !== "string" || !/^[a-f0-9]{32}$/i.test(body.anonymousUserId))) {
+        throw new HttpError(400, "Invalid anonymous user code");
+      }
+      break;
+    case "save-progress":
+      requireKeys(body, ["state"], ["userId", "sessionToken"]);
+      if (body.userId !== undefined && body.userId !== "" && (typeof body.userId !== "string" || !/^[a-f0-9]{32}$/i.test(body.userId))) {
+        throw new HttpError(400, "Invalid user code");
+      }
+      if (body.sessionToken !== undefined && body.sessionToken !== "" && (typeof body.sessionToken !== "string" || !/^[a-f0-9]{64}$/i.test(body.sessionToken))) {
+        throw new HttpError(400, "Invalid session token");
+      }
+      if (!body.userId && !body.sessionToken) throw new HttpError(400, "User identity is required");
+      if (!isRecord(body.state) || JSON.stringify(body.state).length > 900_000) {
+        throw new HttpError(400, "Invalid progress state");
+      }
+      break;
+    case "reset-progress":
+      requireKeys(body, [], ["userId", "sessionToken"]);
+      if (body.userId !== undefined && body.userId !== "" && (typeof body.userId !== "string" || !/^[a-f0-9]{32}$/i.test(body.userId))) {
+        throw new HttpError(400, "Invalid user code");
+      }
+      if (body.sessionToken !== undefined && body.sessionToken !== "" && (typeof body.sessionToken !== "string" || !/^[a-f0-9]{64}$/i.test(body.sessionToken))) {
+        throw new HttpError(400, "Invalid session token");
+      }
+      if (!body.userId && !body.sessionToken) throw new HttpError(400, "User identity is required");
+      break;
+    default:
+      throw new HttpError(400, "Unknown action");
+  }
+  return body;
+}
+
+let lastRateLimitCleanup = 0;
+
+async function enforceRateLimit(env, action, request, now = Date.now()) {
+  const policy = RATE_LIMITS[action];
+  if (!policy) throw new HttpError(400, "Unknown action");
+  if (!env.DB) throw new HttpError(503, "Rate limiting is unavailable");
+
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS api_rate_limits (
+      rate_key TEXT PRIMARY KEY,
+      window_start INTEGER NOT NULL,
+      request_count INTEGER NOT NULL
+    )
+  `).run();
+
+  const clientAddress = request.headers.get("CF-Connecting-IP") || "unknown";
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clientAddress)));
+  const clientKey = [...digest].map(value => value.toString(16).padStart(2, "0")).join("");
+  const rateKey = `${action}:${clientKey}`;
+  const windowStart = Math.floor(now / policy.windowMs) * policy.windowMs;
+  const row = await env.DB.prepare(`
+    INSERT INTO api_rate_limits (rate_key, window_start, request_count)
+    VALUES (?, ?, 1)
+    ON CONFLICT(rate_key) DO UPDATE SET
+      request_count = CASE
+        WHEN api_rate_limits.window_start = excluded.window_start THEN api_rate_limits.request_count + 1
+        ELSE 1
+      END,
+      window_start = excluded.window_start
+    RETURNING request_count
+  `).bind(rateKey, windowStart).first();
+
+  if (now - lastRateLimitCleanup > 60 * 60 * 1000) {
+    lastRateLimitCleanup = now;
+    await env.DB.prepare("DELETE FROM api_rate_limits WHERE window_start < ?")
+      .bind(now - 24 * 60 * 60 * 1000).run();
+  }
+
+  const count = Number(row?.request_count || 0);
+  if (count > policy.limit) {
+    const retryAfter = Math.max(1, Math.ceil((windowStart + policy.windowMs - now) / 1000));
+    throw new HttpError(429, `Rate limit exceeded. Retry in ${retryAfter} seconds.`);
+  }
+}
+
+function safeTokenMatch(received, expected) {
+  const a = new TextEncoder().encode(received);
+  const b = new TextEncoder().encode(expected);
+  let difference = a.length ^ b.length;
+  const length = Math.max(a.length, b.length);
+  for (let i = 0; i < length; i++) difference |= (a[i] || 0) ^ (b[i] || 0);
+  return difference === 0;
+}
+
+function requireAdmin(request, env) {
+  const expected = typeof env.ADMIN_TOKEN === "string" ? env.ADMIN_TOKEN : "";
+  if (expected.length < 32 || expected.length > 256) throw new HttpError(503, "Admin access is not configured");
+  const header = request.headers.get("Authorization") || "";
+  const match = /^Bearer ([A-Za-z0-9_-]{32,256})$/.exec(header);
+  if (!match || !safeTokenMatch(match[1], expected)) throw new HttpError(401, "Unauthorized");
+}
+
+
 const GOOGLE_CLIENT_ID = "174097869132-96j8tu8po9hot556h35d92267gb52mc2.apps.googleusercontent.com";
 const AUDIO_PILOT_TEXTS = new Set([
   "جُزْء",
@@ -67,12 +302,6 @@ async function activeLessonSheets() {
   }).map(row => String(row[sheetColumn] || "").trim()).filter(Boolean));
 }
 
-function json(data, status, origin) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "Content-Type": "application/json; charset=utf-8", ...cors(origin) },
-  });
-}
 
 function clean(value, max = 500) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -140,6 +369,9 @@ async function verifyGoogleCredential(credential) {
 
 async function resolveProgressUser(env, userIdValue, sessionTokenValue) {
   const sessionToken = clean(sessionTokenValue, 64).toLowerCase();
+  if (sessionTokenValue) {
+    if (!SESSION_TOKEN_PATTERN.test(sessionToken)) throw new HttpError(401, "Invalid session");
+  }
   if (SESSION_TOKEN_PATTERN.test(sessionToken)) {
     await ensureAuthTables(env);
     const row = await env.DB.prepare(
@@ -305,7 +537,7 @@ async function callOpenAI(env, instructions, input, schemaName, schema) {
   });
 
   const data = await response.json();
-  if (!response.ok) throw new Error(data?.error?.message || "OpenAI request failed");
+  if (!response.ok) throw new HttpError(502, "Upstream service unavailable");
   const outputText = data.output
     ?.flatMap(item => item.content || [])
     ?.find(item => item.type === "output_text")?.text;
@@ -390,8 +622,7 @@ async function generatePilotSpeech(env, body) {
     }),
   });
   if (!response.ok) {
-    const details = await response.text();
-    throw new Error(`Speech generation failed (${response.status}): ${details.slice(0, 300)}`);
+    throw new HttpError(502, "Upstream service unavailable");
   }
   return { audioBase64: arrayBufferToBase64(await response.arrayBuffer()), mimeType: "audio/mpeg" };
 }
@@ -440,8 +671,7 @@ async function generateVocabularySpeech(env, body) {
     }),
   });
   if (!response.ok) {
-    const details = await response.text();
-    throw new Error(`Speech generation failed (${response.status}): ${details.slice(0, 300)}`);
+    throw new HttpError(502, "Upstream service unavailable");
   }
   return { id, kind, audioBase64: arrayBufferToBase64(await response.arrayBuffer()), mimeType: "audio/mpeg" };
 }
@@ -449,52 +679,72 @@ async function generateVocabularySpeech(env, body) {
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
-    if (request.method === "OPTIONS") return new Response(null, { headers: cors(origin) });
-    if (request.method === "GET") {
-      const url = new URL(request.url);
-      const action = url.searchParams.get("action");
-      if (action === "lessons" || action === "vocabulary") {
-        if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed" }, 403, origin);
-        try {
-          const sheet = action === "lessons" ? "Lessons" : url.searchParams.get("sheet");
-          if (!sheet) return json({ error: "Missing sheet" }, 400, origin);
-          if (action === "vocabulary" && !(await activeLessonSheets()).has(sheet)) return json({ error: "Unknown or inactive lesson" }, 400, origin);
-          return new Response(await fetchSheet(sheet), {headers:{"Content-Type":"text/csv; charset=utf-8","Cache-Control":"public, max-age=60",...cors(origin)}});
-        } catch (error) {
-          return json({ error: error.message || "Could not load spreadsheet" }, 502, origin);
-        }
-      }
-      if (action === "progress") {
-        if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed" }, 403, origin);
-        const userId = await resolveProgressUser(env, url.searchParams.get("user"), url.searchParams.get("session"));
-        return json(await loadProgress(env, userId), 200, origin);
-      }
-      return json({ ok: true, service: "arabic-app-api", version: "17.6-audio-batch" }, 200, origin);
-    }
-    if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
-    if (!ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed" }, 403, origin);
+    const originAllowed = !origin || isAllowedOrigin(origin, env);
+    if (!originAllowed) return json({ error: "Origin not allowed" }, 403, "", env);
 
+    if (request.method === "OPTIONS") {
+      if (!origin || !isAllowedOrigin(origin, env)) return new Response(null, { status: 403 });
+      return new Response(null, { status: 204, headers: cors(origin, env) });
+    }
+
+    const url = new URL(request.url);
     try {
-      const body = await request.json();
+      if (request.method === "GET") {
+        const action = url.searchParams.get("action");
+        if (action === "lessons" || action === "vocabulary") {
+          if (origin && !isAllowedOrigin(origin, env)) throw new HttpError(403, "Origin not allowed");
+          await enforceRateLimit(env, action, request);
+          const sheet = action === "lessons" ? "Lessons" : url.searchParams.get("sheet");
+          if (!sheet || sheet.length > 120) throw new HttpError(400, "Invalid sheet");
+          if (action === "vocabulary" && !(await activeLessonSheets()).has(sheet)) {
+            throw new HttpError(400, "Unknown or inactive lesson");
+          }
+          const csv = await fetchSheet(sheet);
+          return new Response(csv, {
+            headers: { "Content-Type": "text/csv; charset=utf-8", "Cache-Control": "public, max-age=60", ...cors(origin, env) },
+          });
+        }
+        if (action === "progress") {
+          await enforceRateLimit(env, "progress-read", request);
+          const userId = await resolveProgressUser(env, url.searchParams.get("user"), url.searchParams.get("session"));
+          return json(await loadProgress(env, userId), 200, origin, env);
+        }
+        return json({ ok: true, service: "arabic-app-api", version: "17.7-security" }, 200, origin, env);
+      }
+
+      if (request.method !== "POST") throw new HttpError(405, "Method not allowed");
+      const body = validateBody(await readJsonBody(request));
+      const action = body.action;
+      if (action === "pilot-speech" || action === "vocabulary-speech") requireAdmin(request, env);
+      await enforceRateLimit(env, action, request);
+
       let result;
-      if (body.action === "generate") result = await generateExample(env, body);
-      else if (body.action === "evaluate") result = await evaluateAnswer(env, body);
-      else if (body.action === "pilot-speech") result = await generatePilotSpeech(env, body);
-      else if (body.action === "vocabulary-speech") result = await generateVocabularySpeech(env, body);
-      else if (body.action === "google-login") result = await signInWithGoogle(env, body.credential, body.anonymousUserId);
-      else if (body.action === "save-progress") {
+      if (action === "generate") result = await generateExample(env, body);
+      else if (action === "evaluate") result = await evaluateAnswer(env, body);
+      else if (action === "pilot-speech") result = await generatePilotSpeech(env, body);
+      else if (action === "vocabulary-speech") result = await generateVocabularySpeech(env, body);
+      else if (action === "google-login") result = await signInWithGoogle(env, body.credential, body.anonymousUserId);
+      else if (action === "save-progress") {
         const userId = await resolveProgressUser(env, body.userId, body.sessionToken);
         result = await saveProgress(env, userId, body.state);
-      }
-      else if (body.action === "reset-progress") {
+      } else if (action === "reset-progress") {
         const userId = await resolveProgressUser(env, body.userId, body.sessionToken);
         result = await resetProgress(env, userId);
       }
-      else return json({ error: "Unknown action" }, 400, origin);
-      return json(result, 200, origin);
+
+      return json(result, 200, origin, env);
     } catch (error) {
-      console.error(error);
-      return json({ error: error.message || "Unexpected error" }, 500, origin);
+      const status = error instanceof HttpError ? error.status : 500;
+      if (error instanceof HttpError && error.status === 429) {
+        const match = /Retry in (\d+) seconds/.exec(error.message);
+        const headers = { "Retry-After": match?.[1] || "60", ...cors(origin, env) };
+        return new Response(JSON.stringify({ error: "Rate limit exceeded" }), {
+          status, headers: { "Content-Type": "application/json; charset=utf-8", ...headers },
+        });
+      }
+      if (!(error instanceof HttpError)) console.error("Worker request failed", { method: request.method });
+      const message = error instanceof HttpError ? error.message : "Request failed";
+      return json({ error: message }, status, origin, env);
     }
   },
 };
