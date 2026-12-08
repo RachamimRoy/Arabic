@@ -1,4 +1,4 @@
-const API_URL='https://arabicapptest.roy-rachamim.workers.dev';
+const API_URL=location.hostname==="arabic-test-5t1.pages.dev"?'https://arabic-staging-api.roy-rachamim.workers.dev':'https://arabicapptest.roy-rachamim.workers.dev';
 const GOOGLE_CLIENT_ID='174097869132-96j8tu8po9hot556h35d92267gb52mc2.apps.googleusercontent.com';
 const STORAGE_KEY='shway-shway-session-progress-v1';
 const USER_CODE_KEY='arabic-app-user-code-v1';
