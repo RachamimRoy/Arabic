@@ -13,3 +13,10 @@ test("browser scripts parse after security UI changes", async () => {
     for (const source of inlineScripts) assert.doesNotThrow(() => new Function(source), file);
   }
 });
+
+
+test("app sends progress lookup credentials in a POST body", async () => {
+  const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(app, /api\(\{action:'progress-read'/);
+  assert.doesNotMatch(app, /\?action=progress&/);
+});
