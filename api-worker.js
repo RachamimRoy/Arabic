@@ -1,4 +1,4 @@
-const APP_ORIGIN = "https://rachamimroy.github.io";
+const DEFAULT_APP_ORIGIN = "https://rachamimroy.github.io";
 const SPREADSHEET_ID = "1oOI5YFHJ2K8fDkMTykxogmslsszNNFZEd1Ol8Nwk6_U";
 const LOCALHOST_ORIGINS = new Set(["http://localhost:8000"]);
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -17,7 +17,7 @@ const RATE_LIMITS = Object.freeze({
 
 function isAllowedOrigin(origin, env) {
   if (!origin) return false;
-  if (origin === APP_ORIGIN) return true;
+  if (origin === (env?.APP_ORIGIN || DEFAULT_APP_ORIGIN)) return true;
   return env?.ENVIRONMENT === "development"
     && env?.ALLOW_LOCALHOST_ORIGIN === "true"
     && LOCALHOST_ORIGINS.has(origin);
@@ -579,6 +579,17 @@ async function generateExample(env, body) {
   );
 }
 
+function normalizeHebrewAnswer(value) {
+  return String(value || "").normalize("NFKD").replace(/[\\u0591-\\u05C7]/g, "").replace(/[.,!?():-]/g, " ").replace(/\\s+/g, " ").trim().toLowerCase();
+}
+
+function evaluateAnswerWithoutAI(body) {
+  const answer = normalizeHebrewAnswer(body.answer);
+  const accepted = body.acceptedMeanings.map(normalizeHebrewAnswer).filter(Boolean);
+  const correct = accepted.includes(answer);
+  return { correct, correction: correct ? "" : body.acceptedMeanings.join(" / ") };
+}
+
 async function evaluateAnswer(env, body) {
   const word = clean(body.word, 100);
   const accepted = Array.isArray(body.acceptedMeanings)
@@ -726,7 +737,7 @@ export default {
 
       let result;
       if (action === "generate") result = await generateExample(env, body);
-      else if (action === "evaluate") result = await evaluateAnswer(env, body);
+      else if (action === "evaluate") result = env.DISABLE_OPENAI === "true" ? evaluateAnswerWithoutAI(body) : await evaluateAnswer(env, body);
       else if (action === "pilot-speech") result = await generatePilotSpeech(env, body);
       else if (action === "vocabulary-speech") result = await generateVocabularySpeech(env, body);
       else if (action === "google-login") result = await signInWithGoogle(env, body.credential, body.anonymousUserId);
