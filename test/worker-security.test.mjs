@@ -182,3 +182,25 @@ test("does not expose upstream provider errors", async () => {
   assert.equal(body.includes("private account diagnostic"), false);
   assert.equal(body, '{"error":"Upstream service unavailable"}');
 });
+
+
+test("rejects legacy progress credentials in GET query strings", async () => {
+  const userId = "a".repeat(32);
+  const request = new Request(`https://worker.example/api?action=progress&user=${userId}`, {
+    headers: { Origin: allowedOrigin, "CF-Connecting-IP": "203.0.113.5" },
+  });
+  const response = await worker.fetch(request, {});
+  assert.equal(response.status, 405);
+  assert.equal((await response.text()).includes(userId), false);
+});
+
+test("reads anonymous progress through a POST JSON body", async () => {
+  const response = await worker.fetch(post({ action: "progress-read", userId: "a".repeat(32) }), { DB: mockDb() });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { found: false, state: null });
+});
+
+test("validates POST progress-read identity before touching the database", async () => {
+  const response = await worker.fetch(post({ action: "progress-read", sessionToken: "short" }), {});
+  assert.equal(response.status, 400);
+});
