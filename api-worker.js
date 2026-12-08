@@ -157,6 +157,16 @@ function validateBody(body) {
         throw new HttpError(400, "Invalid anonymous user code");
       }
       break;
+    case "progress-read":
+      requireKeys(body, [], ["userId", "sessionToken"]);
+      if (body.userId !== undefined && body.userId !== "" && (typeof body.userId !== "string" || !/^[a-f0-9]{32}$/i.test(body.userId))) {
+        throw new HttpError(400, "Invalid user code");
+      }
+      if (body.sessionToken !== undefined && body.sessionToken !== "" && (typeof body.sessionToken !== "string" || !/^[a-f0-9]{64}$/i.test(body.sessionToken))) {
+        throw new HttpError(400, "Invalid session token");
+      }
+      if (!body.userId && !body.sessionToken) throw new HttpError(400, "User identity is required");
+      break;
     case "save-progress":
       requireKeys(body, ["state"], ["userId", "sessionToken"]);
       if (body.userId !== undefined && body.userId !== "" && (typeof body.userId !== "string" || !/^[a-f0-9]{32}$/i.test(body.userId))) {
@@ -704,11 +714,7 @@ export default {
             headers: { "Content-Type": "text/csv; charset=utf-8", "Cache-Control": "public, max-age=60", ...cors(origin, env) },
           });
         }
-        if (action === "progress") {
-          await enforceRateLimit(env, "progress-read", request);
-          const userId = await resolveProgressUser(env, url.searchParams.get("user"), url.searchParams.get("session"));
-          return json(await loadProgress(env, userId), 200, origin, env);
-        }
+        if (action === "progress") throw new HttpError(405, "Method not allowed");
         return json({ ok: true, service: "arabic-app-api", version: "17.7-security" }, 200, origin, env);
       }
 
@@ -724,7 +730,10 @@ export default {
       else if (action === "pilot-speech") result = await generatePilotSpeech(env, body);
       else if (action === "vocabulary-speech") result = await generateVocabularySpeech(env, body);
       else if (action === "google-login") result = await signInWithGoogle(env, body.credential, body.anonymousUserId);
-      else if (action === "save-progress") {
+      else if (action === "progress-read") {
+        const userId = await resolveProgressUser(env, body.userId, body.sessionToken);
+        result = await loadProgress(env, userId);
+      } else if (action === "save-progress") {
         const userId = await resolveProgressUser(env, body.userId, body.sessionToken);
         result = await saveProgress(env, userId, body.state);
       } else if (action === "reset-progress") {
