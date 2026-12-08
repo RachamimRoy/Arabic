@@ -85,8 +85,11 @@ async function run(){
     const job=state.queue.shift();el('current').textContent=job.text;el('status').textContent=`מייצר ${job.kind==='word'?'מילה':'משפט'} · ${state.processed+1} מתוך ${state.processed+state.queue.length+1}`;
     try{await requestAudio(job)}catch(error){
       if(error.status===401||error.status===503){
-        state.running=false;state.queue=[];state.adminToken='';el('adminToken').value='';el('start').disabled=false;el('pause').disabled=true;
-        el('status').textContent='הטוקן חסר או נדחה. בדוק אותו ונסה שוב.';return
+        const tokenRejected=error.status===401;
+        state.running=false;state.queue=[];state.adminToken='';el('adminToken').value='';el('start').disabled=false;el('pause').disabled=true;el('download').disabled=!state.files.size;
+        el('status').textContent=tokenRejected?'הטוקן לא התקבל. בדוק אותו ונסה שוב.':'יצירת אודיו אינה זמינה כרגע. בדוק את הגדרת ה־Worker.';
+        if(state.files.size)el('status').textContent+=' הקבצים שכבר נוצרו עדיין זמינים להורדה.';
+        return
       }
       if(error.status===429){
         state.queue.unshift(job);const waitSeconds=Number(error.retryAfter)||60;
