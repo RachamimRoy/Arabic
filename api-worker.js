@@ -583,6 +583,7 @@ function normalizeHebrewAnswer(value) {
   return String(value || "").normalize("NFKD").replace(/[\u0591-\u05C7]/g, "").replace(/[.,!?():-]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
 }
 
+// Staging avoids OpenAI spend and checks only normalized spreadsheet translations.
 function evaluateAnswerWithoutAI(body) {
   const answer = normalizeHebrewAnswer(body.answer);
   const accepted = body.acceptedMeanings.map(normalizeHebrewAnswer).filter(Boolean);
