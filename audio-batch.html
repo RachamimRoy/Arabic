@@ -11,6 +11,7 @@
     h1{margin:0 0 6px;font-size:29px}.intro{margin:0 0 20px;color:var(--muted);line-height:1.5}.panel{border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 4px 0 #ddd;margin-bottom:16px}
     .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:var(--soft);border-radius:10px;padding:12px;text-align:center}.stat strong{display:block;font-size:24px}.stat span{font-size:13px;color:var(--muted)}
     .lessons{display:grid;gap:8px;margin-top:15px;max-height:240px;overflow:auto}.lesson{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--line);border-radius:9px}.lesson small{color:var(--muted);margin-inline-start:auto}
+    .admin-token{display:grid;gap:7px;margin:14px 0 0;font-size:14px;font-weight:700}.admin-token input{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font:inherit}
     .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{border:0;border-radius:9px;padding:12px 17px;background:var(--blue);color:#fff;font-weight:700;font-size:15px;box-shadow:0 4px 0 var(--blue2);cursor:pointer}button.secondary{background:#777;box-shadow:0 4px 0 #555}button.green{background:var(--green);box-shadow:0 4px 0 #46a302}button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-allowed}
     .progress{height:18px;border-radius:999px;background:#eee;overflow:hidden;margin:16px 0 8px}.bar{height:100%;width:0;background:var(--green);transition:width .25s}.status{color:var(--muted);line-height:1.5}.current{font-size:21px;direction:rtl;margin-top:11px;min-height:34px}.errors{color:#b62f2f;margin-top:10px;white-space:pre-wrap;font-size:13px;max-height:150px;overflow:auto}.note{font-size:13px;color:var(--muted);line-height:1.5;margin-top:14px}
     @media(max-width:560px){main{margin-top:18px}.summary{grid-template-columns:1fr}.actions button{width:100%}}
@@ -20,6 +21,9 @@
 <main>
   <h1>יצירת אודיו לכל המאגר</h1>
   <p class="intro">הכלי קורא את השיעורים הפעילים מהגיליון, מייצר MP3 למילה ולמשפט, ומרכז הכול בקובץ ZIP אחד.</p>
+  <label class="admin-token">ADMIN_TOKEN
+    <input id="adminToken" type="password" autocomplete="off" spellcheck="false" placeholder="הדבק את הטוקן הסודי ליצירת אודיו">
+  </label>
   <section class="panel">
     <div class="summary">
       <div class="stat"><strong id="wordCount">—</strong><span>מילים</span></div>
@@ -43,7 +47,7 @@
 </main>
 <script>
 const API_URL='https://arabicapptest.roy-rachamim.workers.dev';
-const state={lessons:[],items:[],queue:[],files:new Map(),failures:[],running:false,paused:false,processed:0};
+const state={lessons:[],items:[],queue:[],files:new Map(),failures:[],running:false,paused:false,processed:0,adminToken:''};
 const el=id=>document.getElementById(id);
 
 function parseCsv(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++}else if(c==='"')quoted=!quoted;else if(c===','&&!quoted){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(v=>v!==''))rows.push(row);row=[];cell=''}else cell+=c}row.push(cell);if(row.some(v=>v!==''))rows.push(row);return rows}
@@ -70,8 +74,8 @@ async function load(){
 }
 
 async function requestAudio(job){
-  const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'vocabulary-speech',sheet:job.sheet,id:job.id,kind:job.kind})});
-  const data=await response.json();if(!response.ok)throw new Error(data.error||'יצירת האודיו נכשלה');
+  const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${state.adminToken}`},body:JSON.stringify({action:'vocabulary-speech',sheet:job.sheet,id:job.id,kind:job.kind})});
+  const data=await response.json();if(!response.ok){const error=new Error(data.error||'יצירת האודיו נכשלה');error.status=response.status;error.retryAfter=response.headers.get('Retry-After');throw error}
   const bytes=Uint8Array.from(atob(data.audioBase64),c=>c.charCodeAt(0));state.files.set(`audio/${safeName(job.id)}-${job.kind}.mp3`,bytes);
 }
 async function run(){
@@ -79,15 +83,33 @@ async function run(){
   while(state.queue.length&&state.running){
     if(state.paused){await new Promise(resolve=>setTimeout(resolve,300));continue}
     const job=state.queue.shift();el('current').textContent=job.text;el('status').textContent=`מייצר ${job.kind==='word'?'מילה':'משפט'} · ${state.processed+1} מתוך ${state.processed+state.queue.length+1}`;
-    try{await requestAudio(job)}catch(error){state.failures.push({...job,error:error.message});el('errors').textContent=state.failures.map(x=>`${x.id}-${x.kind}: ${x.error}`).join('\n')}
+    try{await requestAudio(job)}catch(error){
+      if(error.status===401||error.status===503){
+        const tokenRejected=error.status===401;
+        state.running=false;state.queue=[];state.adminToken='';el('adminToken').value='';el('start').disabled=false;el('pause').disabled=true;el('download').disabled=!state.files.size;
+        el('status').textContent=tokenRejected?'הטוקן לא התקבל. בדוק אותו ונסה שוב.':'יצירת אודיו אינה זמינה כרגע. בדוק את הגדרת ה־Worker.';
+        if(state.files.size)el('status').textContent+=' הקבצים שכבר נוצרו עדיין זמינים להורדה.';
+        return
+      }
+      if(error.status===429){
+        state.queue.unshift(job);const waitSeconds=Number(error.retryAfter)||60;
+        el('status').textContent=`הגעת למגבלת הקצב. ממשיך בעוד ${waitSeconds} שניות.`;
+        await new Promise(resolve=>setTimeout(resolve,waitSeconds*1000+250));continue
+      }
+      state.failures.push({...job,error:error.message});el('errors').textContent=state.failures.map(x=>`${x.id}-${x.kind}: ${x.error}`).join('\\n')
+    }
+    await new Promise(resolve=>setTimeout(resolve,3200));
     state.processed++;setProgress();
   }
   if(!state.running)return;
-  state.running=false;el('pause').disabled=true;el('download').disabled=!state.files.size;el('current').textContent='';
+  state.running=false;state.adminToken='';el('adminToken').value='';el('pause').disabled=true;el('download').disabled=!state.files.size;el('current').textContent='';
   el('status').textContent=state.failures.length?`הסתיים עם ${state.failures.length} קבצים שנכשלו. אפשר להוריד את שאר הקבצים.`:'הכול מוכן. אפשר להוריד את קובץ ה־ZIP.';updateCounts();
 }
 el('start').addEventListener('click',()=>{
   if(state.processed&&!confirm('להתחיל יצירה חדשה? הקבצים שנוצרו בזיכרון יימחקו.'))return;
+  const adminToken=el('adminToken').value.trim();
+  if(!adminToken){el('status').textContent='נדרש ADMIN_TOKEN כדי להתחיל';return}
+  state.adminToken=adminToken;
   state.files.clear();state.failures=[];state.processed=0;el('errors').textContent='';
   const selected=new Set([...document.querySelectorAll('input[data-sheet]:checked')].map(x=>x.dataset.sheet));
   state.queue=state.items.filter(x=>selected.has(x.sheet)).flatMap(x=>[{...x,kind:'word',text:x.word},...(x.sentence?[{...x,kind:'sentence',text:x.sentence}]:[])]);setProgress();run();
