@@ -580,7 +580,7 @@ async function generateExample(env, body) {
 }
 
 function normalizeHebrewAnswer(value) {
-  return String(value || "").normalize("NFKD").replace(/[\\u0591-\\u05C7]/g, "").replace(/[.,!?():-]/g, " ").replace(/\\s+/g, " ").trim().toLowerCase();
+  return String(value || "").normalize("NFKD").replace(/[\u0591-\u05C7]/g, "").replace(/[.,!?():-]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
 }
 
 function evaluateAnswerWithoutAI(body) {
