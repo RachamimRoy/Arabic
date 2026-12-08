@@ -30,9 +30,10 @@
       <span>טוען את השיעורים…</span>
     </div>
     <div class="continue-learning">
-      <button id="continueLearningButton" class="primary continue-learning-button" type="button">המשך ללמוד</button>
+      <button id="continueLearningButton" class="primary continue-learning-button" type="button">המשך לימוד</button>
       <p id="continueLearningMeta" class="muted continue-learning-meta"></p>
     </div>
+    <div class="home-tag-picker" aria-label="בחירת רשימה לפי תג"><div id="homeTagRows" class="home-tag-rows"></div></div>
     <h2 class="home-heading">השיעורים שלי</h2>
     <div id="lessonList" class="lesson-list"></div>
     <button id="allLessonsButton" class="primary all-lessons-button" type="button">כל המילים והתרגול המשולב</button>
@@ -50,6 +51,7 @@
       <button class="dashboard-row" type="button" data-home-list="all"><span><strong>כל המילים</strong></span><span id="allRing" class="progress-ring"><b id="homeAllCount">0</b></span></button>
       <button class="dashboard-row" type="button" data-home-list="unseen"><span><strong>עוד לא למדתי</strong></span><span id="unseenRing" class="progress-ring"><b id="homeUnseenCount">0</b></span></button>
       <button class="dashboard-row" type="button" data-home-list="retry"><span><strong>מילים לחזרה</strong></span><span id="retryRing" class="progress-ring"><b id="homeRetryCount">0</b></span></button>
+       <button class="dashboard-row" type="button" data-home-list="favorites"><span><strong>מועדפים</strong><small>מילים שסימנת בכוכב</small></span><span class="progress-ring favorites-count"><b id="homeFavoritesCount">0</b></span></button>
     </div>
     <button id="practiceButton" class="primary home-practice" type="button">תרגול השיעור</button>
   </section>
@@ -90,7 +92,7 @@
     </div>
   </section>
 
-  <section id="listPage" class="card" hidden>
+  <section id="listPage" class="list-page" hidden>
     <div class="list-head"><h2 id="listTitle" style="margin:0"></h2></div><button id="listPractice" class="primary list-practice" type="button">תרגול הרשימה</button><div id="wordList" class="word-list"></div>
   </section>
 </main>
