@@ -30,19 +30,23 @@
       <span>טוען את השיעורים…</span>
     </div>
     <div class="continue-learning">
-      <button id="continueLearningButton" class="primary continue-learning-button" type="button">המשך לימוד</button>
+      <button id="continueLearningButton" class="primary continue-learning-button" type="button">הסט היומי</button>
       <p id="continueLearningMeta" class="muted continue-learning-meta"></p>
     </div>
-    <div class="home-tag-picker" aria-label="בחירת רשימה לפי תג"><div id="homeTagRows" class="home-tag-rows"></div></div>
     <h2 class="home-heading">השיעורים שלי</h2>
     <div id="lessonList" class="lesson-list"></div>
-    <button id="allLessonsButton" class="primary all-lessons-button" type="button">כל המילים והתרגול המשולב</button>
+    <div class="home-portals">
+      <button id="allLessonsButton" class="lesson-card home-portal-card" type="button"><span class="lesson-copy"><strong>כל המילים והתרגול המשולב</strong><span class="lesson-meta"><span id="allLessonsCount">0 מילים</span><span>מכל השיעורים</span></span></span><span class="lesson-arrow">‹</span></button>
+      <button id="homeFavoritesButton" class="lesson-card home-portal-card" type="button" data-home-list="favorites"><span class="lesson-copy"><strong>מועדפים</strong><span class="lesson-meta"><span><span id="homeFavoritesCount">0</span> מילים שסימנת בכוכב</span></span></span><span class="lesson-arrow">‹</span></button>
+    </div>
+    <div class="home-tag-picker" aria-label="סינון רשימות לפי תג"><h2 class="home-heading">תגיות</h2><div id="homeTagRows" class="home-tag-rows"></div></div>
   </section>
 
   <section id="lessonPage" class="lesson-page" hidden>
     <h2 id="lessonTitle" class="lesson-title"></h2>
     <div id="featuredCard" class="card home-feature" tabindex="0" aria-label="מילה מהשיעור. החליקו ימינה או שמאלה למעבר בין מילים">
       <button id="featuredAudio" class="audio-button" type="button" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button>
+      <button id="featuredFavorite" class="favorite-toggle card-favorite-toggle" type="button"></button>
       <div class="word-content"><div class="word-line"><h2 id="featuredWord" class="word"></h2><span id="featuredTranslit" class="translit"></span></div>
       <p id="featuredMeaning" class="word-meaning"></p><div id="featuredMeta" class="meta-tags"></div>
       <div class="example"><p id="featuredSentence" class="sentence"></p></div></div>
@@ -51,7 +55,7 @@
       <button class="dashboard-row" type="button" data-home-list="all"><span><strong>כל המילים</strong></span><span id="allRing" class="progress-ring"><b id="homeAllCount">0</b></span></button>
       <button class="dashboard-row" type="button" data-home-list="unseen"><span><strong>עוד לא למדתי</strong></span><span id="unseenRing" class="progress-ring"><b id="homeUnseenCount">0</b></span></button>
       <button class="dashboard-row" type="button" data-home-list="retry"><span><strong>מילים לחזרה</strong></span><span id="retryRing" class="progress-ring"><b id="homeRetryCount">0</b></span></button>
-       <button class="dashboard-row" type="button" data-home-list="favorites"><span><strong>מועדפים</strong><small>מילים שסימנת בכוכב</small></span><span class="progress-ring favorites-count"><b id="homeFavoritesCount">0</b></span></button>
+       <button class="dashboard-row" type="button" data-home-list="favorites"><span><strong>מועדפים</strong><small>מילים שסימנת בכוכב</small></span><span class="progress-ring favorites-count"><b id="lessonFavoritesCount">0</b></span></button>
     </div>
     <button id="practiceButton" class="primary home-practice" type="button">תרגול השיעור</button>
   </section>
@@ -61,6 +65,7 @@
     <div class="word-card-viewport"><div id="wordCard" class="card word-card">
       <div id="successPop" class="success-pop" hidden><div class="success-check"><svg class="status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg></div></div>
       <button id="quizAudio" class="audio-button" type="button" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button>
+      <button id="quizFavorite" class="favorite-toggle card-favorite-toggle" type="button"></button>
       <div class="word-content"><div class="word-line"><h2 id="arabicWord" class="word"></h2><span id="wordTranslit" class="translit"></span></div>
       <div id="meta" class="meta-tags"></div>
       <div class="example"><p id="arabicSentence" class="sentence"></p></div></div>
