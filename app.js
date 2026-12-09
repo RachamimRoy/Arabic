@@ -173,15 +173,14 @@ by('featuredCard').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.prev
 by('wordCard').addEventListener('pointerdown',e=>{if(!e.isPrimary||e.target.closest('input,button,form'))return;wordPointerStart={x:e.clientX,y:e.clientY}});
 by('wordCard').addEventListener('pointerup',e=>{if(!wordPointerStart)return;const dx=e.clientX-wordPointerStart.x,dy=e.clientY-wordPointerStart.y;wordPointerStart=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.25)navigateOpened(dx<0?1:-1)});
 by('wordCard').addEventListener('pointercancel',()=>{wordPointerStart=null});
-function keepAnswerInputVisible(){if(window.innerWidth>560||document.activeElement!==by('word')||by('form').hidden)return;const viewport=window.visualViewport,spacer=by('keyboardSpacer'),keyboardHeight=viewport?Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop):0;spacer.style.height=Math.max(18,keyboardHeight+16)+'px';requestAnimationFrame(()=>spacer.scrollIntoView({behavior:'smooth',block:'end'}))}
-let answerVisibilityTimers=[];
-function clearAnswerVisibilityTimers(){answerVisibilityTimers.forEach(clearTimeout);answerVisibilityTimers=[]}
-function scheduleAnswerButtonVisibility(){requestAnimationFrame(keepAnswerInputVisible)}
-window.addEventListener('resize',scheduleAnswerButtonVisibility);
-window.visualViewport?.addEventListener('resize',scheduleAnswerButtonVisibility);
-window.visualViewport?.addEventListener('scroll',scheduleAnswerButtonVisibility);
-by('word').addEventListener('focus',()=>{clearAnswerVisibilityTimers();answerVisibilityTimers=[100,300,600,1000].map(delay=>setTimeout(keepAnswerInputVisible,delay))});
-by('word').addEventListener('blur',()=>{clearAnswerVisibilityTimers();by('keyboardSpacer').style.removeProperty('height')});
+function keepAnswerInputVisible(){if(window.innerWidth>560||document.activeElement!==by('word')||by('form').hidden)return;const viewport=window.visualViewport,spacer=by('keyboardSpacer'),keyboardHeight=viewport?Math.max(0,window.innerHeight-viewport.height):0;spacer.style.height=Math.max(18,keyboardHeight+16)+'px';requestAnimationFrame(()=>{if(document.activeElement===by('word')&&!by('form').hidden)spacer.scrollIntoView({behavior:'instant',block:'end'})})}
+let answerVisibilityTimer=0;
+function clearAnswerVisibilityTimer(){if(answerVisibilityTimer){clearTimeout(answerVisibilityTimer);answerVisibilityTimer=0}}
+function scheduleAnswerButtonVisibility(delay=120){clearAnswerVisibilityTimer();answerVisibilityTimer=setTimeout(keepAnswerInputVisible,delay)}
+window.addEventListener('resize',()=>scheduleAnswerButtonVisibility());
+window.visualViewport?.addEventListener('resize',()=>scheduleAnswerButtonVisibility());
+by('word').addEventListener('focus',()=>scheduleAnswerButtonVisibility(350));
+by('word').addEventListener('blur',()=>{clearAnswerVisibilityTimer();by('keyboardSpacer').style.removeProperty('height')});
 by('headerHomeButton').addEventListener('click',()=>animatePageBack(showHome));
 by('copyUserCode').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(userCode);setCloudStatus('קוד השחזור הועתק')}catch{prompt('העתק את קוד השחזור:',userCode)}});
 by('restoreUserCode').addEventListener('click',()=>{const code=(prompt('הדבק את קוד השחזור שלך:')||'').trim().toLowerCase();if(!code)return;if(!/^[a-f0-9]{32}$/.test(code)){alert('קוד השחזור אינו תקין');return}if(code===userCode)return;if(!confirm('לטעון את ההתקדמות המשויכת לקוד הזה?'))return;localStorage.setItem(USER_CODE_KEY,code);localStorage.removeItem(STORAGE_KEY);location.reload()});
