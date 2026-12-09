@@ -10,7 +10,7 @@
     *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:var(--ink);background:#fff}main{width:min(760px,calc(100% - 28px));margin:28px auto 60px}
     h1{margin:0 0 6px;font-size:29px}.intro{margin:0 0 20px;color:var(--muted);line-height:1.5}.panel{border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 4px 0 #ddd;margin-bottom:16px}
     .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:var(--soft);border-radius:10px;padding:12px;text-align:center}.stat strong{display:block;font-size:24px}.stat span{font-size:13px;color:var(--muted)}
-    .lessons{display:grid;gap:8px;margin-top:15px;max-height:240px;overflow:auto}.lesson{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--line);border-radius:9px}.lesson small{color:var(--muted);margin-inline-start:auto}
+    .lessons{display:grid;gap:10px;margin-top:15px;max-height:440px;overflow:auto}.lesson{border:1px solid var(--line);border-radius:10px;overflow:hidden}.lesson summary{display:flex;align-items:center;gap:9px;padding:12px;cursor:pointer;font-weight:700;background:var(--soft)}.lesson summary small{color:var(--muted);margin-inline-start:auto;font-weight:400}.lesson-tools{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.lesson-tools button{padding:7px 10px;font-size:13px;box-shadow:none;background:#777}.word-list{display:grid;max-height:230px;overflow:auto}.word-option{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer}.word-option:last-child{border-bottom:0}.word-option:hover{background:var(--soft)}.word-option input{flex:0 0 auto}.word-option span{font-size:18px}.word-option small{color:var(--muted);margin-inline-start:auto;direction:ltr}
     .admin-token{display:grid;gap:7px;margin:14px 0 0;font-size:14px;font-weight:700}.admin-token input{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font:inherit}
     .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{border:0;border-radius:9px;padding:12px 17px;background:var(--blue);color:#fff;font-weight:700;font-size:15px;box-shadow:0 4px 0 var(--blue2);cursor:pointer}button.secondary{background:#777;box-shadow:0 4px 0 #555}button.green{background:var(--green);box-shadow:0 4px 0 #46a302}button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-allowed}
     .progress{height:18px;border-radius:999px;background:#eee;overflow:hidden;margin:16px 0 8px}.bar{height:100%;width:0;background:var(--green);transition:width .25s}.status{color:var(--muted);line-height:1.5}.current{font-size:21px;direction:rtl;margin-top:11px;min-height:34px}.errors{color:#b62f2f;margin-top:10px;white-space:pre-wrap;font-size:13px;max-height:150px;overflow:auto}.note{font-size:13px;color:var(--muted);line-height:1.5;margin-top:14px}
@@ -54,7 +54,25 @@ function parseCsv(text){const rows=[];let row=[],cell='',quoted=false;for(let i=
 function columns(rows){const h=(rows[0]||[]).map(v=>v.trim().toLowerCase());return name=>h.indexOf(name.toLowerCase())}
 function active(value){return !['FALSE','0','NO'].includes(String(value||'').trim().toUpperCase())}
 function safeName(id){return String(id).replace(/[^a-zA-Z0-9_-]/g,'_')}
-function updateCounts(){const selected=new Set([...document.querySelectorAll('input[data-sheet]:checked')].map(x=>x.dataset.sheet));const items=state.items.filter(x=>selected.has(x.sheet));el('wordCount').textContent=items.length;el('fileCount').textContent=items.reduce((n,x)=>n+1+(x.sentence?1:0),0);el('start').disabled=!items.length||state.running}
+function selectedItems(){return [...document.querySelectorAll('input[data-item-index]:checked')].map(x=>state.items[Number(x.dataset.itemIndex)]).filter(Boolean)}
+function updateLessonCount(sheet){const lesson=state.lessons.find(x=>x.sheet===sheet);if(!lesson)return;const total=document.querySelectorAll(`input[data-item-index][data-sheet="${CSS.escape(sheet)}"]`).length;const selected=document.querySelectorAll(`input[data-item-index][data-sheet="${CSS.escape(sheet)}"]:checked`).length;const count=document.querySelector(`[data-selected-count="${CSS.escape(sheet)}"]`);if(count)count.textContent=`נבחרו ${selected} מתוך ${total}`}
+function updateCounts(){const items=selectedItems();el('wordCount').textContent=items.length;el('fileCount').textContent=items.reduce((n,x)=>n+1+(x.sentence?1:0),0);el('start').disabled=!items.length||state.running;state.lessons.forEach(x=>updateLessonCount(x.sheet))}
+function setLessonSelection(sheet,mode){const boxes=[...document.querySelectorAll(`input[data-item-index][data-sheet="${CSS.escape(sheet)}"]`)];boxes.forEach(x=>x.checked=false);if(mode==='all')boxes.forEach(x=>x.checked=true);if(mode==='last-five')boxes.slice(-5).forEach(x=>x.checked=true);updateCounts()}
+function renderLessons(){
+  el('lessons').replaceChildren();
+  state.lessons.forEach(lesson=>{
+    const details=document.createElement('details');details.className='lesson';
+    const summary=document.createElement('summary'),title=document.createElement('span'),count=document.createElement('small');
+    title.textContent=lesson.title;count.dataset.selectedCount=lesson.sheet;summary.append(title,count);details.append(summary);
+    const tools=document.createElement('div');tools.className='lesson-tools';
+    [['all','בחר הכול'],['none','נקה הכול'],['last-five','בחר 5 אחרונות']].forEach(([mode,label])=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.addEventListener('click',()=>setLessonSelection(lesson.sheet,mode));tools.append(button)});
+    details.append(tools);
+    const list=document.createElement('div');list.className='word-list';
+    state.items.forEach((item,index)=>{if(item.sheet!==lesson.sheet)return;const label=document.createElement('label');label.className='word-option';const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.dataset.itemIndex=String(index);checkbox.dataset.sheet=lesson.sheet;checkbox.addEventListener('change',updateCounts);const word=document.createElement('span');word.textContent=item.word;const id=document.createElement('small');id.textContent=item.id;label.append(checkbox,word,id);list.append(label)});
+    details.append(list);el('lessons').append(details);
+  });
+  updateCounts();
+}
 function setProgress(){const total=state.queue.length+state.processed;el('doneCount').textContent=state.files.size;el('bar').style.width=total?`${Math.round(state.processed/total*100)}%`:'0%'}
 
 async function load(){
@@ -68,8 +86,7 @@ async function load(){
       return rows.slice(1).map(r=>({sheet:lesson.sheet,id:String(r[c('ID')]||'').trim(),word:String(r[c('Arabic')]||'').trim(),sentence:c('Example')<0?'':String(r[c('Example')]||'').trim(),enabled:c('Active')<0||active(r[c('Active')])})).filter(x=>x.id&&x.word&&x.enabled);
     }));
     state.items=groups.flat();
-    el('lessons').innerHTML=state.lessons.map(lesson=>{const count=state.items.filter(x=>x.sheet===lesson.sheet).length;return `<label class="lesson"><input type="checkbox" data-sheet="${lesson.sheet}" checked><span>${lesson.title}</span><small>${count} מילים</small></label>`}).join('');
-    document.querySelectorAll('input[data-sheet]').forEach(x=>x.addEventListener('change',updateCounts));updateCounts();el('status').textContent='מוכן ליצירה';
+    renderLessons();el('status').textContent='בחר מילים ליצירה';
   }catch(error){el('status').textContent=error.message;el('errors').textContent='בדוק שה־Worker החדש נפרס ושעמוד זה נפתח דרך GitHub Pages.'}
 }
 
@@ -111,8 +128,7 @@ el('start').addEventListener('click',()=>{
   if(!adminToken){el('status').textContent='נדרש ADMIN_TOKEN כדי להתחיל';return}
   state.adminToken=adminToken;
   state.files.clear();state.failures=[];state.processed=0;el('errors').textContent='';
-  const selected=new Set([...document.querySelectorAll('input[data-sheet]:checked')].map(x=>x.dataset.sheet));
-  state.queue=state.items.filter(x=>selected.has(x.sheet)).flatMap(x=>[{...x,kind:'word',text:x.word},...(x.sentence?[{...x,kind:'sentence',text:x.sentence}]:[])]);setProgress();run();
+  state.queue=selectedItems().flatMap(x=>[{...x,kind:'word',text:x.word},...(x.sentence?[{...x,kind:'sentence',text:x.sentence}]:[])]);setProgress();run();
 });
 el('pause').addEventListener('click',()=>{state.paused=!state.paused;el('pause').textContent=state.paused?'המשך':'השהיה';el('status').textContent=state.paused?'היצירה מושהית':el('status').textContent});
 el('download').addEventListener('click',async()=>{
