@@ -173,7 +173,7 @@ by('featuredCard').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.prev
 by('wordCard').addEventListener('pointerdown',e=>{if(!e.isPrimary||e.target.closest('input,button,form'))return;wordPointerStart={x:e.clientX,y:e.clientY}});
 by('wordCard').addEventListener('pointerup',e=>{if(!wordPointerStart)return;const dx=e.clientX-wordPointerStart.x,dy=e.clientY-wordPointerStart.y;wordPointerStart=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.25)navigateOpened(dx<0?1:-1)});
 by('wordCard').addEventListener('pointercancel',()=>{wordPointerStart=null});
-function keepAnswerInputVisible(){if(window.innerWidth>560||document.activeElement!==by('word')||by('form').hidden)return;by('keyboardSpacer').style.removeProperty('height');const viewport=window.visualViewport,visibleBottom=viewport?viewport.height:document.documentElement.clientHeight,button=by('checkButton'),rect=button.getBoundingClientRect(),offset=rect.bottom-(visibleBottom-12);if(Math.abs(offset)>18)window.scrollBy(0,offset)}
+function keepAnswerInputVisible(){if(window.innerWidth>560||document.activeElement!==by('word')||by('form').hidden)return;const viewport=window.visualViewport,spacer=by('keyboardSpacer'),keyboardHeight=viewport?Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop):0;spacer.style.height=Math.max(18,keyboardHeight+16)+'px';requestAnimationFrame(()=>spacer.scrollIntoView({behavior:'smooth',block:'end'}))}
 let answerVisibilityTimers=[];
 function clearAnswerVisibilityTimers(){answerVisibilityTimers.forEach(clearTimeout);answerVisibilityTimers=[]}
 function scheduleAnswerButtonVisibility(){requestAnimationFrame(keepAnswerInputVisible)}
