@@ -174,11 +174,14 @@ by('wordCard').addEventListener('pointerdown',e=>{if(!e.isPrimary||e.target.clos
 by('wordCard').addEventListener('pointerup',e=>{if(!wordPointerStart)return;const dx=e.clientX-wordPointerStart.x,dy=e.clientY-wordPointerStart.y;wordPointerStart=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.25)navigateOpened(dx<0?1:-1)});
 by('wordCard').addEventListener('pointercancel',()=>{wordPointerStart=null});
 function keepAnswerInputVisible(){if(window.innerWidth>560||document.activeElement!==by('word')||by('form').hidden)return;by('keyboardSpacer').style.removeProperty('height');const viewport=window.visualViewport,visibleBottom=viewport?viewport.offsetTop+viewport.height:document.documentElement.clientHeight,button=by('checkButton'),rect=button.getBoundingClientRect(),overflow=rect.bottom-visibleBottom+12;if(overflow>0)window.scrollBy(0,overflow)}
-let answerVisibilityTimer=null;
+let answerVisibilityTimers=[];
+function clearAnswerVisibilityTimers(){answerVisibilityTimers.forEach(clearTimeout);answerVisibilityTimers=[]}
 function scheduleAnswerButtonVisibility(){requestAnimationFrame(keepAnswerInputVisible)}
+window.addEventListener('resize',scheduleAnswerButtonVisibility);
 window.visualViewport?.addEventListener('resize',scheduleAnswerButtonVisibility);
-by('word').addEventListener('focus',()=>{clearTimeout(answerVisibilityTimer);answerVisibilityTimer=setTimeout(keepAnswerInputVisible,220)});
-by('word').addEventListener('blur',()=>{clearTimeout(answerVisibilityTimer);by('keyboardSpacer').style.removeProperty('height')});
+window.visualViewport?.addEventListener('scroll',scheduleAnswerButtonVisibility);
+by('word').addEventListener('focus',()=>{clearAnswerVisibilityTimers();answerVisibilityTimers=[100,300,600,1000].map(delay=>setTimeout(keepAnswerInputVisible,delay))});
+by('word').addEventListener('blur',()=>{clearAnswerVisibilityTimers();by('keyboardSpacer').style.removeProperty('height')});
 by('headerHomeButton').addEventListener('click',()=>animatePageBack(showHome));
 by('copyUserCode').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(userCode);setCloudStatus('קוד השחזור הועתק')}catch{prompt('העתק את קוד השחזור:',userCode)}});
 by('restoreUserCode').addEventListener('click',()=>{const code=(prompt('הדבק את קוד השחזור שלך:')||'').trim().toLowerCase();if(!code)return;if(!/^[a-f0-9]{32}$/.test(code)){alert('קוד השחזור אינו תקין');return}if(code===userCode)return;if(!confirm('לטעון את ההתקדמות המשויכת לקוד הזה?'))return;localStorage.setItem(USER_CODE_KEY,code);localStorage.removeItem(STORAGE_KEY);location.reload()});
