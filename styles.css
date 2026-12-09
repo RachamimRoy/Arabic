@@ -17,7 +17,7 @@
 .swipe-out-next{animation:cardOutNext .28s ease-in forwards}.swipe-in-next{animation:cardInNext .3s ease-out both}.swipe-out-previous{animation:cardOutPrevious .28s ease-in forwards}.swipe-in-previous{animation:cardInPrevious .3s ease-out both}
 @keyframes cardOutNext{to{opacity:0;transform:translateX(-115%) rotate(-2deg)}}@keyframes cardInNext{from{opacity:0;transform:translateX(75px)}to{opacity:1;transform:translateX(0)}}@keyframes cardOutPrevious{to{opacity:0;transform:translateX(115%) rotate(2deg)}}@keyframes cardInPrevious{from{opacity:0;transform:translateX(-75px)}to{opacity:1;transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.swipe-out-next,.swipe-in-next,.swipe-out-previous,.swipe-in-previous{animation-duration:.01ms!important}}
-.keyboard-spacer{display:none}@media(max-width:560px){.word-card:focus-within .keyboard-spacer{display:block;height:18px}}
+
 .word-card-viewport{overflow:hidden;padding:3px 9px 10px;margin:-3px -9px -10px}
 .progress-segment.frontier{background:#fffdf6}
 .progress-segment.current{box-shadow:0 0 0 2px #24221e}
@@ -287,7 +287,6 @@ button{touch-action:manipulation}
   .list-row-examples{padding:10px 12px 14px}
   .list-row-examples .list-sentence{font-size:17px}
   .card-favorite-toggle{left:58px;top:17px;width:38px;height:38px}
-  .word-card:focus-within .keyboard-spacer{display:block}
 }
 
 /* Remove the guide dividers and float matching controls in the upper-left corner. */
