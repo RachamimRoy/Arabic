@@ -267,7 +267,7 @@ button{touch-action:manipulation}
 /* List rows: keep the original card width and align both controls in one cell. */
 .word-row{display:block;padding:0;overflow:hidden}
 .list-row-head{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:stretch;gap:12px;padding:14px 16px 12px;direction:ltr}
-.word-row .list-row-actions{position:static;left:auto;top:auto;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:4px;min-width:0;padding-right:7px;border-right:1px solid #e5e5e5}
+.word-row .list-row-actions{position:static;left:auto;top:auto;display:flex;flex-direction:row-reverse;align-items:center;justify-content:center;gap:4px;min-width:0;padding-right:7px;border-right:1px solid #e5e5e5}
 .word-row .list-row-actions .favorite-toggle{position:static;flex:0 0 38px;width:38px;height:38px;padding:5px;font-size:0}
 .word-row .list-row-actions .list-audio{position:static;left:auto;top:auto;flex:0 0 40px;width:40px;height:40px;margin:0}
 .word-row .list-row-actions .list-audio img{width:40px;height:40px}
