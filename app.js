@@ -7,7 +7,7 @@ const GOOGLE_PROFILE_KEY='arabic-app-google-profile-v1';
 const VOCABULARY_CACHE_KEY='shway-shway-vocabulary-v2';
 const LEGACY_KEYS=['shway-shway-progress-v2','shway-shway-progress-v1'];
 let lessons=[],items=[],order=[],index=0,furthestIndex=0,sessionNumber=0,sessionResults={},progress={},favorites=new Set(),dailySet=null,sessionDailyDate='',sessionStartKnown=0,sessionStartStats=null,shuffleOn=true,autoPlayOn=true,practiceDirection='ar-he',transitioning=false,activeView='home',listReturnView='home',featuredIndex=null,featuredTransitioning=false,featurePointerStart=null,wordPointerStart=null,drawerPointerStart=null,selectedLesson='all',sessionLesson='all',activeListType='all',sessionFilter='all',pageTransitioning=false,drawerCloseTimer=null,menuScrollY=0;
-let userCode='',cloudSaveTimer=null,cloudSavePending=false,appBootReady=false,reconnectSyncRequested=false;
+let userCode='',cloudSaveTimer=null,cloudSavePending=false,appBootReady=false,reconnectSyncRequested=false,answerViewportHeight=0;
 let googleSession='',googleProfile=null;
 let activeAudio=null,activeAudioButton=null,audioPauseTimer=null,audioRun=0;
 let lastAutoPlayedCard='';
@@ -173,14 +173,14 @@ by('featuredCard').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.prev
 by('wordCard').addEventListener('pointerdown',e=>{if(!e.isPrimary||e.target.closest('input,button,form'))return;wordPointerStart={x:e.clientX,y:e.clientY}});
 by('wordCard').addEventListener('pointerup',e=>{if(!wordPointerStart)return;const dx=e.clientX-wordPointerStart.x,dy=e.clientY-wordPointerStart.y;wordPointerStart=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.25)navigateOpened(dx<0?1:-1)});
 by('wordCard').addEventListener('pointercancel',()=>{wordPointerStart=null});
-function keepAnswerInputVisible(){if(window.innerWidth>560||document.activeElement!==by('word')||by('form').hidden)return;const viewport=window.visualViewport,scrollPadding=by('keyboardScrollPadding'),keyboardInset=viewport?Math.max(0,window.innerHeight-viewport.offsetTop-viewport.height):0;scrollPadding.style.height=keyboardInset?`${keyboardInset+16}px`:'0px';requestAnimationFrame(()=>{if(document.activeElement!==by('word')||by('form').hidden)return;const visibleBottom=viewport?viewport.offsetTop+viewport.height:window.innerHeight,buttonBottom=by('checkButton').getBoundingClientRect().bottom,scrollBy=Math.max(0,buttonBottom+12-visibleBottom);if(scrollBy>1)window.scrollTo(window.scrollX,window.scrollY+scrollBy)})}
+function keepAnswerInputVisible(){if(window.innerWidth>560||document.activeElement!==by('word')||by('form').hidden)return;const viewport=window.visualViewport,currentHeight=viewport?.height??window.innerHeight,scrollPadding=by('keyboardScrollPadding'),keyboardInset=Math.max(0,answerViewportHeight-currentHeight);scrollPadding.style.height=keyboardInset?`${keyboardInset+16}px`:'0px';requestAnimationFrame(()=>{if(document.activeElement!==by('word')||by('form').hidden)return;const visibleBottom=viewport?viewport.offsetTop+viewport.height:window.innerHeight,buttonBottom=by('checkButton').getBoundingClientRect().bottom,scrollBy=Math.max(0,buttonBottom+12-visibleBottom);if(scrollBy>1)window.scrollTo(window.scrollX,window.scrollY+scrollBy)})}
 let answerVisibilityTimer=0;
 function clearAnswerVisibilityTimer(){if(answerVisibilityTimer){clearTimeout(answerVisibilityTimer);answerVisibilityTimer=0}}
 function scheduleAnswerButtonVisibility(delay=120){clearAnswerVisibilityTimer();answerVisibilityTimer=setTimeout(keepAnswerInputVisible,delay)}
 window.addEventListener('resize',()=>scheduleAnswerButtonVisibility());
 window.visualViewport?.addEventListener('resize',()=>scheduleAnswerButtonVisibility());
-by('word').addEventListener('focus',()=>scheduleAnswerButtonVisibility(350));
-by('word').addEventListener('blur',()=>{clearAnswerVisibilityTimer();by('keyboardScrollPadding').style.height='0px'});
+by('word').addEventListener('focus',()=>{answerViewportHeight=window.visualViewport?.height??window.innerHeight;scheduleAnswerButtonVisibility(350)});
+by('word').addEventListener('blur',()=>{clearAnswerVisibilityTimer();by('keyboardScrollPadding').style.height='0px';answerViewportHeight=0});
 by('headerHomeButton').addEventListener('click',()=>animatePageBack(showHome));
 by('copyUserCode').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(userCode);setCloudStatus('קוד השחזור הועתק')}catch{prompt('העתק את קוד השחזור:',userCode)}});
 by('restoreUserCode').addEventListener('click',()=>{const code=(prompt('הדבק את קוד השחזור שלך:')||'').trim().toLowerCase();if(!code)return;if(!/^[a-f0-9]{32}$/.test(code)){alert('קוד השחזור אינו תקין');return}if(code===userCode)return;if(!confirm('לטעון את ההתקדמות המשויכת לקוד הזה?'))return;localStorage.setItem(USER_CODE_KEY,code);localStorage.removeItem(STORAGE_KEY);location.reload()});
