@@ -365,12 +365,12 @@ button{touch-action:manipulation}
   position:static!important;inset:auto!important;display:grid!important;place-items:center!important;
   flex:0 0 var(--word-action-hit-size)!important;width:var(--word-action-hit-size)!important;height:var(--word-action-hit-size)!important;
   margin:0!important;padding:0!important;border:0!important;background:transparent!important;color:#aaa;font-size:0!important;
-  transform:translateY(-4px)!important
+  transform:none!important
 }
 .card-action-group .favorite-toggle svg,.word-row .word-action-group .favorite-toggle svg{
   display:block!important;width:var(--favorite-star-size)!important;height:var(--favorite-star-size)!important;margin:0!important;
-  fill:currentColor;stroke:currentColor;stroke-width:.25;pointer-events:none
+  fill:currentColor;stroke:currentColor;stroke-width:.25;pointer-events:none;transform:translateY(-4px)
 }
 .card-action-group .favorite-toggle.is-favorite,.word-row .word-action-group .favorite-toggle.is-favorite{color:#19a9e5}
-.card-action-group .favorite-toggle:active,.word-row .word-action-group .favorite-toggle:active{transform:translateY(-4px) scale(.92)!important}
+.card-action-group .favorite-toggle:active svg,.word-row .word-action-group .favorite-toggle:active svg{transform:translateY(-4px) scale(.92)}
 .word-card,.home-feature,.word-row,.list-row-head{position:relative}
