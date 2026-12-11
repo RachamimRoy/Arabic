@@ -344,3 +344,33 @@ button{touch-action:manipulation}
  .word-card .word-line{padding-left:104px}
  .home-feature .word-content{padding-left:104px}
 }
+
+/* Unified audio and favorite controls: one fixed guide on every card and list row. */
+:root{--word-action-offset:27px;--word-action-hit-size:44px;--word-action-gap:8px;--favorite-star-size:36px}
+.word-action-group,.word-row .word-action-group{
+  position:absolute!important;top:var(--word-action-offset)!important;left:var(--word-action-offset)!important;right:auto!important;bottom:auto!important;
+  z-index:5!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+  gap:var(--word-action-gap)!important;width:auto!important;height:var(--word-action-hit-size)!important;min-width:0!important;
+  margin:0!important;padding:0!important;border:0!important;direction:ltr!important;transform:none!important
+}
+.card-action-group .audio-button,.word-row .word-action-group .list-audio{
+  position:static!important;inset:auto!important;flex:0 0 var(--word-action-hit-size)!important;
+  width:var(--word-action-hit-size)!important;height:var(--word-action-hit-size)!important;margin:0!important;padding:0!important;
+  border:0!important;background:transparent!important
+}
+.card-action-group .audio-button img,.word-row .word-action-group .list-audio img{
+  display:block!important;width:40px!important;height:40px!important;object-fit:contain!important
+}
+.card-action-group .favorite-toggle,.word-row .word-action-group .favorite-toggle{
+  position:static!important;inset:auto!important;display:grid!important;place-items:center!important;
+  flex:0 0 var(--word-action-hit-size)!important;width:var(--word-action-hit-size)!important;height:var(--word-action-hit-size)!important;
+  margin:0!important;padding:0!important;border:0!important;background:transparent!important;color:#aaa;font-size:0!important;
+  transform:translateY(-4px)!important
+}
+.card-action-group .favorite-toggle svg,.word-row .word-action-group .favorite-toggle svg{
+  display:block!important;width:var(--favorite-star-size)!important;height:var(--favorite-star-size)!important;margin:0!important;
+  fill:currentColor;stroke:currentColor;stroke-width:.25;pointer-events:none
+}
+.card-action-group .favorite-toggle.is-favorite,.word-row .word-action-group .favorite-toggle.is-favorite{color:#19a9e5}
+.card-action-group .favorite-toggle:active,.word-row .word-action-group .favorite-toggle:active{transform:translateY(-4px) scale(.92)!important}
+.word-card,.home-feature,.word-row,.list-row-head{position:relative}
