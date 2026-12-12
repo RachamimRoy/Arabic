@@ -320,7 +320,7 @@ button{touch-action:manipulation}
 
 
 /* Shared audio and favorite layout across cards, quizzes, and vocabulary lists. */
-:root{--word-action-offset:-11px;--word-action-hit-size:44px;--word-action-gap:8px;--favorite-star-size:20px}
+:root{--word-action-offset:-6px;--word-action-hit-size:44px;--word-action-gap:8px;--favorite-star-size:22px}
 .card-action-group,.word-row .word-action-group{position:absolute;top:var(--word-action-offset);left:var(--word-action-offset);z-index:4;display:flex;align-items:center;gap:var(--word-action-gap);direction:ltr;width:auto;height:44px;padding:0;margin:0}
 .card-action-group .audio-button,.word-row .word-action-group .list-audio{position:static;inset:auto;flex:0 0 var(--word-action-hit-size);width:var(--word-action-hit-size);height:var(--word-action-hit-size);margin:0;padding:0;border:0;background:transparent}
 .card-action-group .audio-button img,.word-row .word-action-group .list-audio img{display:block;width:40px;height:40px;object-fit:contain}
@@ -346,7 +346,7 @@ button{touch-action:manipulation}
 }
 
 /* Unified audio and favorite controls: one fixed guide on every card and list row. */
-:root{--word-action-offset:-11px;--word-action-hit-size:44px;--word-action-gap:8px;--favorite-star-size:20px}
+:root{--word-action-offset:-6px;--word-action-hit-size:44px;--word-action-gap:8px;--favorite-star-size:22px}
 .word-action-group,.word-row .word-action-group{
   position:absolute!important;top:var(--word-action-offset)!important;left:var(--word-action-offset)!important;right:auto!important;bottom:auto!important;
   z-index:5!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
