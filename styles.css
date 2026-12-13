@@ -369,8 +369,8 @@ button{touch-action:manipulation}
 }
 .card-action-group .favorite-toggle svg,.word-row .word-action-group .favorite-toggle svg{
   display:block!important;width:var(--favorite-star-size)!important;height:var(--favorite-star-size)!important;margin:0!important;
-  fill:currentColor;stroke:currentColor;stroke-width:.25;pointer-events:none;transform:translateY(-1px)
+  fill:currentColor;stroke:currentColor;stroke-width:.25;pointer-events:none;transform:translateY(-4px)
 }
 .card-action-group .favorite-toggle.is-favorite,.word-row .word-action-group .favorite-toggle.is-favorite{color:#19a9e5}
-.card-action-group .favorite-toggle:active svg,.word-row .word-action-group .favorite-toggle:active svg{transform:translateY(-1px) scale(.92)}
+.card-action-group .favorite-toggle:active svg,.word-row .word-action-group .favorite-toggle:active svg{transform:translateY(-4px) scale(.92)}
 .word-card,.home-feature,.word-row,.list-row-head{position:relative}
