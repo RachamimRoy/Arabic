@@ -55,6 +55,7 @@ button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-al
 <button id="clearSelection" class="secondary" disabled>נקה בחירה</button>
 </div>
 <div id="lessonList" class="lesson-list"><div class="status">טוען שיעורים ומילים…</div></div>
+<p id="environmentNote" class="note"></p>
 <label class="admin-token">ADMIN_TOKEN
 <input id="adminToken" type="password" autocomplete="off" spellcheck="false" placeholder="הדבק את הטוקן הסודי רק לפני יצירת האודיו">
 </label>
@@ -73,7 +74,8 @@ button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-al
 </section>
 </main>
 <script>
-const API_URL=location.hostname==="arabic-test-5t1.pages.dev"?'https://arabic-staging-api.roy-rachamim.workers.dev':'https://arabicapptest.roy-rachamim.workers.dev';
+const IS_STAGING=location.hostname==="arabic-test-5t1.pages.dev";
+const API_URL=IS_STAGING?'https://arabic-staging-api.roy-rachamim.workers.dev':'https://arabicapptest.roy-rachamim.workers.dev';
 const state={lessons:[],items:[],selected:new Set(),files:new Map(),failures:[],running:false,paused:false,processed:0,adminToken:'',scanDone:false,scanRunning:false,openLessons:new Set(),stopMessage:''};
 const el=id=>document.getElementById(id);
 function parseCsv(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++}else if(c==='"')quoted=!quoted;else if(c===','&&!quoted){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(v=>v!==''))rows.push(row);row=[];cell=''}else cell+=c}row.push(cell);if(row.some(v=>v!==''))rows.push(row);return rows}
@@ -95,7 +97,7 @@ function updateCounts(){
  el('missingCount').textContent=missing;
  el('selectedCount').textContent=selected.length;
  el('queueCount').textContent=queued;
- el('start').disabled=!state.scanDone||!queued||state.running||state.scanRunning;
+ el('start').disabled=IS_STAGING||!state.scanDone||!queued||state.running||state.scanRunning;
  el('scan').disabled=state.running||state.scanRunning||!state.items.length;
  el('selectMissing').disabled=state.scanRunning||state.running||!state.items.length;
  el('clearSelection').disabled=!state.selected.size||state.running;
@@ -130,7 +132,7 @@ async function load(){
    const rows=await fetchCsv(API_URL+'?action=vocabulary&sheet='+encodeURIComponent(lesson.sheet),'לא הצלחנו לקרוא את '+lesson.title),c=columns(rows);
    return rows.slice(1).map(r=>({lessonIndex,sheet:lesson.sheet,id:String(r[c('ID')]||'').trim(),word:String(r[c('Arabic')]||'').trim(),sentence:c('Example')<0?'':String(r[c('Example')]||'').trim(),enabled:c('Active')<0||active(r[c('Active')]),audio:{}})).filter(x=>x.id&&x.word&&x.enabled);
   }));
-  state.items=groups.flat();renderLessons();el('scan').disabled=false;el('selectMissing').disabled=true;el('clearSelection').disabled=true;el('status').textContent='נטענו '+state.items.length+' מילים. בדוק את קובצי האודיו כדי לסמן חסרים.';
+  state.items=groups.flat();renderLessons();document.querySelector('.admin-token').hidden=IS_STAGING;el('environmentNote').textContent=IS_STAGING?'סטייג׳ינג: אפשר לבדוק את הרשימות והאודיו החסר. יצירת קבצים זמינה רק בגרסת הפרודקשן.':'';el('scan').disabled=false;el('selectMissing').disabled=true;el('clearSelection').disabled=true;el('status').textContent='נטענו '+state.items.length+' מילים. בדוק את קובצי האודיו כדי לסמן חסרים.';
  }catch(error){el('status').textContent=error.message;el('lessonList').innerHTML='<div class="status">בדוק שה־Worker זמין ושאפשר לקרוא את הגיליון.</div>'}
 }
 async function checkFile(url){
@@ -187,7 +189,7 @@ async function run(queue){
 }
 el('scan').addEventListener('click',scanAudio);
 el('selectMissing').addEventListener('click',selectAllMissing);
-el('clearSelection').addEventListener('click',()=>{state.selected.clear();renderLessons()});
+el('clearSelection').addEventListener('click',()=>{state.selected.clear();renderLessons();el('status').textContent='הבחירה נוקתה.'});
 el('start').addEventListener('click',async()=>{
  if(!state.scanDone){el('status').textContent='צריך לבדוק קודם אילו קבצים חסרים';return}
  const selected=[...state.selected].map(i=>state.items[i]).filter(Boolean),queue=selected.flatMap(item=>missingKinds(item).map(kind=>({sheet:item.sheet,id:item.id,kind,text:kind==='word'?item.word:item.sentence})));
