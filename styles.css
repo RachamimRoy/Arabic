@@ -398,3 +398,8 @@ button{touch-action:manipulation}
 /* Match the visible outline and lower edge of the vocabulary cards. */
 .summary-page .summary-row{border:1px solid #e5e5e5!important;border-radius:14px!important;background:#fff!important;box-shadow:0 4px 0 #e5e5e5!important}
 .summary-page .summary-row:not(:last-child)::after{display:none!important}
+
+
+/* Use the exact frame values used by regular vocabulary list cards. */
+.summary-page .summary-row{border:1px solid var(--line)!important;border-radius:10px!important;background:#fff!important;box-shadow:0 2px 0 var(--shadow)!important}
+.summary-page .summary-row:not(:last-child)::after{display:none!important}
