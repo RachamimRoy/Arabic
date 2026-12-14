@@ -137,7 +137,10 @@ async function checkFile(url){
  let response=await fetch(url,{method:'HEAD',cache:'no-store',redirect:'follow'});
  if(response.status===405||response.status===501)response=await fetch(url,{method:'GET',headers:{Range:'bytes=0-0'},cache:'no-store',redirect:'follow'});
  if(response.status===404)return 'missing';
- if(response.ok)return 'present';
+ const type=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+ if(response.ok&&type.startsWith('audio/'))return 'present';
+ // Pages can return the app shell with status 200 for a missing static asset.
+ if(response.ok&&type==='text/html')return 'missing';
  return 'unknown';
 }
 async function scanAudio(){
