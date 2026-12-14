@@ -407,3 +407,7 @@ button{touch-action:manipulation}
 
 /* Make the summary cards' left and right frame edges explicit. */
 .summary-page .summary-row{box-shadow:0 2px 0 var(--shadow),inset 1px 0 0 #e5e5e5,inset -1px 0 0 #e5e5e5!important}
+
+
+/* Keep the summary page inside the clipped app wrapper on narrow screens. */
+@media(max-width:560px){.summary-page{margin-left:0!important;margin-right:0!important;width:100%!important}}
