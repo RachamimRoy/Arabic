@@ -410,4 +410,4 @@ button{touch-action:manipulation}
 
 
 /* Keep the summary page inside the clipped app wrapper on narrow screens. */
-@media(max-width:560px){.summary-page{margin-left:0!important;margin-right:0!important;width:100%!important}}
+@media(max-width:560px){.summary-page{box-sizing:border-box;margin-left:0!important;margin-right:0!important;padding-left:4px!important;padding-right:4px!important;width:100%!important}}
