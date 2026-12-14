@@ -403,3 +403,7 @@ button{touch-action:manipulation}
 /* Use the exact frame values used by regular vocabulary list cards. */
 .summary-page .summary-row{border:1px solid var(--line)!important;border-radius:10px!important;background:#fff!important;box-shadow:0 2px 0 var(--shadow)!important}
 .summary-page .summary-row:not(:last-child)::after{display:none!important}
+
+
+/* Make the summary cards' left and right frame edges explicit. */
+.summary-page .summary-row{box-shadow:0 2px 0 var(--shadow),inset 1px 0 0 #e5e5e5,inset -1px 0 0 #e5e5e5!important}
