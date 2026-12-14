@@ -74,7 +74,7 @@ button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-al
 </main>
 <script>
 const API_URL=location.hostname==="arabic-test-5t1.pages.dev"?'https://arabic-staging-api.roy-rachamim.workers.dev':'https://arabicapptest.roy-rachamim.workers.dev';
-const state={lessons:[],items:[],selected:new Set(),files:new Map(),failures:[],running:false,paused:false,processed:0,adminToken:'',scanDone:false,scanRunning:false,openLessons:new Set()};
+const state={lessons:[],items:[],selected:new Set(),files:new Map(),failures:[],running:false,paused:false,processed:0,adminToken:'',scanDone:false,scanRunning:false,openLessons:new Set(),stopMessage:''};
 const el=id=>document.getElementById(id);
 function parseCsv(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++}else if(c==='"')quoted=!quoted;else if(c===','&&!quoted){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(v=>v!==''))rows.push(row);row=[];cell=''}else cell+=c}row.push(cell);if(row.some(v=>v!==''))rows.push(row);return rows}
 function columns(rows){const h=(rows[0]||[]).map(v=>v.trim().toLowerCase());return name=>h.indexOf(name.toLowerCase())}
@@ -97,7 +97,7 @@ function updateCounts(){
  el('queueCount').textContent=queued;
  el('start').disabled=!state.scanDone||!queued||state.running||state.scanRunning;
  el('scan').disabled=state.running||state.scanRunning||!state.items.length;
- el('selectMissing').disabled=!state.scanDone||state.scanRunning||state.running||!state.items.some(x=>missingKinds(x).length);
+ el('selectMissing').disabled=state.scanRunning||state.running||!state.items.length;
  el('clearSelection').disabled=!state.selected.size||state.running;
 }
 function renderLessons(){
@@ -125,7 +125,7 @@ async function fetchCsv(url,message){const response=await fetch(url,{cache:'no-s
 async function load(){
  try{
   const lessonRows=await fetchCsv(API_URL+'?action=lessons','לא הצלחנו לקרוא את רשימת השיעורים'),col=columns(lessonRows);
-  state.lessons=lessonRows.slice(1).map(r=>({sheet:String(r[col('Sheet')]||'').trim(),title:String(r[col('Title')]||'').trim()})).filter(x=>x.sheet&&active(lessonRows[0]?.[col('Active')]??'TRUE'));
+  state.lessons=lessonRows.slice(1).map(r=>({sheet:String(r[col('Sheet')]||'').trim(),title:String(r[col('Title')]||'').trim(),enabled:active(r[col('Active')])})).filter(x=>x.sheet&&x.enabled);
   const groups=await Promise.all(state.lessons.map(async(lesson,lessonIndex)=>{
    const rows=await fetchCsv(API_URL+'?action=vocabulary&sheet='+encodeURIComponent(lesson.sheet),'לא הצלחנו לקרוא את '+lesson.title),c=columns(rows);
    return rows.slice(1).map(r=>({lessonIndex,sheet:lesson.sheet,id:String(r[c('ID')]||'').trim(),word:String(r[c('Arabic')]||'').trim(),sentence:c('Example')<0?'':String(r[c('Example')]||'').trim(),enabled:c('Active')<0||active(r[c('Active')]),audio:{}})).filter(x=>x.id&&x.word&&x.enabled);
@@ -151,12 +151,13 @@ async function scanAudio(){
  const missing=state.items.reduce((n,item)=>n+missingKinds(item).length,0);
  el('status').textContent=missing+' קובצי אודיו חסרים'+(unknown?' · '+unknown+' קבצים לא ניתן היה לבדוק':'')+'. הסריקה לא יצרה אודיו ולא צרכה קרדיט.';
 }
-function selectAllMissing(){
+async function selectAllMissing(){
+ if(!state.scanDone)await scanAudio();
  if(!state.scanDone)return;
  state.selected.clear();state.items.forEach((item,index)=>{if(missingKinds(item).length)state.selected.add(index)});
  renderLessons();el('status').textContent='סומנו '+state.selected.size+' מילים עם קובצי אודיו חסרים.';
 }
-function setProgress(total){el('doneCount')?.replaceChildren(document.createTextNode(String(state.files.size)));el('bar').style.width=total?Math.round(state.processed/total*100)+'%':'0%'}
+function setProgress(total){el('bar').style.width=total?Math.round(state.processed/total*100)+'%':'0%'}
 async function requestAudio(job){
  const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+state.adminToken},body:JSON.stringify({action:'vocabulary-speech',sheet:job.sheet,id:job.id,kind:job.kind})});
  const data=await response.json();if(!response.ok){const error=new Error(data.error||'יצירת האודיו נכשלה');error.status=response.status;error.retryAfter=response.headers.get('Retry-After');throw error}
@@ -169,7 +170,7 @@ async function run(queue){
    if(state.paused){await new Promise(resolve=>setTimeout(resolve,250));continue}
    const job=queue.shift();el('current').textContent=job.text;el('status').textContent='מייצר '+(job.kind==='word'?'מילה':'משפט')+' · '+(state.processed+1)+' מתוך '+total;
    try{await requestAudio(job)}catch(error){
-    if(error.status===401||error.status===503){state.running=false;queue.length=0;el('status').textContent=error.status===401?'הטוקן לא התקבל. בדוק אותו ונסה שוב.':'יצירת אודיו אינה זמינה ב־Worker הזה.';break}
+    if(error.status===401||error.status===503){state.running=false;queue.length=0;state.stopMessage=error.status===401?'הטוקן לא התקבל. בדוק אותו ונסה שוב.':'יצירת אודיו אינה זמינה ב־Worker הזה.';break}
     if(error.status===429){queue.unshift(job);const wait=Number(error.retryAfter)||60;el('status').textContent='ממתין למגבלת הקצב · '+wait+' שניות';await new Promise(resolve=>setTimeout(resolve,wait*1000+250));continue}
     state.failures.push({id:job.id,kind:job.kind,error:error.message});
    }
@@ -177,7 +178,7 @@ async function run(queue){
   }
  }finally{
   state.running=false;state.paused=false;state.adminToken='';el('adminToken').value='';el('pause').disabled=true;el('download').disabled=!state.files.size;el('current').textContent='';
-  el('status').textContent=state.failures.length?'נוצרו '+state.files.size+' קבצים · '+state.failures.length+' נכשלו.':'נוצרו '+state.files.size+' קבצים. אפשר להוריד ZIP.';
+  el('status').textContent=state.stopMessage|| (state.failures.length?'נוצרו '+state.files.size+' קבצים · '+state.failures.length+' נכשלו.':'נוצרו '+state.files.size+' קבצים. אפשר להוריד ZIP.');
   updateCounts();
  }
 }
@@ -191,7 +192,7 @@ el('start').addEventListener('click',async()=>{
  if(!el('adminToken').value.trim()){el('status').textContent='נדרש ADMIN_TOKEN כדי ליצור אודיו';return}
  const ok=confirm('ליצור '+queue.length+' קובצי אודיו חסרים עבור '+selected.length+' מילים? היצירה תשתמש בקרדיט API.');
  if(!ok)return;
- state.adminToken=el('adminToken').value.trim();state.files.clear();state.failures=[];state.processed=0;el('errors').textContent='';await run(queue);
+ state.adminToken=el('adminToken').value.trim();state.stopMessage='';state.files.clear();state.failures=[];state.processed=0;el('errors').textContent='';await run(queue);
 });
 el('pause').addEventListener('click',()=>{state.paused=!state.paused;el('pause').textContent=state.paused?'המשך':'השהיה';el('status').textContent=state.paused?'היצירה מושהית':el('status').textContent});
 el('download').addEventListener('click',async()=>{
@@ -200,7 +201,7 @@ el('download').addEventListener('click',async()=>{
  const zip=new JSZip();for(const [name,bytes] of state.files)zip.file(name,bytes);zip.file('audio/manifest.json',JSON.stringify({createdAt:new Date().toISOString(),files:[...state.files.keys()],failures:state.failures},null,2));
  const blob=await zip.generateAsync({type:'blob',compression:'STORE'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='shway-shway-audio-missing.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);el('status').textContent='ה־ZIP הורד. הוסף את הקבצים לתיקיית audio בפרויקט.';el('download').disabled=false;
 });
-el('wordCount').textContent='—';load().then(()=>{el('scan').addEventListener('click',()=>{});});
+el('wordCount').textContent='—';load();
 </script>
 </body>
 </html>
