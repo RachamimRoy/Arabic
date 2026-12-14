@@ -17,7 +17,7 @@
 .swipe-out-next{animation:cardOutNext .28s ease-in forwards}.swipe-in-next{animation:cardInNext .3s ease-out both}.swipe-out-previous{animation:cardOutPrevious .28s ease-in forwards}.swipe-in-previous{animation:cardInPrevious .3s ease-out both}
 @keyframes cardOutNext{to{opacity:0;transform:translateX(-115%) rotate(-2deg)}}@keyframes cardInNext{from{opacity:0;transform:translateX(75px)}to{opacity:1;transform:translateX(0)}}@keyframes cardOutPrevious{to{opacity:0;transform:translateX(115%) rotate(2deg)}}@keyframes cardInPrevious{from{opacity:0;transform:translateX(-75px)}to{opacity:1;transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.swipe-out-next,.swipe-in-next,.swipe-out-previous,.swipe-in-previous{animation-duration:.01ms!important}}
-.keyboard-spacer{display:none}@media(max-width:560px){.word-card:focus-within .keyboard-spacer{display:block;height:18px}}
+
 .word-card-viewport{overflow:hidden;padding:3px 9px 10px;margin:-3px -9px -10px}
 .progress-segment.frontier{background:#fffdf6}
 .progress-segment.current{box-shadow:0 0 0 2px #24221e}
@@ -260,3 +260,154 @@ button{touch-action:manipulation}
 .settings-drawer .danger.menu-row:active .menu-icon{
   box-shadow:0 2px 0 var(--red-shadow)
 }
+ .home-tag-picker{display:grid;gap:6px;margin-top:-10px}.home-tag-rows{display:grid;gap:6px}.home-tag-row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;min-height:30px}.home-tag-picker .meta-tag{font-size:14px;min-height:27px;padding:3px 11px}.list-page{padding:0;border:0;box-shadow:none;background:transparent}.list-row-actions{display:flex;align-items:center;gap:10px;flex:0 0 auto}.favorite-toggle{width:42px;height:42px;border:0;background:transparent;color:#aeb0b3;font:32px/1 Arial,sans-serif;cursor:pointer;touch-action:manipulation;padding:0;transition:color .14s ease,transform .14s ease}.favorite-toggle.is-favorite{color:var(--blue)}.favorite-toggle:active{transform:scale(.88)}.favorite-toggle:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}.favorites-count{--ring:var(--blue)}@media(max-width:560px){.home-tag-picker{margin-top:-6px}.home-tag-row{gap:6px}.home-tag-picker .meta-tag{font-size:13px;padding-inline:9px}.list-page{width:100%}.list-row-actions{gap:4px}.favorite-toggle{width:38px;height:38px;font-size:29px}}
+/* Keep keyboard scroll room after navigation so the Check button can reach the keyboard. */
+.keyboard-scroll-padding{display:block;height:0;pointer-events:none}
+
+/* Staging home and favorite controls */
+.home-portals{display:grid;gap:12px;margin-top:14px}.home-portal-card{width:100%;text-align:right;background:var(--card);border:1px solid var(--line);color:var(--text);box-shadow:0 3px 0 var(--line);font:inherit;cursor:pointer}.home-portal-card .lesson-meta{justify-content:flex-start}.home-tag-picker{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}.home-tag-picker .home-heading{font-size:1.15rem;margin:0 0 12px}.home-tag-rows{display:flex;flex-wrap:wrap;gap:8px}.card-favorite-toggle{position:absolute;z-index:3;top:18px;left:68px;width:42px;height:42px;padding:8px;background:transparent;border:0;color:#aaa;cursor:pointer}.card-favorite-toggle svg,.favorite-toggle svg{width:100%;height:100%;fill:currentColor;stroke:currentColor;stroke-width:.25}.card-favorite-toggle.is-favorite,.favorite-toggle.is-favorite{color:#19a9e5}.word-card,.home-feature,.word-row{position:relative}.word-card .word-content,.home-feature .word-content{padding-left:112px}.word-card .audio-button,.home-feature .audio-button{position:absolute;left:16px;top:18px;z-index:2}.word-row .list-row-actions{position:absolute;left:12px;top:12px;display:flex;flex-direction:row-reverse;align-items:center;gap:3px}.word-row .favorite-toggle{width:36px;height:36px;padding:6px;font-size:0;border:0;background:transparent;color:#aaa;cursor:pointer}.word-row .list-audio{width:40px;height:40px}.word-row .list-row-content{padding-left:105px}@media(max-width:600px){.card-favorite-toggle{left:62px;top:14px;width:38px;height:38px}.word-card .word-content,.home-feature .word-content{padding-left:102px}.word-row .list-row-actions{left:8px;top:8px}.word-row .list-row-content{padding-left:96px}.home-tag-rows{gap:6px}.home-tag-picker .meta-tag{font-size:13px;padding-inline:9px}}
+
+/* List rows: keep the original card width and align both controls in one cell. */
+.word-row{display:block;padding:0;overflow:hidden}
+.list-row-head{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:stretch;gap:12px;padding:14px 16px 12px;direction:ltr}
+.word-row .list-row-actions{position:static;left:auto;top:auto;display:flex;flex-direction:row-reverse;align-items:center;justify-content:center;gap:4px;min-width:0;padding-right:7px;border-right:1px solid #e5e5e5}
+.word-row .list-row-actions .favorite-toggle{position:static;flex:0 0 38px;width:38px;height:38px;padding:5px;font-size:0}
+.word-row .list-row-actions .list-audio{position:static;left:auto;top:auto;flex:0 0 40px;width:40px;height:40px;margin:0}
+.word-row .list-row-actions .list-audio img{width:40px;height:40px}
+.list-row-top-content{grid-column:2;min-width:0;direction:rtl}
+.word-row .meta-tags{margin:8px 0 0;gap:6px}
+.word-row .meta-tag{font-size:14px;min-height:26px;padding:3px 11px}
+.list-row-examples{width:100%;box-sizing:border-box;border-top:1px solid #e5e5e5;padding:11px 16px 15px;text-align:right;direction:rtl}
+.list-row-examples .list-sentence{margin:0;font-size:18px;line-height:1.55}
+.list-row-examples .list-translation{margin-top:5px;font-size:15px;line-height:1.5}
+.card-favorite-toggle{left:60px;top:18px;width:40px;height:40px}
+@media(max-width:600px){
+  .list-row-head{grid-template-columns:82px minmax(0,1fr);gap:8px;padding:12px 12px 10px}
+  .word-row .list-row-actions{gap:0;padding-right:4px}
+  .word-row .list-row-actions .favorite-toggle{flex-basis:36px;width:36px;height:36px;padding:4px}
+  .word-row .list-row-actions .list-audio{flex-basis:38px;width:38px;height:38px}
+  .word-row .list-row-actions .list-audio img{width:38px;height:38px}
+  .list-row-examples{padding:10px 12px 14px}
+  .list-row-examples .list-sentence{font-size:17px}
+  .card-favorite-toggle{left:58px;top:17px;width:38px;height:38px}
+}
+
+/* Remove the guide dividers and float matching controls in the upper-left corner. */
+.list-row-head{position:relative;display:block;padding:14px 16px 10px;direction:rtl}
+.word-row .list-row-actions{position:absolute;left:16px;top:14px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;width:auto;min-width:0;padding:0;border:0;direction:ltr}
+.word-row .list-row-actions .list-audio,.word-row .list-row-actions .favorite-toggle{position:static;flex:0 0 40px;width:40px;height:40px;margin:0;padding:0}
+.word-row .list-row-actions .list-audio{background:transparent}
+.word-row .list-row-actions .list-audio img{display:block;width:40px;height:40px}
+.word-row .list-row-actions .favorite-toggle{font-size:0;color:#aaa}
+.list-row-top-content{margin-left:100px;min-width:0;direction:rtl}
+.list-row-examples{border:0;padding:8px 16px 15px}
+.card-favorite-toggle{left:60px;top:18px;width:40px;height:40px}
+@media(max-width:600px){
+ .list-row-head{padding:12px 12px 9px}
+ .word-row .list-row-actions{left:12px;top:12px;gap:8px}
+ .word-row .list-row-actions .list-audio,.word-row .list-row-actions .favorite-toggle{flex-basis:38px;width:38px;height:38px}
+ .word-row .list-row-actions .list-audio img{width:38px;height:38px}
+ .list-row-top-content{margin-left:92px}
+ .list-row-examples{padding:8px 12px 14px}
+ .card-favorite-toggle{left:58px;top:17px;width:38px;height:38px}
+}
+
+/* Keep the favorite star sketch-sized and ensure the controls stay clickable above the text. */
+.word-row .list-row-actions{z-index:4;pointer-events:auto}.word-row .list-row-actions button{position:relative;z-index:4;pointer-events:auto}.list-row-top-content{position:relative;z-index:0}.word-row .list-row-actions .favorite-toggle svg{display:block;width:24px;height:24px;margin:auto;pointer-events:none}.word-row .list-row-actions .favorite-toggle.is-favorite{color:#19a9e5}
+
+/* Let quiz examples use the full card width; reserve icon space only on the word line. */
+.word-card .word-content{padding-left:0}.word-card .word-line{padding-left:104px}@media(max-width:600px){.word-card .word-line{padding-left:96px}}
+
+
+/* Shared audio and favorite layout across cards, quizzes, and vocabulary lists. */
+:root{--word-action-offset:8px;--word-action-hit-size:44px;--word-action-gap:0px;--favorite-star-size:24px}
+.card-action-group,.word-row .word-action-group{position:absolute;top:var(--word-action-offset);left:var(--word-action-offset);z-index:4;display:flex;align-items:center;gap:var(--word-action-gap);direction:ltr;width:auto;height:44px;padding:0;margin:0}
+.card-action-group .audio-button,.word-row .word-action-group .list-audio{position:static;inset:auto;flex:0 0 var(--word-action-hit-size);width:var(--word-action-hit-size);height:var(--word-action-hit-size);margin:0;padding:0;border:0;background:transparent}
+.card-action-group .audio-button img,.word-row .word-action-group .list-audio img{display:block;width:40px;height:40px;object-fit:contain}
+.card-action-group .favorite-toggle,.word-row .word-action-group .favorite-toggle{position:static;inset:auto;display:grid;place-items:center;flex:0 0 var(--word-action-hit-size);width:var(--word-action-hit-size);height:var(--word-action-hit-size);margin:0;padding:0;border:0;background:transparent;color:#aaa;font-size:0;transform:translateY(-1px)}
+.card-action-group .favorite-toggle svg,.word-row .word-action-group .favorite-toggle svg{display:block;width:var(--favorite-star-size);height:var(--favorite-star-size);margin:0;fill:currentColor;stroke:currentColor;stroke-width:.25;pointer-events:none}
+.card-action-group .favorite-toggle.is-favorite,.word-row .word-action-group .favorite-toggle.is-favorite{color:#19a9e5}
+.card-action-group .favorite-toggle:active,.word-row .word-action-group .favorite-toggle:active{transform:translateY(-1px) scale(.92)}
+.card-action-group .favorite-toggle:focus-visible,.word-row .word-action-group .favorite-toggle:focus-visible{outline:3px solid var(--blue);outline-offset:0;border-radius:8px}
+.word-row .list-row-head{position:relative;display:block;min-height:90px;padding:12px 16px 10px;direction:rtl}
+.word-row .list-row-top-content{grid-column:auto;margin-left:112px;min-width:0;direction:rtl}
+.word-row .list-row-examples{border:0}
+.word-row .word-action-group{gap:var(--word-action-gap);padding:0;border:0;justify-content:flex-start;pointer-events:auto}
+.word-row .word-action-group button{position:relative;z-index:4;pointer-events:auto}
+.word-card .word-content{padding-left:0}
+.word-card .word-line{padding-left:104px}
+.home-feature .word-content{padding-left:104px}
+@media(max-width:600px){
+ .word-row .list-row-head{min-height:88px;padding:12px 12px 9px}
+ .word-row .list-row-top-content{margin-left:112px}
+ .word-row .list-row-examples{padding:8px 12px 14px}
+ .word-card .word-line{padding-left:104px}
+ .home-feature .word-content{padding-left:104px}
+}
+
+/* Unified audio and favorite controls: one fixed guide on every card and list row. */
+:root{--word-action-offset:8px;--word-action-hit-size:44px;--word-action-gap:0px;--favorite-star-size:24px}
+.word-action-group,.word-row .word-action-group{
+  position:absolute!important;top:var(--word-action-offset)!important;left:var(--word-action-offset)!important;right:auto!important;bottom:auto!important;
+  z-index:5!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+  gap:var(--word-action-gap)!important;width:auto!important;height:var(--word-action-hit-size)!important;min-width:0!important;
+  margin:0!important;padding:0!important;border:0!important;direction:ltr!important;transform:none!important
+}
+.card-action-group .audio-button,.word-row .word-action-group .list-audio{
+  position:static!important;inset:auto!important;flex:0 0 var(--word-action-hit-size)!important;
+  width:var(--word-action-hit-size)!important;height:var(--word-action-hit-size)!important;margin:0!important;padding:0!important;
+  border:0!important;background:transparent!important
+}
+.card-action-group .audio-button img,.word-row .word-action-group .list-audio img{
+  display:block!important;width:40px!important;height:40px!important;object-fit:contain!important
+}
+.card-action-group .favorite-toggle,.word-row .word-action-group .favorite-toggle{
+  position:static!important;inset:auto!important;display:grid!important;place-items:center!important;
+  flex:0 0 var(--word-action-hit-size)!important;width:var(--word-action-hit-size)!important;height:var(--word-action-hit-size)!important;
+  margin:0!important;padding:0!important;border:0!important;background:transparent!important;color:#aaa;font-size:0!important;
+  transform:none!important
+}
+.card-action-group .favorite-toggle svg,.word-row .word-action-group .favorite-toggle svg{
+  display:block!important;width:var(--favorite-star-size)!important;height:var(--favorite-star-size)!important;margin:0!important;
+  fill:currentColor;stroke:currentColor;stroke-width:.25;pointer-events:none;transform:translateY(-4px)
+}
+.card-action-group .favorite-toggle.is-favorite,.word-row .word-action-group .favorite-toggle.is-favorite{color:#19a9e5}
+.card-action-group .favorite-toggle:active svg,.word-row .word-action-group .favorite-toggle:active svg{transform:translateY(-4px) scale(.92)}
+.word-card,.home-feature,.word-row,.list-row-head{position:relative}
+
+
+/* Match summary words to vocabulary cards, with outcome marker in the lower-left corner. */
+.summary-page .summary-list{gap:12px}
+.summary-page .summary-row{position:relative;display:block;min-width:0;margin:0;padding:0 0 58px;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 3px 0 var(--line)}
+.summary-page .summary-row .list-row-head{position:relative;display:block;min-height:88px;padding:12px 12px 9px;direction:rtl}
+.summary-page .summary-row .list-row-top-content{margin-left:112px;min-width:0;direction:rtl}
+.summary-page .summary-row .meta-tags{margin:8px 0 0;gap:6px}
+.summary-page .summary-row .meta-tag{font-size:14px;min-height:26px;padding:3px 11px}
+.summary-page .summary-row .list-row-examples{width:100%;box-sizing:border-box;border:0;padding:8px 12px 14px;text-align:right;direction:rtl}
+.summary-page .summary-row .list-sentence{margin:0;font-size:17px;line-height:1.55}
+.summary-page .summary-row .list-translation{margin-top:5px;font-size:15px;line-height:1.5}
+.summary-page .summary-row-result{position:absolute;left:12px;bottom:12px;z-index:1;flex:0 0 auto}
+@media(max-width:600px){.summary-page .summary-row .list-row-head{padding:12px 12px 9px}.summary-page .summary-row .list-row-examples{padding:8px 12px 14px}}
+
+
+/* Keep the summary cards framed like the vocabulary list cards. */
+.summary-page .summary-row{border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 3px 0 var(--shadow)}
+.summary-page .summary-row:not(:last-child)::after{display:none}
+
+
+/* Match the visible outline and lower edge of the vocabulary cards. */
+.summary-page .summary-row{border:1px solid #e5e5e5!important;border-radius:14px!important;background:#fff!important;box-shadow:0 4px 0 #e5e5e5!important}
+.summary-page .summary-row:not(:last-child)::after{display:none!important}
+
+
+/* Use the exact frame values used by regular vocabulary list cards. */
+.summary-page .summary-row{border:1px solid var(--line)!important;border-radius:10px!important;background:#fff!important;box-shadow:0 2px 0 var(--shadow)!important}
+.summary-page .summary-row:not(:last-child)::after{display:none!important}
+
+
+/* Make the summary cards' left and right frame edges explicit. */
+.summary-page .summary-row{box-shadow:0 2px 0 var(--shadow),inset 1px 0 0 #e5e5e5,inset -1px 0 0 #e5e5e5!important}
+
+
+/* Keep the summary page inside the clipped app wrapper on narrow screens. */
+@media(max-width:560px){.summary-page{box-sizing:border-box;margin-left:0!important;margin-right:0!important;padding-left:4px!important;padding-right:4px!important;width:100%!important}}

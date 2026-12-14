@@ -1,0 +1,15 @@
+name = "arabic-staging-api"
+main = "api-worker.js"
+compatibility_date = "2026-12-08"
+workers_dev = true
+preview_urls = false
+
+[vars]
+APP_ORIGIN = "https://arabic-test-5t1.pages.dev"
+ENVIRONMENT = "staging"
+DISABLE_OPENAI = "true"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "arabic-app-progress-staging"
+database_id = "d55784cb-d2d0-4383-955e-4e8090b443f4"
