@@ -1,126 +1,206 @@
 <!doctype html>
 <html lang="he" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Shway Shway · יצירת אודיו</title>
-  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-  <style>
-    :root{--blue:#1cb0f6;--blue2:#168bc4;--green:#58cc02;--red:#ff4b4b;--ink:#292929;--muted:#777;--line:#e6e6e6;--soft:#f7f7f7}
-    *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:var(--ink);background:#fff}main{width:min(760px,calc(100% - 28px));margin:28px auto 60px}
-    h1{margin:0 0 6px;font-size:29px}.intro{margin:0 0 20px;color:var(--muted);line-height:1.5}.panel{border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 4px 0 #ddd;margin-bottom:16px}
-    .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:var(--soft);border-radius:10px;padding:12px;text-align:center}.stat strong{display:block;font-size:24px}.stat span{font-size:13px;color:var(--muted)}
-    .lessons{display:grid;gap:8px;margin-top:15px;max-height:240px;overflow:auto}.lesson{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--line);border-radius:9px}.lesson small{color:var(--muted);margin-inline-start:auto}
-    .admin-token{display:grid;gap:7px;margin:14px 0 0;font-size:14px;font-weight:700}.admin-token input{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font:inherit}
-    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{border:0;border-radius:9px;padding:12px 17px;background:var(--blue);color:#fff;font-weight:700;font-size:15px;box-shadow:0 4px 0 var(--blue2);cursor:pointer}button.secondary{background:#777;box-shadow:0 4px 0 #555}button.green{background:var(--green);box-shadow:0 4px 0 #46a302}button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-allowed}
-    .progress{height:18px;border-radius:999px;background:#eee;overflow:hidden;margin:16px 0 8px}.bar{height:100%;width:0;background:var(--green);transition:width .25s}.status{color:var(--muted);line-height:1.5}.current{font-size:21px;direction:rtl;margin-top:11px;min-height:34px}.errors{color:#b62f2f;margin-top:10px;white-space:pre-wrap;font-size:13px;max-height:150px;overflow:auto}.note{font-size:13px;color:var(--muted);line-height:1.5;margin-top:14px}
-    @media(max-width:560px){main{margin-top:18px}.summary{grid-template-columns:1fr}.actions button{width:100%}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shway Shway · יצירת אודיו חסר</title>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+:root{--blue:#1cb0f6;--blue2:#168bc4;--green:#20bf83;--red:#ee5148;--ink:#292929;--muted:#777;--line:#e6e6e6;--soft:#f7f7f7}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:var(--ink);background:#fff}
+main{width:min(820px,calc(100% - 28px));margin:24px auto 60px}
+h1{margin:0 0 6px;font-size:28px}.intro{margin:0 0 18px;color:var(--muted);line-height:1.55}
+.panel{border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 4px 0 #ddd;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stat{background:var(--soft);border-radius:10px;padding:11px;text-align:center}.stat strong{display:block;font-size:22px}.stat span{font-size:12px;color:var(--muted)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+button{border:0;border-radius:9px;padding:11px 15px;background:var(--blue);color:#fff;font-weight:700;font-size:14px;box-shadow:0 4px 0 var(--blue2);cursor:pointer}
+button.secondary{background:#777;box-shadow:0 4px 0 #555}button.green{background:var(--green);box-shadow:0 4px 0 #159765}
+button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-allowed}
+.lesson-list{display:grid;gap:9px}.lesson-card{border:1px solid var(--line);border-radius:11px;overflow:hidden}
+.lesson-head{display:flex;align-items:center;gap:10px;padding:11px 12px;background:#fff}
+.lesson-pick{display:flex;align-items:center;gap:9px;min-width:0;font-weight:700;cursor:pointer;flex:1}
+.lesson-pick input,.word-pick input{width:20px;height:20px;accent-color:var(--blue);flex:none}
+.lesson-count{color:var(--muted);font-size:13px;white-space:nowrap}
+.lesson-card details{border-top:1px solid var(--line)}
+.lesson-card summary{padding:9px 12px;color:#555;cursor:pointer;font-size:14px;user-select:none}
+.word-list{max-height:390px;overflow:auto;padding:0 10px 10px;display:grid;gap:5px}
+.word-row{display:flex;align-items:center;gap:10px;padding:8px 9px;border:1px solid #eee;border-radius:9px;min-height:46px}
+.word-pick{display:flex;align-items:center;gap:9px;flex:1;min-width:0;cursor:pointer}
+.word-name{font-size:18px;font-weight:700}.word-id{font-size:11px;color:#999}
+.file-state{font-size:12px;color:var(--muted);text-align:left;line-height:1.45;white-space:nowrap}
+.file-state .missing{color:var(--red);font-weight:700}.file-state .present{color:#16895f}.file-state .unknown{color:#999}
+.admin-token{display:grid;gap:7px;margin-top:14px;font-size:14px;font-weight:700}
+.admin-token input{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font:inherit}
+.note,.status{font-size:13px;color:var(--muted);line-height:1.55}.note{margin:12px 0 0}
+.progress{height:15px;border-radius:999px;background:#eee;overflow:hidden;margin:14px 0 8px}.bar{height:100%;width:0;background:var(--green);transition:width .2s}
+.current{font-size:19px;direction:rtl;margin-top:8px;min-height:28px}.errors{color:#b62f2f;margin-top:9px;white-space:pre-wrap;font-size:13px;max-height:150px;overflow:auto}
+@media(max-width:600px){main{margin-top:16px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:12px}.toolbar button{width:100%}.file-state{font-size:11px}.word-name{font-size:16px}}
+</style>
 </head>
 <body>
 <main>
-  <h1>יצירת אודיו לכל המאגר</h1>
-  <p class="intro">הכלי קורא את השיעורים הפעילים מהגיליון, מייצר MP3 למילה ולמשפט, ומרכז הכול בקובץ ZIP אחד.</p>
-  <label class="admin-token">ADMIN_TOKEN
-    <input id="adminToken" type="password" autocomplete="off" spellcheck="false" placeholder="הדבק את הטוקן הסודי ליצירת אודיו">
-  </label>
-  <section class="panel">
-    <div class="summary">
-      <div class="stat"><strong id="wordCount">—</strong><span>מילים</span></div>
-      <div class="stat"><strong id="fileCount">—</strong><span>קובצי אודיו</span></div>
-      <div class="stat"><strong id="doneCount">0</strong><span>נוצרו</span></div>
-    </div>
-    <div id="lessons" class="lessons"><span class="status">טוען שיעורים מהגיליון…</span></div>
-    <div class="actions">
-      <button id="start" disabled>התחלת יצירה</button>
-      <button id="pause" class="secondary" disabled>השהיה</button>
-      <button id="download" class="green" disabled>הורדת ZIP</button>
-    </div>
-    <p class="note">מומלץ להשאיר את הלשונית פתוחה עד לסיום. ההפקה נעשית ברצף כדי לשמור על יציבות ולא להעמיס על השירות.</p>
-  </section>
-  <section class="panel">
-    <div class="progress"><div id="bar" class="bar"></div></div>
-    <div id="status" class="status">ממתין לבחירת שיעורים</div>
-    <div id="current" class="current"></div>
-    <div id="errors" class="errors"></div>
-  </section>
+<h1>יצירת אודיו חסר</h1>
+<p class="intro">הכלי בודק אילו קובצי שמע כבר קיימים, ומייצר רק קבצים שחסרים. הבדיקה עצמה לא מפעילה יצירה ולא צורכת קרדיט.</p>
+<section class="panel">
+<div class="stats">
+<div class="stat"><strong id="wordCount">—</strong><span>מילים במאגר</span></div>
+<div class="stat"><strong id="missingCount">—</strong><span>קבצים חסרים</span></div>
+<div class="stat"><strong id="selectedCount">0</strong><span>מילים מסומנות</span></div>
+<div class="stat"><strong id="queueCount">0</strong><span>קבצים ליצירה</span></div>
+</div>
+<div class="toolbar">
+<button id="scan" class="secondary" disabled>בדיקת קובצי האודיו</button>
+<button id="selectMissing" disabled>סמן את כל המילים שחסר להן אודיו</button>
+<button id="clearSelection" class="secondary" disabled>נקה בחירה</button>
+</div>
+<div id="lessonList" class="lesson-list"><div class="status">טוען שיעורים ומילים…</div></div>
+<label class="admin-token">ADMIN_TOKEN
+<input id="adminToken" type="password" autocomplete="off" spellcheck="false" placeholder="הדבק את הטוקן הסודי רק לפני יצירת האודיו">
+</label>
+<div class="toolbar">
+<button id="start" disabled>יצירת הקבצים המסומנים</button>
+<button id="pause" class="secondary" disabled>השהיה</button>
+<button id="download" class="green" disabled>הורדת ZIP</button>
+</div>
+<p class="note">כל מילה מסומנת תייצר רק את קובצי האודיו שחסרים לה. לפני הפנייה ל־API תופיע בקשת אישור עם מספר הקבצים; רק האישור יתחיל שימוש בקרדיט. ה־ZIP כולל את הקבצים החדשים להוספה לתיקיית audio בפרויקט.</p>
+</section>
+<section class="panel">
+<div class="progress"><div id="bar" class="bar"></div></div>
+<div id="status" class="status">ממתין לטעינת המאגר</div>
+<div id="current" class="current"></div>
+<div id="errors" class="errors"></div>
+</section>
 </main>
 <script>
-const API_URL='https://arabicapptest.roy-rachamim.workers.dev';
-const state={lessons:[],items:[],queue:[],files:new Map(),failures:[],running:false,paused:false,processed:0,adminToken:''};
+const API_URL=location.hostname==="arabic-test-5t1.pages.dev"?'https://arabic-staging-api.roy-rachamim.workers.dev':'https://arabicapptest.roy-rachamim.workers.dev';
+const state={lessons:[],items:[],selected:new Set(),files:new Map(),failures:[],running:false,paused:false,processed:0,adminToken:'',scanDone:false,scanRunning:false,openLessons:new Set()};
 const el=id=>document.getElementById(id);
-
 function parseCsv(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++}else if(c==='"')quoted=!quoted;else if(c===','&&!quoted){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(v=>v!==''))rows.push(row);row=[];cell=''}else cell+=c}row.push(cell);if(row.some(v=>v!==''))rows.push(row);return rows}
 function columns(rows){const h=(rows[0]||[]).map(v=>v.trim().toLowerCase());return name=>h.indexOf(name.toLowerCase())}
 function active(value){return !['FALSE','0','NO'].includes(String(value||'').trim().toUpperCase())}
 function safeName(id){return String(id).replace(/[^a-zA-Z0-9_-]/g,'_')}
-function updateCounts(){const selected=new Set([...document.querySelectorAll('input[data-sheet]:checked')].map(x=>x.dataset.sheet));const items=state.items.filter(x=>selected.has(x.sheet));el('wordCount').textContent=items.length;el('fileCount').textContent=items.reduce((n,x)=>n+1+(x.sentence?1:0),0);el('start').disabled=!items.length||state.running}
-function setProgress(){const total=state.queue.length+state.processed;el('doneCount').textContent=state.files.size;el('bar').style.width=total?`${Math.round(state.processed/total*100)}%`:'0%'}
-
+function itemFiles(item){return ['word',...(item.sentence?['sentence']:[])].map(kind=>({kind,url:new URL('audio/'+safeName(item.id)+'-'+kind+'.mp3',location.href).href}))}
+function missingKinds(item){return Object.entries(item.audio||{}).filter(([,status])=>status==='missing').map(([kind])=>kind)}
+function hasUnknown(item){return Object.values(item.audio||{}).includes('unknown')}
+function itemIndexFor(element){return Number(element.dataset.itemIndex)}
+function setFileStatus(item,kind,status){item.audio[kind]=status}
+function fileLabel(item){if(!state.scanDone)return '<span class="unknown">לא נבדק</span>';const parts=[];for(const kind of ['word',...(item.sentence?['sentence']:[])]){const status=item.audio[kind]||'unknown',label=kind==='word'?'מילה':'משפט',text=status==='present'?'קיים':status==='missing'?'חסר':'לא ידוע';parts.push(label+': <span class="'+(status==='present'?'present':status==='missing'?'missing':'unknown')+'">'+text+'</span>')}return parts.join(' · ')}
+function lessonItems(lessonIndex){return state.items.map((item,index)=>({item,index})).filter(x=>x.item.lessonIndex===lessonIndex)}
+function updateCounts(){
+ const selected=[...state.selected].map(i=>state.items[i]).filter(Boolean);
+ const queued=selected.reduce((n,item)=>n+missingKinds(item).length,0);
+ const missing=state.scanDone?state.items.reduce((n,item)=>n+missingKinds(item).length,0):'—';
+ el('wordCount').textContent=state.items.length;
+ el('missingCount').textContent=missing;
+ el('selectedCount').textContent=selected.length;
+ el('queueCount').textContent=queued;
+ el('start').disabled=!state.scanDone||!queued||state.running||state.scanRunning;
+ el('scan').disabled=state.running||state.scanRunning||!state.items.length;
+ el('selectMissing').disabled=!state.scanDone||state.scanRunning||state.running||!state.items.some(x=>missingKinds(x).length);
+ el('clearSelection').disabled=!state.selected.size||state.running;
+}
+function renderLessons(){
+ const root=el('lessonList');
+ root.innerHTML=state.lessons.map((lesson,lessonIndex)=>{
+  const items=lessonItems(lessonIndex);
+  const selected=items.filter(x=>state.selected.has(x.index)).length;
+  const missing=state.scanDone?items.reduce((n,x)=>n+missingKinds(x.item).length,0):'—';
+  const open=state.openLessons.has(lessonIndex);
+  const rows=items.map(({item,index})=>{
+   const checked=state.selected.has(index)?'checked':'';
+   const audioStatus=fileLabel(item);
+   return '<div class="word-row"><label class="word-pick"><input type="checkbox" data-item-index="'+index+'" '+checked+'><span class="word-name">'+escapeHtml(item.word)+'</span><span class="word-id">#'+escapeHtml(item.id)+'</span></label><span class="file-state">'+audioStatus+'</span></div>'
+  }).join('');
+  return '<section class="lesson-card"><div class="lesson-head"><label class="lesson-pick"><input type="checkbox" data-lesson-index="'+lessonIndex+'" '+(items.length&&selected===items.length?'checked':'')+' '+(selected>0&&selected<items.length?'indeterminate':'')+'><span>'+escapeHtml(lesson.title)+'</span></label><span class="lesson-count">'+items.length+' מילים · '+missing+' קבצים חסרים</span></div><details data-details-index="'+lessonIndex+'" '+(open?'open':'')+'><summary>הצגת המילים</summary><div class="word-list">'+rows+'</div></details></section>'
+ }).join('');
+ root.querySelectorAll('input[data-lesson-index]').forEach(input=>{input.indeterminate=input.classList.contains('indeterminate')});
+ root.querySelectorAll('details[data-details-index]').forEach(details=>details.addEventListener('toggle',()=>{const i=Number(details.dataset.detailsIndex);if(details.open)state.openLessons.add(i);else state.openLessons.delete(i)}));
+ root.querySelectorAll('input[data-lesson-index]').forEach(input=>input.addEventListener('change',()=>{const i=Number(input.dataset.lessonIndex);for(const entry of lessonItems(i)){if(input.checked)state.selected.add(entry.index);else state.selected.delete(entry.index)}renderLessons();updateCounts()}));
+ root.querySelectorAll('input[data-item-index]').forEach(input=>input.addEventListener('change',()=>{const i=itemIndexFor(input);if(input.checked)state.selected.add(i);else state.selected.delete(i);updateCounts();renderLessons()}));
+ updateCounts();
+}
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function fetchCsv(url,message){const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw new Error(message+' ('+response.status+')');return parseCsv(await response.text())}
 async function load(){
-  try{
-    const lessonResponse=await fetch(`${API_URL}?action=lessons`,{cache:'no-store'});if(!lessonResponse.ok)throw new Error('לא הצלחנו לקרוא את רשימת השיעורים');
-    const lessonRows=parseCsv(await lessonResponse.text()),col=columns(lessonRows);
-    state.lessons=lessonRows.slice(1).map(r=>({sheet:String(r[col('Sheet')]||'').trim(),title:String(r[col('Title')]||'').trim(),enabled:active(r[col('Active')])})).filter(x=>x.sheet&&x.enabled);
-    const groups=await Promise.all(state.lessons.map(async lesson=>{
-      const response=await fetch(`${API_URL}?action=vocabulary&sheet=${encodeURIComponent(lesson.sheet)}`,{cache:'no-store'});if(!response.ok)throw new Error(`לא הצלחנו לקרוא את ${lesson.title}`);
-      const rows=parseCsv(await response.text()),c=columns(rows);
-      return rows.slice(1).map(r=>({sheet:lesson.sheet,id:String(r[c('ID')]||'').trim(),word:String(r[c('Arabic')]||'').trim(),sentence:c('Example')<0?'':String(r[c('Example')]||'').trim(),enabled:c('Active')<0||active(r[c('Active')])})).filter(x=>x.id&&x.word&&x.enabled);
-    }));
-    state.items=groups.flat();
-    el('lessons').innerHTML=state.lessons.map(lesson=>{const count=state.items.filter(x=>x.sheet===lesson.sheet).length;return `<label class="lesson"><input type="checkbox" data-sheet="${lesson.sheet}" checked><span>${lesson.title}</span><small>${count} מילים</small></label>`}).join('');
-    document.querySelectorAll('input[data-sheet]').forEach(x=>x.addEventListener('change',updateCounts));updateCounts();el('status').textContent='מוכן ליצירה';
-  }catch(error){el('status').textContent=error.message;el('errors').textContent='בדוק שה־Worker החדש נפרס ושעמוד זה נפתח דרך GitHub Pages.'}
+ try{
+  const lessonRows=await fetchCsv(API_URL+'?action=lessons','לא הצלחנו לקרוא את רשימת השיעורים'),col=columns(lessonRows);
+  state.lessons=lessonRows.slice(1).map(r=>({sheet:String(r[col('Sheet')]||'').trim(),title:String(r[col('Title')]||'').trim()})).filter(x=>x.sheet&&active(lessonRows[0]?.[col('Active')]??'TRUE'));
+  const groups=await Promise.all(state.lessons.map(async(lesson,lessonIndex)=>{
+   const rows=await fetchCsv(API_URL+'?action=vocabulary&sheet='+encodeURIComponent(lesson.sheet),'לא הצלחנו לקרוא את '+lesson.title),c=columns(rows);
+   return rows.slice(1).map(r=>({lessonIndex,sheet:lesson.sheet,id:String(r[c('ID')]||'').trim(),word:String(r[c('Arabic')]||'').trim(),sentence:c('Example')<0?'':String(r[c('Example')]||'').trim(),enabled:c('Active')<0||active(r[c('Active')]),audio:{}})).filter(x=>x.id&&x.word&&x.enabled);
+  }));
+  state.items=groups.flat();renderLessons();el('scan').disabled=false;el('selectMissing').disabled=true;el('clearSelection').disabled=true;el('status').textContent='נטענו '+state.items.length+' מילים. בדוק את קובצי האודיו כדי לסמן חסרים.';
+ }catch(error){el('status').textContent=error.message;el('lessonList').innerHTML='<div class="status">בדוק שה־Worker זמין ושאפשר לקרוא את הגיליון.</div>'}
 }
-
+async function checkFile(url){
+ let response=await fetch(url,{method:'HEAD',cache:'no-store',redirect:'follow'});
+ if(response.status===405||response.status===501)response=await fetch(url,{method:'GET',headers:{Range:'bytes=0-0'},cache:'no-store',redirect:'follow'});
+ if(response.status===404)return 'missing';
+ if(response.ok)return 'present';
+ return 'unknown';
+}
+async function scanAudio(){
+ if(state.scanRunning||state.running||!state.items.length)return;
+ state.scanRunning=true;state.scanDone=false;state.items.forEach(item=>item.audio={});el('errors').textContent='';renderLessons();
+ const jobs=state.items.flatMap((item,index)=>itemFiles(item).map(file=>({item,index,...file})));
+ let cursor=0,done=0,unknown=0;el('status').textContent='בודק קובצי אודיו · 0 מתוך '+jobs.length;
+ const worker=async()=>{while(true){const n=cursor++;if(n>=jobs.length)return;const job=jobs[n];try{const result=await checkFile(job.url);setFileStatus(job.item,job.kind,result);if(result==='unknown')unknown++}catch{setFileStatus(job.item,job.kind,'unknown');unknown++}done++;if(done%20===0||done===jobs.length){el('status').textContent='בודק קובצי אודיו · '+done+' מתוך '+jobs.length;updateCounts()}}};
+ await Promise.all(Array.from({length:10},worker));
+ state.scanDone=true;state.scanRunning=false;renderLessons();
+ const missing=state.items.reduce((n,item)=>n+missingKinds(item).length,0);
+ el('status').textContent=missing+' קובצי אודיו חסרים'+(unknown?' · '+unknown+' קבצים לא ניתן היה לבדוק':'')+'. הסריקה לא יצרה אודיו ולא צרכה קרדיט.';
+}
+function selectAllMissing(){
+ if(!state.scanDone)return;
+ state.selected.clear();state.items.forEach((item,index)=>{if(missingKinds(item).length)state.selected.add(index)});
+ renderLessons();el('status').textContent='סומנו '+state.selected.size+' מילים עם קובצי אודיו חסרים.';
+}
+function setProgress(total){el('doneCount')?.replaceChildren(document.createTextNode(String(state.files.size)));el('bar').style.width=total?Math.round(state.processed/total*100)+'%':'0%'}
 async function requestAudio(job){
-  const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${state.adminToken}`},body:JSON.stringify({action:'vocabulary-speech',sheet:job.sheet,id:job.id,kind:job.kind})});
-  const data=await response.json();if(!response.ok){const error=new Error(data.error||'יצירת האודיו נכשלה');error.status=response.status;error.retryAfter=response.headers.get('Retry-After');throw error}
-  const bytes=Uint8Array.from(atob(data.audioBase64),c=>c.charCodeAt(0));state.files.set(`audio/${safeName(job.id)}-${job.kind}.mp3`,bytes);
+ const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+state.adminToken},body:JSON.stringify({action:'vocabulary-speech',sheet:job.sheet,id:job.id,kind:job.kind})});
+ const data=await response.json();if(!response.ok){const error=new Error(data.error||'יצירת האודיו נכשלה');error.status=response.status;error.retryAfter=response.headers.get('Retry-After');throw error}
+ const bytes=Uint8Array.from(atob(data.audioBase64),c=>c.charCodeAt(0));state.files.set('audio/'+safeName(job.id)+'-'+job.kind+'.mp3',bytes);
 }
-async function run(){
-  state.running=true;state.paused=false;el('start').disabled=true;el('pause').disabled=false;el('download').disabled=true;
-  while(state.queue.length&&state.running){
-    if(state.paused){await new Promise(resolve=>setTimeout(resolve,300));continue}
-    const job=state.queue.shift();el('current').textContent=job.text;el('status').textContent=`מייצר ${job.kind==='word'?'מילה':'משפט'} · ${state.processed+1} מתוך ${state.processed+state.queue.length+1}`;
-    try{await requestAudio(job)}catch(error){
-      if(error.status===401||error.status===503){
-        const tokenRejected=error.status===401;
-        state.running=false;state.queue=[];state.adminToken='';el('adminToken').value='';el('start').disabled=false;el('pause').disabled=true;el('download').disabled=!state.files.size;
-        el('status').textContent=tokenRejected?'הטוקן לא התקבל. בדוק אותו ונסה שוב.':'יצירת אודיו אינה זמינה כרגע. בדוק את הגדרת ה־Worker.';
-        if(state.files.size)el('status').textContent+=' הקבצים שכבר נוצרו עדיין זמינים להורדה.';
-        return
-      }
-      if(error.status===429){
-        state.queue.unshift(job);const waitSeconds=Number(error.retryAfter)||60;
-        el('status').textContent=`הגעת למגבלת הקצב. ממשיך בעוד ${waitSeconds} שניות.`;
-        await new Promise(resolve=>setTimeout(resolve,waitSeconds*1000+250));continue
-      }
-      state.failures.push({...job,error:error.message});el('errors').textContent=state.failures.map(x=>`${x.id}-${x.kind}: ${x.error}`).join('\\n')
-    }
-    await new Promise(resolve=>setTimeout(resolve,3200));
-    state.processed++;setProgress();
+async function run(queue){
+ state.running=true;state.paused=false;el('start').disabled=true;el('pause').disabled=false;el('download').disabled=true;const total=queue.length;
+ try{
+  while(queue.length&&state.running){
+   if(state.paused){await new Promise(resolve=>setTimeout(resolve,250));continue}
+   const job=queue.shift();el('current').textContent=job.text;el('status').textContent='מייצר '+(job.kind==='word'?'מילה':'משפט')+' · '+(state.processed+1)+' מתוך '+total;
+   try{await requestAudio(job)}catch(error){
+    if(error.status===401||error.status===503){state.running=false;queue.length=0;el('status').textContent=error.status===401?'הטוקן לא התקבל. בדוק אותו ונסה שוב.':'יצירת אודיו אינה זמינה ב־Worker הזה.';break}
+    if(error.status===429){queue.unshift(job);const wait=Number(error.retryAfter)||60;el('status').textContent='ממתין למגבלת הקצב · '+wait+' שניות';await new Promise(resolve=>setTimeout(resolve,wait*1000+250));continue}
+    state.failures.push({id:job.id,kind:job.kind,error:error.message});
+   }
+   state.processed++;setProgress(total);await new Promise(resolve=>setTimeout(resolve,3200));
   }
-  if(!state.running)return;
-  state.running=false;state.adminToken='';el('adminToken').value='';el('pause').disabled=true;el('download').disabled=!state.files.size;el('current').textContent='';
-  el('status').textContent=state.failures.length?`הסתיים עם ${state.failures.length} קבצים שנכשלו. אפשר להוריד את שאר הקבצים.`:'הכול מוכן. אפשר להוריד את קובץ ה־ZIP.';updateCounts();
+ }finally{
+  state.running=false;state.paused=false;state.adminToken='';el('adminToken').value='';el('pause').disabled=true;el('download').disabled=!state.files.size;el('current').textContent='';
+  el('status').textContent=state.failures.length?'נוצרו '+state.files.size+' קבצים · '+state.failures.length+' נכשלו.':'נוצרו '+state.files.size+' קבצים. אפשר להוריד ZIP.';
+  updateCounts();
+ }
 }
-el('start').addEventListener('click',()=>{
-  if(state.processed&&!confirm('להתחיל יצירה חדשה? הקבצים שנוצרו בזיכרון יימחקו.'))return;
-  const adminToken=el('adminToken').value.trim();
-  if(!adminToken){el('status').textContent='נדרש ADMIN_TOKEN כדי להתחיל';return}
-  state.adminToken=adminToken;
-  state.files.clear();state.failures=[];state.processed=0;el('errors').textContent='';
-  const selected=new Set([...document.querySelectorAll('input[data-sheet]:checked')].map(x=>x.dataset.sheet));
-  state.queue=state.items.filter(x=>selected.has(x.sheet)).flatMap(x=>[{...x,kind:'word',text:x.word},...(x.sentence?[{...x,kind:'sentence',text:x.sentence}]:[])]);setProgress();run();
+el('scan').addEventListener('click',scanAudio);
+el('selectMissing').addEventListener('click',selectAllMissing);
+el('clearSelection').addEventListener('click',()=>{state.selected.clear();renderLessons()});
+el('start').addEventListener('click',async()=>{
+ if(!state.scanDone){el('status').textContent='צריך לבדוק קודם אילו קבצים חסרים';return}
+ const selected=[...state.selected].map(i=>state.items[i]).filter(Boolean),queue=selected.flatMap(item=>missingKinds(item).map(kind=>({sheet:item.sheet,id:item.id,kind,text:kind==='word'?item.word:item.sentence})));
+ if(!queue.length){el('status').textContent='לא נמצאו קבצים חסרים במילים המסומנות';return}
+ if(!el('adminToken').value.trim()){el('status').textContent='נדרש ADMIN_TOKEN כדי ליצור אודיו';return}
+ const ok=confirm('ליצור '+queue.length+' קובצי אודיו חסרים עבור '+selected.length+' מילים? היצירה תשתמש בקרדיט API.');
+ if(!ok)return;
+ state.adminToken=el('adminToken').value.trim();state.files.clear();state.failures=[];state.processed=0;el('errors').textContent='';await run(queue);
 });
 el('pause').addEventListener('click',()=>{state.paused=!state.paused;el('pause').textContent=state.paused?'המשך':'השהיה';el('status').textContent=state.paused?'היצירה מושהית':el('status').textContent});
 el('download').addEventListener('click',async()=>{
-  el('download').disabled=true;el('status').textContent='אורז את קובצי האודיו…';
-  const zip=new JSZip();for(const [name,bytes] of state.files)zip.file(name,bytes);zip.file('audio/manifest.json',JSON.stringify({createdAt:new Date().toISOString(),files:[...state.files.keys()],failures:state.failures},null,2));
-  const blob=await zip.generateAsync({type:'blob',compression:'STORE'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='shway-shway-audio.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);el('status').textContent='ה־ZIP הורד. שמור אותו לפני סגירת הלשונית.';el('download').disabled=false;
+ if(!window.JSZip){el('status').textContent='לא הצלחנו לטעון את ספריית ZIP';return}
+ el('download').disabled=true;el('status').textContent='אורז את קובצי האודיו…';
+ const zip=new JSZip();for(const [name,bytes] of state.files)zip.file(name,bytes);zip.file('audio/manifest.json',JSON.stringify({createdAt:new Date().toISOString(),files:[...state.files.keys()],failures:state.failures},null,2));
+ const blob=await zip.generateAsync({type:'blob',compression:'STORE'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='shway-shway-audio-missing.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);el('status').textContent='ה־ZIP הורד. הוסף את הקבצים לתיקיית audio בפרויקט.';el('download').disabled=false;
 });
-load();
+el('wordCount').textContent='—';load().then(()=>{el('scan').addEventListener('click',()=>{});});
 </script>
 </body>
 </html>
