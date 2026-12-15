@@ -7,6 +7,8 @@ const RATE_LIMITS = Object.freeze({
   "evaluate": { limit: 30, windowMs: 60_000 },
   "pilot-speech": { limit: 10, windowMs: 60_000 },
   "vocabulary-speech": { limit: 20, windowMs: 60_000 },
+  "audio": { limit: 300, windowMs: 60_000 },
+  "audio-index": { limit: 10, windowMs: 60_000 },
   "google-login": { limit: 5, windowMs: 60_000 },
   "admin-google-login": { limit: 5, windowMs: 60_000 },
   "lessons": { limit: 60, windowMs: 60_000 },
@@ -724,6 +726,47 @@ function sheetRowById(rows, requestedId) {
   };
 }
 
+function audioObjectKey(id, kind) {
+  if (typeof id !== "string" || !id || id.length > 160 || /[\u0000-\u001f]/.test(id) || !["word", "sentence"].includes(kind)) {
+    throw new HttpError(400, "Invalid audio identifier");
+  }
+  return `audio/${encodeURIComponent(id)}-${kind}.mp3`;
+}
+
+async function serveAudio(request, env, url, origin) {
+  const id = url.searchParams.get("id");
+  const kind = url.searchParams.get("kind");
+  const key = audioObjectKey(id, kind);
+  await enforceRateLimit(env, "audio", request);
+  const object = env.AUDIO_BUCKET ? await env.AUDIO_BUCKET.get(key) : null;
+  if (object) {
+    const headers = new Headers({
+      "Content-Type": "audio/mpeg",
+      "Content-Length": String(object.size),
+      "Cache-Control": "public, max-age=3600",
+      "ETag": object.httpEtag,
+      ...cors(origin, env),
+    });
+    return new Response(request.method === "HEAD" ? null : object.body, { headers });
+  }
+  const base = url.searchParams.get("source") === "staging"
+    ? "https://arabic-test-5t1.pages.dev/audio/"
+    : "https://rachamimroy.github.io/Arabic/audio/";
+  return new Response(null, {
+    status: 302,
+    headers: { Location: base + encodeURIComponent(id) + "-" + kind + ".mp3", "Cache-Control": "no-store", ...cors(origin, env) },
+  });
+}
+
+async function audioIndex(request, env, url, origin) {
+  if (!env.AUDIO_BUCKET) throw new HttpError(503, "Audio storage is not configured");
+  await enforceRateLimit(env, "audio-index", request);
+  const cursor = url.searchParams.get("cursor") || undefined;
+  if (cursor && cursor.length > 2048) throw new HttpError(400, "Invalid cursor");
+  const page = await env.AUDIO_BUCKET.list({ prefix: "audio/", limit: 1000, ...(cursor ? { cursor } : {}) });
+  return json({ keys: page.objects.map(object => object.key), cursor: page.truncated ? page.cursor : null }, 200, origin, env);
+}
+
 async function generateVocabularySpeech(env, body) {
   const sheet = clean(body.sheet, 120);
   const id = clean(body.id, 160);
@@ -734,6 +777,10 @@ async function generateVocabularySpeech(env, body) {
   if (!item) throw new Error("Vocabulary item was not found");
   const text = kind === "word" ? item.word : item.sentence;
   if (!text) throw new Error("This item has no text for the requested audio");
+  if (!env.AUDIO_BUCKET) throw new HttpError(503, "Audio storage is not configured");
+  const key = audioObjectKey(id, kind);
+  const existing = await env.AUDIO_BUCKET.get(key);
+  if (existing) return { id, kind, audioBase64: arrayBufferToBase64(await existing.arrayBuffer()), mimeType: "audio/mpeg" };
   if (!env.OPENAI_API_KEY) throw new Error("OPENAI_API_KEY is missing");
   const response = await fetch("https://api.openai.com/v1/audio/speech", {
     method: "POST",
@@ -752,7 +799,13 @@ async function generateVocabularySpeech(env, body) {
   if (!response.ok) {
     throw new HttpError(502, "Upstream service unavailable");
   }
-  return { id, kind, audioBase64: arrayBufferToBase64(await response.arrayBuffer()), mimeType: "audio/mpeg" };
+  const bytes = await response.arrayBuffer();
+  const saved = await env.AUDIO_BUCKET.put(key, bytes, {
+    httpMetadata: { contentType: "audio/mpeg" },
+    onlyIf: new Headers({ "If-None-Match": "*" }),
+  });
+  const finalBytes = saved ? bytes : await (await env.AUDIO_BUCKET.get(key)).arrayBuffer();
+  return { id, kind, audioBase64: arrayBufferToBase64(finalBytes), mimeType: "audio/mpeg" };
 }
 
 export default {
@@ -768,8 +821,12 @@ export default {
 
     const url = new URL(request.url);
     try {
+      if ((request.method === "GET" || request.method === "HEAD") && url.searchParams.get("action") === "audio") {
+        return await serveAudio(request, env, url, origin);
+      }
       if (request.method === "GET") {
         const action = url.searchParams.get("action");
+        if (action === "audio-index") return await audioIndex(request, env, url, origin);
         if (action === "lessons" || action === "vocabulary") {
           if (origin && !isAllowedOrigin(origin, env)) throw new HttpError(403, "Origin not allowed");
           await enforceRateLimit(env, action, request);
