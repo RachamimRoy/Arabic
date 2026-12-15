@@ -12,18 +12,33 @@ self.addEventListener('activate',event=>{
 });
 
 self.addEventListener('fetch',event=>{
-  if(event.request.method!=='GET'||new URL(event.request.url).origin!==self.location.origin)return;
-  const acceptsHtml=event.request.mode==='navigate'||event.request.headers.get('accept')?.includes('text/html');
-  if(acceptsHtml){
-    event.respondWith(fetch(event.request).then(response=>{
-      const copy=response.clone();
-      caches.open(CACHE_NAME).then(cache=>cache.put('./index.html',copy));
-      return response;
-    }).catch(()=>caches.match('./index.html')));
+  const request=event.request;
+  const url=new URL(request.url);
+  if(request.method!=='GET'||url.origin!==self.location.origin)return;
+  const scope=new URL(self.registration.scope);
+  const isAudio=url.pathname.startsWith(scope.pathname+'audio/');
+  const acceptsHtml=request.mode==='navigate'||request.headers.get('accept')?.includes('text/html');
+  if(isAudio||acceptsHtml){
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE_NAME);
+      try{
+        const response=await fetch(new Request(request,{cache:'no-cache'}));
+        if(response.ok&&response.status===200)await cache.put(request,response.clone());
+        return response;
+      }catch(error){
+        const cached=await cache.match(request);
+        if(cached)return cached;
+        if(acceptsHtml&&(url.pathname===scope.pathname||url.pathname===scope.pathname+'index.html')){
+          const shell=await cache.match('./index.html');
+          if(shell)return shell;
+        }
+        throw error;
+      }
+    })());
     return;
   }
-  event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request).then(response=>{
-    if(response.ok){const copy=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put(event.request,copy))}
+  event.respondWith(caches.match(request).then(cached=>cached||fetch(request).then(response=>{
+    if(response.ok&&response.status===200){const copy=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put(request,copy))}
     return response;
   })));
 });
