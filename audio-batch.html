@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Shway Shway · יצירת אודיו חסר</title>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{--blue:#1cb0f6;--blue2:#168bc4;--green:#20bf83;--red:#ee5148;--ink:#292929;--muted:#777;--line:#e6e6e6;--soft:#f7f7f7}
 *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:var(--ink);background:#fff}
@@ -30,7 +31,7 @@ button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-al
 .word-name{font-size:18px;font-weight:700}.word-id{font-size:11px;color:#999}
 .file-state{font-size:12px;color:var(--muted);text-align:left;line-height:1.45;white-space:nowrap}
 .file-state .missing{color:var(--red);font-weight:700}.file-state .present{color:#16895f}.file-state .unknown{color:#999}
-.admin-token{display:grid;gap:7px;margin-top:14px;font-size:14px;font-weight:700}.admin-token[hidden]{display:none}
+.admin-token{display:grid;gap:7px;margin-top:14px;font-size:14px;font-weight:700}.admin-token[hidden],#adminSignOut[hidden]{display:none}
 .admin-token input{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font:inherit}
 .note,.status{font-size:13px;color:var(--muted);line-height:1.55}.note{margin:12px 0 0}
 .progress{height:15px;border-radius:999px;background:#eee;overflow:hidden;margin:14px 0 8px}.bar{height:100%;width:0;background:var(--green);transition:width .2s}
@@ -56,9 +57,12 @@ button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-al
 </div>
 <div id="lessonList" class="lesson-list"><div class="status">טוען שיעורים ומילים…</div></div>
 <p id="environmentNote" class="note"></p>
-<label class="admin-token">ADMIN_TOKEN
-<input id="adminToken" type="password" autocomplete="off" spellcheck="false" placeholder="הדבק את הטוקן הסודי רק לפני יצירת האודיו">
-</label>
+<div class="admin-token" id="adminLogin">
+<div>כניסה עם Google ליצירת אודיו</div>
+<div id="googleButton"></div>
+<div id="adminStatus" class="status" role="status">ממתין לכניסה</div>
+<button id="adminSignOut" class="secondary" hidden>יציאה</button>
+</div>
 <div class="toolbar">
 <button id="start" disabled>יצירת הקבצים המסומנים</button>
 <button id="pause" class="secondary" disabled>השהיה</button>
@@ -76,7 +80,7 @@ button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-al
 <script>
 const IS_STAGING=location.hostname==="arabic-test-5t1.pages.dev";
 const API_URL=IS_STAGING?'https://arabic-staging-api.roy-rachamim.workers.dev':'https://arabicapptest.roy-rachamim.workers.dev';
-const state={lessons:[],items:[],selected:new Set(),files:new Map(),failures:[],running:false,paused:false,processed:0,adminToken:'',scanDone:false,scanRunning:false,openLessons:new Set(),stopMessage:''};
+const state={lessons:[],items:[],selected:new Set(),files:new Map(),failures:[],running:false,paused:false,processed:0,adminSession:'',adminExpires:0,scanDone:false,scanRunning:false,openLessons:new Set(),stopMessage:''};
 const el=id=>document.getElementById(id);
 function parseCsv(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++}else if(c==='"')quoted=!quoted;else if(c===','&&!quoted){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(v=>v!==''))rows.push(row);row=[];cell=''}else cell+=c}row.push(cell);if(row.some(v=>v!==''))rows.push(row);return rows}
 function columns(rows){const h=(rows[0]||[]).map(v=>v.trim().toLowerCase());return name=>h.indexOf(name.toLowerCase())}
@@ -97,7 +101,8 @@ function updateCounts(){
  el('missingCount').textContent=missing;
  el('selectedCount').textContent=selected.length;
  el('queueCount').textContent=queued;
- el('start').disabled=IS_STAGING||!state.scanDone||!queued||state.running||state.scanRunning;
+ el('start').disabled=IS_STAGING||!state.adminSession||Date.now()>=state.adminExpires||!state.scanDone||!queued||state.running||state.scanRunning;
+ el('adminSignOut').disabled=state.running;
  el('scan').disabled=state.running||state.scanRunning||!state.items.length;
  el('selectMissing').disabled=state.scanRunning||state.running||!state.items.length;
  el('clearSelection').disabled=!state.selected.size||state.running;
@@ -132,7 +137,7 @@ async function load(){
    const rows=await fetchCsv(API_URL+'?action=vocabulary&sheet='+encodeURIComponent(lesson.sheet),'לא הצלחנו לקרוא את '+lesson.title),c=columns(rows);
    return rows.slice(1).map(r=>({lessonIndex,sheet:lesson.sheet,id:String(r[c('ID')]||'').trim(),word:String(r[c('Arabic')]||'').trim(),sentence:c('Example')<0?'':String(r[c('Example')]||'').trim(),enabled:c('Active')<0||active(r[c('Active')]),audio:{}})).filter(x=>x.id&&x.word&&x.enabled);
   }));
-  state.items=groups.flat();renderLessons();document.querySelector('.admin-token').hidden=IS_STAGING;el('environmentNote').textContent=IS_STAGING?'סטייג׳ינג: אפשר לבדוק את הרשימות והאודיו החסר. יצירת קבצים זמינה רק בגרסת הפרודקשן.':'';el('scan').disabled=false;el('selectMissing').disabled=true;el('clearSelection').disabled=true;el('status').textContent='נטענו '+state.items.length+' מילים. בדוק את קובצי האודיו כדי לסמן חסרים.';
+  state.items=groups.flat();renderLessons();el('adminLogin').hidden=IS_STAGING;el('environmentNote').textContent=IS_STAGING?'סטייג׳ינג: אפשר לבדוק את הרשימות והאודיו החסר. יצירת קבצים זמינה רק בגרסת הפרודקשן.':'';el('scan').disabled=false;el('selectMissing').disabled=true;el('clearSelection').disabled=true;el('status').textContent='נטענו '+state.items.length+' מילים. בדוק את קובצי האודיו כדי לסמן חסרים.';
  }catch(error){el('status').textContent=error.message;el('lessonList').innerHTML='<div class="status">בדוק שה־Worker זמין ושאפשר לקרוא את הגיליון.</div>'}
 }
 async function checkFile(url){
@@ -164,7 +169,7 @@ async function selectAllMissing(){
 }
 function setProgress(total){el('bar').style.width=total?Math.round(state.processed/total*100)+'%':'0%'}
 async function requestAudio(job){
- const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+state.adminToken},body:JSON.stringify({action:'vocabulary-speech',sheet:job.sheet,id:job.id,kind:job.kind})});
+ const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+state.adminSession},body:JSON.stringify({action:'vocabulary-speech',sheet:job.sheet,id:job.id,kind:job.kind})});
  const data=await response.json();if(!response.ok){const error=new Error(data.error||'יצירת האודיו נכשלה');error.status=response.status;error.retryAfter=response.headers.get('Retry-After');throw error}
  const bytes=Uint8Array.from(atob(data.audioBase64),c=>c.charCodeAt(0));state.files.set('audio/'+safeName(job.id)+'-'+job.kind+'.mp3',bytes);
 }
@@ -175,14 +180,14 @@ async function run(queue){
    if(state.paused){await new Promise(resolve=>setTimeout(resolve,250));continue}
    const job=queue.shift();el('current').textContent=job.text;el('status').textContent='מייצר '+(job.kind==='word'?'מילה':'משפט')+' · '+(state.processed+1)+' מתוך '+total;
    try{await requestAudio(job)}catch(error){
-    if(error.status===401||error.status===503){state.running=false;queue.length=0;state.stopMessage=error.status===401?'הטוקן לא התקבל. בדוק אותו ונסה שוב.':'יצירת אודיו אינה זמינה ב־Worker הזה.';break}
+    if(error.status===401||error.status===403||error.status===503){state.running=false;queue.length=0;if(error.status===401)clearAdminLogin();state.stopMessage=error.status===401?'הכניסה פגה. התחבר שוב עם Google.':'יצירת אודיו אינה זמינה כרגע.';break}
     if(error.status===429){queue.unshift(job);const wait=Number(error.retryAfter)||60;el('status').textContent='ממתין למגבלת הקצב · '+wait+' שניות';await new Promise(resolve=>setTimeout(resolve,wait*1000+250));continue}
     state.failures.push({id:job.id,kind:job.kind,error:error.message});
    }
    state.processed++;setProgress(total);await new Promise(resolve=>setTimeout(resolve,3200));
   }
  }finally{
-  state.running=false;state.paused=false;state.adminToken='';el('adminToken').value='';el('pause').disabled=true;el('download').disabled=!state.files.size;el('current').textContent='';
+  state.running=false;state.paused=false;el('pause').disabled=true;el('download').disabled=!state.files.size;el('current').textContent='';
   el('status').textContent=state.stopMessage|| (state.failures.length?'נוצרו '+state.files.size+' קבצים · '+state.failures.length+' נכשלו.':'נוצרו '+state.files.size+' קבצים. אפשר להוריד ZIP.');
   updateCounts();
  }
@@ -194,10 +199,10 @@ el('start').addEventListener('click',async()=>{
  if(!state.scanDone){el('status').textContent='צריך לבדוק קודם אילו קבצים חסרים';return}
  const selected=[...state.selected].map(i=>state.items[i]).filter(Boolean),queue=selected.flatMap(item=>missingKinds(item).map(kind=>({sheet:item.sheet,id:item.id,kind,text:kind==='word'?item.word:item.sentence})));
  if(!queue.length){el('status').textContent='לא נמצאו קבצים חסרים במילים המסומנות';return}
- if(!el('adminToken').value.trim()){el('status').textContent='נדרש ADMIN_TOKEN כדי ליצור אודיו';return}
+ if(!state.adminSession||Date.now()>=state.adminExpires){clearAdminLogin();el('status').textContent='יש להתחבר עם Google כדי ליצור אודיו';return}
  const ok=confirm('ליצור '+queue.length+' קובצי אודיו חסרים עבור '+selected.length+' מילים? היצירה תשתמש בקרדיט API.');
  if(!ok)return;
- state.adminToken=el('adminToken').value.trim();state.stopMessage='';state.files.clear();state.failures=[];state.processed=0;el('errors').textContent='';await run(queue);
+ state.stopMessage='';state.files.clear();state.failures=[];state.processed=0;el('errors').textContent='';await run(queue);
 });
 el('pause').addEventListener('click',()=>{state.paused=!state.paused;el('pause').textContent=state.paused?'המשך':'השהיה';el('status').textContent=state.paused?'היצירה מושהית':el('status').textContent});
 el('download').addEventListener('click',async()=>{
@@ -206,7 +211,51 @@ el('download').addEventListener('click',async()=>{
  const zip=new JSZip();for(const [name,bytes] of state.files)zip.file(name,bytes);zip.file('audio/manifest.json',JSON.stringify({createdAt:new Date().toISOString(),files:[...state.files.keys()],failures:state.failures},null,2));
  const blob=await zip.generateAsync({type:'blob',compression:'STORE'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='shway-shway-audio-missing.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);el('status').textContent='ה־ZIP הורד. הוסף את הקבצים לתיקיית audio בפרויקט.';el('download').disabled=false;
 });
-el('wordCount').textContent='—';load();
+const GOOGLE_CLIENT_ID='174097869132-96j8tu8po9hot556h35d92267gb52mc2.apps.googleusercontent.com';
+let googleReady=false;
+function renderAdminLogin(){
+ const signedIn=Boolean(state.adminSession);
+ el('googleButton').hidden=signedIn;
+ el('adminSignOut').hidden=!signedIn;
+ if(!signedIn&&googleReady&&!el('googleButton').hasChildNodes()){
+  google.accounts.id.renderButton(el('googleButton'),{type:'standard',theme:'outline',size:'large',text:'signin_with',locale:'he'});
+ }
+ updateCounts();
+}
+function clearAdminLogin(){
+ state.adminSession='';state.adminExpires=0;
+ el('adminStatus').textContent='יש להתחבר עם Google';
+ renderAdminLogin();
+}
+async function handleAdminCredential(response){
+ if(!response?.credential)return;
+ el('adminStatus').textContent='בודק הרשאה…';
+ try{
+  const result=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'admin-google-login',credential:response.credential})});
+  const data=await result.json();
+  if(!result.ok){const error=new Error(data.error||'Login failed');error.status=result.status;throw error}
+  if(!data.sessionToken||!data.expiresAt)throw new Error('Invalid session');
+  state.adminSession=data.sessionToken;state.adminExpires=Date.parse(data.expiresAt);
+  el('adminStatus').textContent='מחובר עם Google';
+  renderAdminLogin();
+ }catch(error){
+  clearAdminLogin();
+  el('adminStatus').textContent=error.status===403?'חשבון Google זה אינו מורשה לכלי.':error.status===503?'הרשאת Google עדיין לא הוגדרה ב־Worker.':'הכניסה נכשלה. נסה שוב.';
+ }
+}
+function initAdminGoogle(){
+ if(IS_STAGING)return;
+ let attempts=0;
+ const timer=setInterval(()=>{
+  if(window.google?.accounts?.id){
+   clearInterval(timer);googleReady=true;
+   google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:handleAdminCredential});
+   renderAdminLogin();
+  }else if(++attempts>80){clearInterval(timer);el('adminStatus').textContent='לא ניתן לטעון את הכניסה עם Google.'}
+ },150);
+}
+el('adminSignOut').addEventListener('click',clearAdminLogin);
+el('wordCount').textContent='—';load();initAdminGoogle();
 </script>
 </body>
 </html>
