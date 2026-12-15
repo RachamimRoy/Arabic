@@ -25,7 +25,25 @@ function showPauseIcon(button){if(button)button.innerHTML=PAUSE_ICON}
 function itemKey(q){return q.id||q.w}
 function stopAudio(){audioRun++;if(audioPauseTimer){clearTimeout(audioPauseTimer);audioPauseTimer=null}if(activeAudio){activeAudio.pause();activeAudio.currentTime=0}if(activeAudioButton){activeAudioButton.classList.remove('is-playing');restoreAudioIcon(activeAudioButton)}activeAudio=null;activeAudioButton=null}
 function audioPath(q,type){return 'audio/'+encodeURIComponent(itemKey(q))+'-'+type+'.mp3'}
-function playOneFile(q,type,run){return new Promise((resolve,reject)=>{if(run!==audioRun)return reject(new Error('stopped'));const audio=new Audio(audioPath(q,type));activeAudio=audio;audio.addEventListener('ended',()=>resolve(),{once:true});audio.addEventListener('error',()=>reject(new Error('missing '+type)),{once:true});audio.play().catch(reject)})}
+let storedAudioKeys=new Set(),storedAudioIndexAt=0,storedAudioIndexLoading=false;
+async function refreshStoredAudioIndex(){
+ if(storedAudioIndexLoading||Date.now()-storedAudioIndexAt<30000)return;
+ storedAudioIndexLoading=true;storedAudioIndexAt=Date.now();
+ try{
+  const keys=new Set();let cursor='';
+  do{
+   const url=new URL(API_URL);url.searchParams.set('action','audio-index');if(cursor)url.searchParams.set('cursor',cursor);
+   const response=await fetch(url,{cache:'no-store'});if(!response.ok)return;
+   const page=await response.json();for(const key of page.keys||[])keys.add(key);cursor=page.cursor||'';
+  }while(cursor);
+  storedAudioKeys=keys;
+ }catch{}finally{storedAudioIndexLoading=false}
+}
+refreshStoredAudioIndex();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStoredAudioIndex()});
+function storedAudioPath(q,type){const url=new URL(API_URL);url.searchParams.set('action','audio');url.searchParams.set('id',itemKey(q));url.searchParams.set('kind',type);if(location.hostname==='arabic-test-5t1.pages.dev')url.searchParams.set('source','staging');return url.href}
+function playAudioUrl(url,run){return new Promise((resolve,reject)=>{if(run!==audioRun)return reject(new Error('stopped'));const audio=new Audio(url);activeAudio=audio;audio.addEventListener('ended',()=>resolve(),{once:true});audio.addEventListener('error',()=>reject(new Error('Audio unavailable')),{once:true});audio.play().catch(reject)})}
+async function playOneFile(q,type,run){const key='audio/'+encodeURIComponent(itemKey(q))+'-'+type+'.mp3';const remote=storedAudioKeys.has(key);try{return await playAudioUrl(remote?storedAudioPath(q,type):audioPath(q,type),run)}catch(error){if(run!==audioRun||error?.name==='NotAllowedError')throw error;return playAudioUrl(remote?audioPath(q,type):storedAudioPath(q,type),run)}}
 async function playWordAndSentence(q,button){if(!q||!button||button.disabled)return;if(activeAudioButton===button){stopAudio();return}stopAudio();const run=audioRun;activeAudioButton=button;button.classList.remove('is-error');button.classList.add('is-playing');showPauseIcon(button);try{await playOneFile(q,'word',run);if(run!==audioRun)return;await new Promise(resolve=>{audioPauseTimer=setTimeout(resolve,300)});audioPauseTimer=null;if(run!==audioRun)return;if(q.s)await playOneFile(q,'sentence',run);if(run===audioRun)stopAudio()}catch(error){if(run!==audioRun)return;stopAudio();button.classList.add('is-error');button.title='חסר קובץ אודיו למילה או למשפט';setTimeout(()=>{button.classList.remove('is-error');restoreAudioIcon(button);button.title='השמעת המילה והמשפט'},1800)}}
 function setAudioButton(q,prefix){const button=by(prefix+'Audio');if(button){restoreAudioIcon(button);button.disabled=!q?.id;button.dataset.itemId=itemKey(q)}}
 const STAR_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7c.65 0 1.16.39 1.45 1.05l2.22 4.46 4.92.72c.72.1 1.16.57 1.16 1.2 0 .39-.2.77-.54 1.08l-3.56 3.47.84 4.9c.12.72-.2 1.29-.8 1.5-.38.15-.82.08-1.22-.14L12 18.62l-4.47 2.35c-.65.34-1.3.26-1.67-.2-.23-.3-.3-.7-.23-1.1l.85-4.9-3.56-3.47c-.52-.5-.66-1.14-.34-1.66.2-.34.56-.55.98-.61l4.92-.72 2.22-4.46c.29-.66.8-1.05 1.3-1.05Z"/></svg>'
