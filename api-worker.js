@@ -8,6 +8,7 @@ const RATE_LIMITS = Object.freeze({
   "pilot-speech": { limit: 10, windowMs: 60_000 },
   "vocabulary-speech": { limit: 20, windowMs: 60_000 },
   "google-login": { limit: 5, windowMs: 60_000 },
+  "admin-google-login": { limit: 5, windowMs: 60_000 },
   "lessons": { limit: 60, windowMs: 60_000 },
   "vocabulary": { limit: 60, windowMs: 60_000 },
   "progress-read": { limit: 60, windowMs: 60_000 },
@@ -150,6 +151,10 @@ function validateBody(body) {
       stringField(body.id, "id", 160);
       if (!["word", "sentence"].includes(body.kind)) throw new HttpError(400, "Invalid kind");
       break;
+    case "admin-google-login":
+      requireKeys(body, ["credential"]);
+      stringField(body.credential, "credential", 5000);
+      break;
     case "google-login":
       requireKeys(body, ["credential"], ["anonymousUserId"]);
       stringField(body.credential, "credential", 5000);
@@ -250,12 +255,64 @@ function safeTokenMatch(received, expected) {
   return difference === 0;
 }
 
-function requireAdmin(request, env) {
-  const expected = typeof env.ADMIN_TOKEN === "string" ? env.ADMIN_TOKEN : "";
-  if (expected.length < 32 || expected.length > 256) throw new HttpError(503, "Admin access is not configured");
+function adminEmail(env) {
+  return String(env.ADMIN_GOOGLE_EMAIL || "").trim().toLowerCase();
+}
+
+async function hashAdminSession(token) {
+  const bytes = new TextEncoder().encode(token);
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return [...digest].map(value => value.toString(16).padStart(2, "0")).join("");
+}
+
+async function ensureAdminSessions(env) {
+  if (!env.DB) throw new HttpError(503, "Admin access is unavailable");
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS admin_sessions (
+      token_hash TEXT PRIMARY KEY,
+      email TEXT NOT NULL,
+      expires_at TEXT NOT NULL
+    )
+  `).run();
+}
+
+async function adminGoogleLogin(env, credential) {
+  const allowed = adminEmail(env);
+  if (!allowed) throw new HttpError(503, "Admin Google login is not configured");
+  let profile;
+  try {
+    profile = await verifyGoogleCredential(credential);
+  } catch {
+    throw new HttpError(401, "Google sign-in could not be verified");
+  }
+  const verified = profile.email_verified === true || profile.email_verified === "true";
+  if (!verified || String(profile.email || "").trim().toLowerCase() !== allowed) {
+    throw new HttpError(403, "This Google account is not authorized");
+  }
+  await ensureAdminSessions(env);
+  const sessionToken = randomHex(32);
+  const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  await env.DB.prepare("DELETE FROM admin_sessions WHERE expires_at <= ?")
+    .bind(new Date().toISOString()).run();
+  await env.DB.prepare("INSERT INTO admin_sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
+    .bind(await hashAdminSession(sessionToken), allowed, expiresAt).run();
+  return { sessionToken, expiresAt };
+}
+
+async function requireAdmin(request, env) {
   const header = request.headers.get("Authorization") || "";
   const match = /^Bearer ([A-Za-z0-9_-]{32,256})$/.exec(header);
-  if (!match || !safeTokenMatch(match[1], expected)) throw new HttpError(401, "Unauthorized");
+  if (!match) throw new HttpError(401, "Unauthorized");
+  // Keep the existing token available for the audio pilot and older tools.
+  const legacy = typeof env.ADMIN_TOKEN === "string" ? env.ADMIN_TOKEN : "";
+  if (legacy.length >= 32 && legacy.length <= 256 && safeTokenMatch(match[1], legacy)) return;
+  const allowed = adminEmail(env);
+  if (!allowed || !/^[a-f0-9]{64}$/.test(match[1])) throw new HttpError(401, "Unauthorized");
+  await ensureAdminSessions(env);
+  const row = await env.DB.prepare(
+    "SELECT email FROM admin_sessions WHERE token_hash = ? AND expires_at > ?"
+  ).bind(await hashAdminSession(match[1]), new Date().toISOString()).first();
+  if (!row || row.email !== allowed) throw new HttpError(401, "Unauthorized");
 }
 
 
@@ -733,7 +790,7 @@ export default {
       if (request.method !== "POST") throw new HttpError(405, "Method not allowed");
       const body = validateBody(await readJsonBody(request));
       const action = body.action;
-      if (action === "pilot-speech" || action === "vocabulary-speech") requireAdmin(request, env);
+      if (action === "pilot-speech" || action === "vocabulary-speech") await requireAdmin(request, env);
       await enforceRateLimit(env, action, request);
 
       let result;
@@ -741,6 +798,7 @@ export default {
       else if (action === "evaluate") result = env.DISABLE_OPENAI === "true" ? evaluateAnswerWithoutAI(body) : await evaluateAnswer(env, body);
       else if (action === "pilot-speech") result = await generatePilotSpeech(env, body);
       else if (action === "vocabulary-speech") result = await generateVocabularySpeech(env, body);
+      else if (action === "admin-google-login") result = await adminGoogleLogin(env, body.credential);
       else if (action === "google-login") result = await signInWithGoogle(env, body.credential, body.anonymousUserId);
       else if (action === "progress-read") {
         const userId = await resolveProgressUser(env, body.userId, body.sessionToken);
