@@ -23,6 +23,14 @@ The older audio pilot still supports `ADMIN_TOKEN`. Keep secrets out of source f
 
 The per-IP, per-action limits are: example generation 5/minute, answer evaluation 30/minute, pilot speech 10/minute, bulk speech 20/minute. Rate limiting uses the `DB` binding. The batch tool waits between audio requests to stay below its limit.
 
+## Audio storage
+
+Bind a Cloudflare R2 bucket to the production Worker as `AUDIO_BUCKET` before deploying. New vocabulary audio is saved there immediately after generation and can be played through the Worker. Existing files in `audio/` on GitHub continue to work. The batch scanner checks both locations. ZIP export remains available for backup.
+
+The bucket can remain private. Only the Worker binding needs access. Generation requires admin authorization and refuses to call OpenAI if the bucket is missing. To share the same new audio with Staging, bind the same bucket to the staging Worker as `AUDIO_BUCKET` and deploy the updated Worker there as well. Staging progress remains in its separate D1 database.
+
+R2 has a free usage allowance and charges beyond it. Check the current Cloudflare pricing and account billing settings before enabling it.
+
 ## Staging environment
 
 The test app is hosted separately at <https://arabic-test-5t1.pages.dev> from the `staging/separate-progress` branch. It reads the same vocabulary spreadsheet as the live app, but uses its own Worker (`arabic-staging-api`) and its own empty D1 database (`arabic-app-progress-staging`). Practice progress in Staging therefore does not change Production progress. The D1 database is on the existing Cloudflare account's free plan; usage remains subject to the plan's free quotas.
