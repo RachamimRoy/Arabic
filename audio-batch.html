@@ -68,7 +68,7 @@ button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-al
 <button id="pause" class="secondary" disabled>השהיה</button>
 <button id="download" class="green" disabled>הורדת ZIP</button>
 </div>
-<p class="note">כל מילה מסומנת תייצר רק את קובצי האודיו שחסרים לה. לפני הפנייה ל־API תופיע בקשת אישור עם מספר הקבצים; רק האישור יתחיל שימוש בקרדיט. ה־ZIP כולל את הקבצים החדשים להוספה לתיקיית audio בפרויקט.</p>
+<p class="note">כל מילה מסומנת תייצר רק את קובצי האודיו שחסרים לה. הקבצים נשמרים אוטומטית ב־Cloudflare וזמינים באפליקציה. לפני הפנייה ל־API תופיע בקשת אישור עם מספר הקבצים; רק האישור יתחיל שימוש בקרדיט. ה־ZIP כולל את הקבצים החדשים להוספה לתיקיית audio בפרויקט.</p>
 </section>
 <section class="panel">
 <div class="progress"><div id="bar" class="bar"></div></div>
@@ -150,12 +150,29 @@ async function checkFile(url){
  if(response.ok&&type==='text/html')return 'missing';
  return 'unknown';
 }
+async function storedAudioKeys(){
+ const keys=new Set();let cursor='';
+ do{
+  const url=new URL(API_URL);url.searchParams.set('action','audio-index');
+  if(cursor)url.searchParams.set('cursor',cursor);
+  const response=await fetch(url,{cache:'no-store'});
+  if(!response.ok)throw new Error('אחסון האודיו עדיין לא הוגדר ב־Worker');
+  const page=await response.json();
+  for(const key of page.keys||[])keys.add(key);
+  cursor=page.cursor||'';
+ }while(cursor);
+ return keys;
+}
 async function scanAudio(){
  if(state.scanRunning||state.running||!state.items.length)return;
  state.scanRunning=true;state.scanDone=false;state.items.forEach(item=>item.audio={});el('errors').textContent='';renderLessons();
+ let stored;
+ try{stored=await storedAudioKeys()}catch(error){
+  state.scanRunning=false;el('status').textContent=error.message||'לא ניתן לקרוא את אחסון האודיו';updateCounts();return;
+ }
  const jobs=state.items.flatMap((item,index)=>itemFiles(item).map(file=>({item,index,...file})));
  let cursor=0,done=0,unknown=0;el('status').textContent='בודק קובצי אודיו · 0 מתוך '+jobs.length;
- const worker=async()=>{while(true){const n=cursor++;if(n>=jobs.length)return;const job=jobs[n];try{const result=await checkFile(job.url);setFileStatus(job.item,job.kind,result);if(result==='unknown')unknown++}catch{setFileStatus(job.item,job.kind,'unknown');unknown++}done++;if(done%20===0||done===jobs.length){el('status').textContent='בודק קובצי אודיו · '+done+' מתוך '+jobs.length;updateCounts()}}};
+ const worker=async()=>{while(true){const n=cursor++;if(n>=jobs.length)return;const job=jobs[n];try{const key='audio/'+encodeURIComponent(job.item.id)+'-'+job.kind+'.mp3';const result=stored.has(key)?'present':await checkFile(job.url);setFileStatus(job.item,job.kind,result);if(result==='unknown')unknown++}catch{setFileStatus(job.item,job.kind,'unknown');unknown++}done++;if(done%20===0||done===jobs.length){el('status').textContent='בודק קובצי אודיו · '+done+' מתוך '+jobs.length;updateCounts()}}};
  await Promise.all(Array.from({length:10},worker));
  state.scanDone=true;state.scanRunning=false;renderLessons();
  const missing=state.items.reduce((n,item)=>n+missingKinds(item).length,0);
@@ -188,7 +205,7 @@ async function run(queue){
   }
  }finally{
   state.running=false;state.paused=false;el('pause').disabled=true;el('download').disabled=!state.files.size;el('current').textContent='';
-  el('status').textContent=state.stopMessage|| (state.failures.length?'נוצרו '+state.files.size+' קבצים · '+state.failures.length+' נכשלו.':'נוצרו '+state.files.size+' קבצים. אפשר להוריד ZIP.');
+  el('status').textContent=state.stopMessage|| (state.failures.length?'נוצרו '+state.files.size+' קבצים · '+state.failures.length+' נכשלו.':'נוצרו '+state.files.size+' קבצים. אפשר לשמוע אותם באפליקציה או להוריד ZIP.');
   updateCounts();
  }
 }
