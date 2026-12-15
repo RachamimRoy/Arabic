@@ -10,6 +10,7 @@ Configure these values in Cloudflare Workers & Pages → your live Worker → Se
 | Name | Type | Purpose |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | Secret | Calls OpenAI for example generation, answer evaluation, and speech. |
+| `GITHUB_AUDIO_TOKEN` | Secret | Fine-grained GitHub token with Contents read/write access limited to `RachamimRoy/Arabic`. Used to publish audio to `main`. |
 | `ADMIN_GOOGLE_EMAIL` | Plain text | Exact Google email authorized to generate audio in the batch tool. Leave unset to disable Google admin access. |
 | `ADMIN_TOKEN` | Secret | Optional compatibility access for the older audio pilot and batch clients. Use a random token of at least 32 characters. |
 | `ENVIRONMENT` | Plain text | Set to `production` for the live Worker. |
@@ -18,6 +19,12 @@ Configure these values in Cloudflare Workers & Pages → your live Worker → Se
 The only local development origin currently allowed is `http://localhost:8000`, and only when both development settings are present. Never enable the localhost origin on the production Worker.
 
 For the batch tool, set `ADMIN_GOOGLE_EMAIL` on the production Worker to the Google account you will use. Open the audio batch page and select “Sign in with Google”. The Worker verifies the Google credential and issues a one hour admin session. The session is held in page memory. Sign in again after expiry or refresh. The existing Google OAuth client must allow the GitHub Pages origin `https://rachamimroy.github.io`.
+
+## Automatic audio publishing
+
+The batch tool publishes generated MP3 files directly to `audio/<id>-word.mp3` and `audio/<id>-sentence.mp3` on `main`. Existing files are replaced when the user explicitly selects regeneration. Files are committed in batches of up to 20. The app reads the same paths, and the service worker revalidates audio on playback. GitHub Pages may take a few minutes to deploy the new commit.
+
+Create a fine-grained GitHub personal access token for this repository only, with Contents read and write permission. Add it to the production Worker as the secret `GITHUB_AUDIO_TOKEN`. The token must never be pasted into the app or committed to GitHub. Direct commits must be allowed by the repository’s branch rules. The tool checks GitHub write access before generating paid audio. Publishing requires the Google admin session. If publishing fails, pending files are retained in browser storage when available and can be retried after signing in. ZIP export remains available for backup.
 
 The older audio pilot still supports `ADMIN_TOKEN`. Keep secrets out of source files, GitHub, query strings, and logs. Configure production and preview separately.
 

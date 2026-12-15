@@ -7,6 +7,9 @@ const RATE_LIMITS = Object.freeze({
   "evaluate": { limit: 30, windowMs: 60_000 },
   "pilot-speech": { limit: 10, windowMs: 60_000 },
   "vocabulary-speech": { limit: 20, windowMs: 60_000 },
+  "audio-publish-check": { limit: 5, windowMs: 60_000 },
+  "stage-audio": { limit: 30, windowMs: 60_000 },
+  "publish-audio": { limit: 10, windowMs: 60_000 },
   "google-login": { limit: 5, windowMs: 60_000 },
   "admin-google-login": { limit: 5, windowMs: 60_000 },
   "lessons": { limit: 60, windowMs: 60_000 },
@@ -150,6 +153,31 @@ function validateBody(body) {
       stringField(body.sheet, "sheet", 120);
       stringField(body.id, "id", 160);
       if (!["word", "sentence"].includes(body.kind)) throw new HttpError(400, "Invalid kind");
+      break;
+    case "audio-publish-check":
+      requireKeys(body, []);
+      break;
+    case "stage-audio":
+      requireKeys(body, ["id", "kind", "audioBase64"]);
+      validateAudioTarget(body);
+      if (typeof body.audioBase64 !== "string" || body.audioBase64.length < 16 || body.audioBase64.length > 900_000 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(body.audioBase64)) {
+        throw new HttpError(400, "Invalid audio data");
+      }
+      break;
+    case "publish-audio":
+      requireKeys(body, ["files"]);
+      if (!Array.isArray(body.files) || body.files.length < 1 || body.files.length > 20) throw new HttpError(400, "Invalid file list");
+      {
+        const paths = new Set();
+        for (const file of body.files) {
+          if (!isRecord(file) || Object.keys(file).some(key => !["id", "kind", "sha"].includes(key))) throw new HttpError(400, "Invalid file");
+          validateAudioTarget(file);
+          if (typeof file.sha !== "string" || !/^[a-f0-9]{40}$/.test(file.sha)) throw new HttpError(400, "Invalid blob");
+          const path = audioPath(file);
+          if (paths.has(path)) throw new HttpError(400, "Duplicate audio path");
+          paths.add(path);
+        }
+      }
       break;
     case "admin-google-login":
       requireKeys(body, ["credential"]);
@@ -299,13 +327,13 @@ async function adminGoogleLogin(env, credential) {
   return { sessionToken, expiresAt };
 }
 
-async function requireAdmin(request, env) {
+async function requireAdmin(request, env, allowLegacy = true) {
   const header = request.headers.get("Authorization") || "";
   const match = /^Bearer ([A-Za-z0-9_-]{32,256})$/.exec(header);
   if (!match) throw new HttpError(401, "Unauthorized");
   // Keep the existing token available for the audio pilot and older tools.
   const legacy = typeof env.ADMIN_TOKEN === "string" ? env.ADMIN_TOKEN : "";
-  if (legacy.length >= 32 && legacy.length <= 256 && safeTokenMatch(match[1], legacy)) return;
+  if (allowLegacy && legacy.length >= 32 && legacy.length <= 256 && safeTokenMatch(match[1], legacy)) return;
   const allowed = adminEmail(env);
   if (!allowed || !/^[a-f0-9]{64}$/.test(match[1])) throw new HttpError(401, "Unauthorized");
   await ensureAdminSessions(env);
@@ -706,6 +734,86 @@ async function generatePilotSpeech(env, body) {
   return { audioBase64: arrayBufferToBase64(await response.arrayBuffer()), mimeType: "audio/mpeg" };
 }
 
+// Publishing is restricted to MP3 files in the audio directory of this repository.
+const AUDIO_GITHUB_API = "https://api.github.com/repos/RachamimRoy/Arabic";
+const AUDIO_GITHUB_BRANCH = "main";
+
+function validateAudioTarget(value) {
+  if (typeof value.id !== "string" || !/^[A-Za-z0-9_-]{1,160}$/.test(value.id)
+      || !["word", "sentence"].includes(value.kind)) {
+    throw new HttpError(400, "Invalid audio target");
+  }
+}
+
+function audioPath(value) {
+  return "audio/" + value.id + "-" + value.kind + ".mp3";
+}
+
+async function githubAudioRequest(env, path, method = "GET", body) {
+  if (!env.GITHUB_AUDIO_TOKEN) throw new HttpError(503, "GitHub audio publishing is not configured");
+  let response;
+  try {
+    response = await fetch(AUDIO_GITHUB_API + path, {
+      method,
+      headers: {
+        "Authorization": "Bearer " + env.GITHUB_AUDIO_TOKEN,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json",
+        "User-Agent": "arabic-audio-publisher",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  } catch {
+    throw new HttpError(502, "GitHub audio publishing is unavailable");
+  }
+  if (!response.ok) {
+    const error = new HttpError(502, "GitHub audio publishing failed");
+    error.githubStatus = response.status;
+    throw error;
+  }
+  return response.json();
+}
+
+async function checkAudioPublishing(env) {
+  await githubAudioRequest(env, "/git/ref/heads/" + AUDIO_GITHUB_BRANCH);
+  // A disposable Git blob verifies write access before any paid speech requests.
+  await githubAudioRequest(env, "/git/blobs", "POST", { content: "Cg==", encoding: "base64" });
+  return { ready: true };
+}
+
+async function stageAudio(env, body) {
+  let header;
+  try { header = atob(body.audioBase64.slice(0, 12)); } catch { throw new HttpError(400, "Invalid audio data"); }
+  if (!header.startsWith("ID3") && !(header.charCodeAt(0) === 255 && (header.charCodeAt(1) & 224) === 224)) {
+    throw new HttpError(400, "Expected MP3 audio");
+  }
+  const blob = await githubAudioRequest(env, "/git/blobs", "POST", { content: body.audioBase64, encoding: "base64" });
+  return { sha: blob.sha };
+}
+
+async function publishAudio(env, files) {
+  const entries = files.map(file => ({ path: audioPath(file), mode: "100644", type: "blob", sha: file.sha }));
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const ref = await githubAudioRequest(env, "/git/ref/heads/" + AUDIO_GITHUB_BRANCH);
+    const head = ref.object.sha;
+    const parent = await githubAudioRequest(env, "/git/commits/" + head);
+    const tree = await githubAudioRequest(env, "/git/trees", "POST", { base_tree: parent.tree.sha, tree: entries });
+    if (tree.sha === parent.tree.sha) return { commit: head, count: files.length };
+    const commit = await githubAudioRequest(env, "/git/commits", "POST", {
+      message: "Publish generated vocabulary audio", tree: tree.sha, parents: [head],
+    });
+    try {
+      await githubAudioRequest(env, "/git/refs/heads/" + AUDIO_GITHUB_BRANCH, "PATCH", { sha: commit.sha, force: false });
+      return { commit: commit.sha, count: files.length };
+    } catch (error) {
+      // Rebuild on the latest head if another change landed meanwhile.
+      if (![409, 422].includes(error.githubStatus) || attempt === 2) throw error;
+    }
+  }
+  throw new HttpError(502, "GitHub audio publishing failed");
+}
+
 function sheetRowById(rows, requestedId) {
   if (rows.length < 2) return null;
   const headers = rows[0].map(value => value.trim().toLowerCase());
@@ -790,7 +898,8 @@ export default {
       if (request.method !== "POST") throw new HttpError(405, "Method not allowed");
       const body = validateBody(await readJsonBody(request));
       const action = body.action;
-      if (action === "pilot-speech" || action === "vocabulary-speech") await requireAdmin(request, env);
+      if (["pilot-speech", "vocabulary-speech"].includes(action)) await requireAdmin(request, env);
+      if (["audio-publish-check", "stage-audio", "publish-audio"].includes(action)) await requireAdmin(request, env, false);
       await enforceRateLimit(env, action, request);
 
       let result;
@@ -798,6 +907,9 @@ export default {
       else if (action === "evaluate") result = env.DISABLE_OPENAI === "true" ? evaluateAnswerWithoutAI(body) : await evaluateAnswer(env, body);
       else if (action === "pilot-speech") result = await generatePilotSpeech(env, body);
       else if (action === "vocabulary-speech") result = await generateVocabularySpeech(env, body);
+      else if (action === "audio-publish-check") result = await checkAudioPublishing(env);
+      else if (action === "stage-audio") result = await stageAudio(env, body);
+      else if (action === "publish-audio") result = await publishAudio(env, body.files);
       else if (action === "admin-google-login") result = await adminGoogleLogin(env, body.credential);
       else if (action === "google-login") result = await signInWithGoogle(env, body.credential, body.anonymousUserId);
       else if (action === "progress-read") {
