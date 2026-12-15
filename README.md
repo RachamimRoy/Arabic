@@ -10,19 +10,16 @@ Configure these values in Cloudflare Workers & Pages → your live Worker → Se
 | Name | Type | Purpose |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | Secret | Calls OpenAI for example generation, answer evaluation, and speech. |
-| `ADMIN_TOKEN` | Secret | Authorizes pilot and bulk audio generation. Use a randomly generated token of at least 32 characters. |
+| `ADMIN_GOOGLE_EMAIL` | Plain text | Exact Google email authorized to generate audio in the batch tool. Leave unset to disable Google admin access. |
+| `ADMIN_TOKEN` | Secret | Optional compatibility access for the older audio pilot and batch clients. Use a random token of at least 32 characters. |
 | `ENVIRONMENT` | Plain text | Set to `production` for the live Worker. |
 | `ALLOW_LOCALHOST_ORIGIN` | Plain text | Leave unset or set to `false` in production. Set to `true` only on a separate development Worker where `ENVIRONMENT=development`. |
 
 The only local development origin currently allowed is `http://localhost:8000`, and only when both development settings are present. Never enable the localhost origin on the production Worker.
 
-Generate a compatible 64-character token locally in PowerShell, then add the output to Cloudflare as a secret:
+For the batch tool, set `ADMIN_GOOGLE_EMAIL` on the production Worker to the Google account you will use. Open the audio batch page and select “Sign in with Google”. The Worker verifies the Google credential and issues a one hour admin session. The session is held in page memory. Sign in again after expiry or refresh. The existing Google OAuth client must allow the GitHub Pages origin `https://rachamimroy.github.io`.
 
-```powershell
-[Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-```
-
-Keep `ADMIN_TOKEN` out of source files, GitHub, query strings, and logs. The audio pilot and batch pages ask for it at runtime and keep it only in page memory. Configure production and preview secrets separately in Cloudflare.
+The older audio pilot still supports `ADMIN_TOKEN`. Keep secrets out of source files, GitHub, query strings, and logs. Configure production and preview separately.
 
 The per-IP, per-action limits are: example generation 5/minute, answer evaluation 30/minute, pilot speech 10/minute, bulk speech 20/minute. Rate limiting uses the `DB` binding. The batch tool waits between audio requests to stay below its limit.
 
