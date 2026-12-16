@@ -43,6 +43,7 @@ button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-al
 <body>
 <main>
 <h1>יצירת אודיו חסר</h1>
+<p class="note">גרסת כלי 2</p>
 <p class="intro">סמן מילה אחת או כמה מילים וצור את האודיו בלחיצה אחת. אפשר לבדוק קבצים חסרים לפני היצירה.</p>
 <section class="panel">
 <div class="stats">
@@ -73,6 +74,7 @@ button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-al
 <button id="pause" class="secondary" disabled>השהיה</button>
 <button id="download" class="green" disabled>הורדת ZIP</button>
 </div>
+<p id="generationHint" class="status" role="status" aria-live="polite"></p>
 <p class="note">לפני היצירה יופיע מספר הקבצים לאישור. כש״רק קבצים חסרים״ כבוי, אפשר ליצור מחדש גם הקלטות קיימות. הקבצים זמינים להורדה בנפרד או ב־ZIP.</p>
 </section>
 <section class="panel">
@@ -103,6 +105,9 @@ function selectedKinds(item){
  const kinds=['word',...(item.sentence&&el('includeSentence').checked?['sentence']:[])];
  return el('onlyMissing').checked?kinds.filter(kind=>missingKinds(item).includes(kind)):kinds;
 }
+function hasAdminSession(){
+ return Boolean(state.adminSession)&&Number.isFinite(state.adminExpires)&&performance.now()<state.adminExpires;
+}
 function updateCounts(){
  const selected=[...state.selected].map(i=>state.items[i]).filter(Boolean);
  const queued=selected.reduce((n,item)=>n+selectedKinds(item).length,0);
@@ -111,7 +116,8 @@ function updateCounts(){
  el('missingCount').textContent=missing;
  el('selectedCount').textContent=selected.length;
  el('queueCount').textContent=queued;
- el('start').disabled=IS_STAGING||!state.adminSession||Date.now()>=state.adminExpires||(el('onlyMissing').checked&&!state.scanDone)||!queued||state.running||state.scanRunning;
+ el('start').disabled=IS_STAGING||!selected.length||(!queued&&(!el('onlyMissing').checked||state.scanDone))||state.running||state.scanRunning;
+ el('generationHint').textContent=IS_STAGING?'יצירה זמינה בפרודקשן':!selected.length?'סמן מילה אחת או יותר כדי להתחיל.':!hasAdminSession()?'נבחרו '+selected.length+' מילים. יש להתחבר עם Google כדי ליצור אודיו.':el('onlyMissing').checked&&!state.scanDone?'יש לבדוק קבצים חסרים לפני היצירה.':'נבחרו '+selected.length+' מילים · '+queued+' קבצים ליצירה.';
  el('adminSignOut').disabled=state.running;
  el('scan').disabled=state.running||state.scanRunning||!state.items.length;
  el('selectMissing').disabled=state.scanRunning||state.running||!state.items.length;
@@ -233,7 +239,11 @@ el('start').addEventListener('click',async()=>{
  if(el('onlyMissing').checked&&!state.scanDone){await scanAudio();if(!state.scanDone)return}
  const selected=[...state.selected].map(i=>state.items[i]).filter(Boolean),queue=selected.flatMap(item=>selectedKinds(item).map(kind=>({sheet:item.sheet,id:item.id,kind,text:kind==='word'?item.word:item.sentence})));
  if(!queue.length){el('status').textContent='אין קבצים ליצירה לפי הבחירה הנוכחית';return}
- if(!state.adminSession||Date.now()>=state.adminExpires){clearAdminLogin();el('status').textContent='יש להתחבר עם Google כדי ליצור אודיו';return}
+ if(!hasAdminSession()){
+  clearAdminLogin();el('adminStatus').textContent='יש להתחבר עם Google כדי ליצור אודיו';
+  el('status').textContent='יש להתחבר עם Google כדי ליצור אודיו';
+  el('adminLogin').scrollIntoView({block:'center',behavior:'smooth'});return;
+ }
  const ok=confirm('ליצור '+queue.length+' קובצי אודיו עבור '+selected.length+' מילים? היצירה תשתמש בקרדיט API.'+(el('onlyMissing').checked?'':' ייתכן שייווצרו מחדש קבצים קיימים.'));
  if(!ok)return;
  state.stopMessage='';state.files.clear();state.fileLabels.clear();renderFileDownloads();state.failures=[];state.processed=0;el('errors').textContent='';await run(queue);
@@ -248,7 +258,7 @@ el('download').addEventListener('click',async()=>{
 const GOOGLE_CLIENT_ID='174097869132-96j8tu8po9hot556h35d92267gb52mc2.apps.googleusercontent.com';
 let googleReady=false;
 function renderAdminLogin(){
- const signedIn=Boolean(state.adminSession);
+ const signedIn=hasAdminSession();
  el('googleButton').hidden=signedIn;
  el('adminSignOut').hidden=!signedIn;
  if(!signedIn&&googleReady&&!el('googleButton').hasChildNodes()){
@@ -269,12 +279,14 @@ async function handleAdminCredential(response){
   const data=await result.json();
   if(!result.ok){const error=new Error(data.error||'Login failed');error.status=result.status;throw error}
   if(!data.sessionToken||!data.expiresAt)throw new Error('Invalid session');
-  state.adminSession=data.sessionToken;state.adminExpires=Date.parse(data.expiresAt);
+  state.adminSession=data.sessionToken;
+  // The server issues one-hour sessions. Use elapsed time locally to tolerate device clock differences.
+  state.adminExpires=performance.now()+55*60*1000;
   el('adminStatus').textContent='מחובר עם Google';
   renderAdminLogin();
  }catch(error){
   clearAdminLogin();
-  el('adminStatus').textContent=error.status===403?'חשבון Google זה אינו מורשה לכלי.':error.status===503?'הרשאת Google עדיין לא הוגדרה ב־Worker.':'הכניסה נכשלה. נסה שוב.';
+  el('adminStatus').textContent=error.status===403?'חשבון Google זה אינו מורשה לכלי.':error.status===503?'הרשאת Google עדיין לא הוגדרה ב־Worker.':error.status===401?'אימות Google נכשל. התחבר שוב.':'הכניסה נכשלה בשרת'+(error.status?' ('+error.status+')':'')+'. נסה שוב.';
  }
 }
 function initAdminGoogle(){
@@ -289,6 +301,7 @@ function initAdminGoogle(){
  },150);
 }
 el('adminSignOut').addEventListener('click',clearAdminLogin);
+setInterval(()=>{if(state.adminSession&&!hasAdminSession()){clearAdminLogin()}},15000);
 el('wordCount').textContent='—';load();initAdminGoogle();
 </script>
 </body>
