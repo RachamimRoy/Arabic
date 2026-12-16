@@ -26,8 +26,9 @@ button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-al
 .lesson-card details{border-top:1px solid var(--line)}
 .lesson-card summary{padding:9px 12px;color:#555;cursor:pointer;font-size:14px;user-select:none}
 .word-list{max-height:390px;overflow:auto;padding:0 10px 10px;display:grid;gap:5px}
-.word-row{display:flex;align-items:center;gap:10px;padding:8px 9px;border:1px solid #eee;border-radius:9px;min-height:46px}
+.word-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 9px;border:1px solid #eee;border-radius:9px;min-height:46px}
 .word-pick{display:flex;align-items:center;gap:9px;flex:1;min-width:0;cursor:pointer}
+.single-actions{display:flex;gap:6px;flex-wrap:wrap}.single-actions button,.file-downloads button{font-size:12px;padding:7px 9px;box-shadow:none}.file-downloads{display:grid;gap:7px;margin-top:12px}.file-downloads:empty{display:none}
 .word-name{font-size:18px;font-weight:700}.word-id{font-size:11px;color:#999}
 .file-state{font-size:12px;color:var(--muted);text-align:left;line-height:1.45;white-space:nowrap}
 .file-state .missing{color:var(--red);font-weight:700}.file-state .present{color:#16895f}.file-state .unknown{color:#999}
@@ -74,13 +75,14 @@ button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-al
 <div class="progress"><div id="bar" class="bar"></div></div>
 <div id="status" class="status">ממתין לטעינת המאגר</div>
 <div id="current" class="current"></div>
+<div id="fileDownloads" class="file-downloads"></div>
 <div id="errors" class="errors"></div>
 </section>
 </main>
 <script>
 const IS_STAGING=location.hostname==="arabic-test-5t1.pages.dev";
 const API_URL=IS_STAGING?'https://arabic-staging-api.roy-rachamim.workers.dev':'https://arabicapptest.roy-rachamim.workers.dev';
-const state={lessons:[],items:[],selected:new Set(),files:new Map(),failures:[],running:false,paused:false,processed:0,adminSession:'',adminExpires:0,scanDone:false,scanRunning:false,openLessons:new Set(),stopMessage:''};
+const state={lessons:[],items:[],selected:new Set(),files:new Map(),fileLabels:new Map(),failures:[],running:false,paused:false,processed:0,adminSession:'',adminExpires:0,scanDone:false,scanRunning:false,openLessons:new Set(),stopMessage:''};
 const el=id=>document.getElementById(id);
 function parseCsv(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++}else if(c==='"')quoted=!quoted;else if(c===','&&!quoted){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(v=>v!==''))rows.push(row);row=[];cell=''}else cell+=c}row.push(cell);if(row.some(v=>v!==''))rows.push(row);return rows}
 function columns(rows){const h=(rows[0]||[]).map(v=>v.trim().toLowerCase());return name=>h.indexOf(name.toLowerCase())}
@@ -106,6 +108,7 @@ function updateCounts(){
  el('scan').disabled=state.running||state.scanRunning||!state.items.length;
  el('selectMissing').disabled=state.scanRunning||state.running||!state.items.length;
  el('clearSelection').disabled=!state.selected.size||state.running;
+ el('lessonList').querySelectorAll('button[data-single-index]').forEach(button=>{button.disabled=IS_STAGING||state.running||state.scanRunning||!state.adminSession||Date.now()>=state.adminExpires;button.title=button.disabled?'יש להתחבר עם Google ולהמתין לסיום הפעולה':''});
 }
 function renderLessons(){
  const root=el('lessonList');
@@ -117,15 +120,21 @@ function renderLessons(){
   const rows=items.map(({item,index})=>{
    const checked=state.selected.has(index)?'checked':'';
    const audioStatus=fileLabel(item);
-   return '<div class="word-row"><label class="word-pick"><input type="checkbox" data-item-index="'+index+'" '+checked+'><span class="word-name">'+escapeHtml(item.word)+'</span><span class="word-id">#'+escapeHtml(item.id)+'</span></label><span class="file-state">'+audioStatus+'</span></div>'
+   return '<div class="word-row"><label class="word-pick"><input type="checkbox" data-item-index="'+index+'" '+checked+'><span class="word-name">'+escapeHtml(item.word)+'</span><span class="word-id">#'+escapeHtml(item.id)+'</span></label><span class="file-state">'+audioStatus+'</span><div class="single-actions"><button type="button" data-single-index="'+index+'" data-kind="word">צור אודיו למילה</button>'+(item.sentence?'<button type="button" data-single-index="'+index+'" data-kind="sentence">צור אודיו למשפט</button>':'')+'</div></div>'
   }).join('');
   return '<section class="lesson-card"><div class="lesson-head"><label class="lesson-pick"><input type="checkbox" data-lesson-index="'+lessonIndex+'" '+(items.length&&selected===items.length?'checked':'')+' '+(selected>0&&selected<items.length?'indeterminate':'')+'><span>'+escapeHtml(lesson.title)+'</span></label><span class="lesson-count">'+items.length+' מילים · '+missing+' קבצים חסרים</span></div><details data-details-index="'+lessonIndex+'" '+(open?'open':'')+'><summary>הצגת המילים</summary><div class="word-list">'+rows+'</div></details></section>'
  }).join('');
  root.querySelectorAll('input[data-lesson-index]').forEach(input=>{input.indeterminate=input.classList.contains('indeterminate')});
  root.querySelectorAll('details[data-details-index]').forEach(details=>details.addEventListener('toggle',()=>{const i=Number(details.dataset.detailsIndex);if(details.open)state.openLessons.add(i);else state.openLessons.delete(i)}));
- root.querySelectorAll('input[data-lesson-index]').forEach(input=>input.addEventListener('change',()=>{const i=Number(input.dataset.lessonIndex);for(const entry of lessonItems(i)){if(input.checked)state.selected.add(entry.index);else state.selected.delete(entry.index)}renderLessons();updateCounts()}));
- root.querySelectorAll('input[data-item-index]').forEach(input=>input.addEventListener('change',()=>{const i=itemIndexFor(input);if(input.checked)state.selected.add(i);else state.selected.delete(i);updateCounts();renderLessons()}));
+ root.querySelectorAll('input[data-lesson-index]').forEach(input=>input.addEventListener('change',()=>{const i=Number(input.dataset.lessonIndex);for(const entry of lessonItems(i)){if(input.checked)state.selected.add(entry.index);else state.selected.delete(entry.index)}root.querySelectorAll('input[data-item-index]').forEach(box=>{box.checked=state.selected.has(itemIndexFor(box))});updateSelectionChecks();updateCounts()}));
+ root.querySelectorAll('input[data-item-index]').forEach(input=>input.addEventListener('change',()=>{const i=itemIndexFor(input);if(input.checked)state.selected.add(i);else state.selected.delete(i);updateSelectionChecks();updateCounts()}));
  updateCounts();
+}
+function updateSelectionChecks(){
+ el('lessonList').querySelectorAll('input[data-lesson-index]').forEach(input=>{
+  const entries=lessonItems(Number(input.dataset.lessonIndex)),count=entries.filter(x=>state.selected.has(x.index)).length;
+  input.checked=!!entries.length&&count===entries.length;input.indeterminate=count>0&&count<entries.length;
+ });
 }
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function fetchCsv(url,message){const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw new Error(message+' ('+response.status+')');return parseCsv(await response.text())}
@@ -171,10 +180,12 @@ function setProgress(total){el('bar').style.width=total?Math.round(state.process
 async function requestAudio(job){
  const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+state.adminSession},body:JSON.stringify({action:'vocabulary-speech',sheet:job.sheet,id:job.id,kind:job.kind})});
  const data=await response.json();if(!response.ok){const error=new Error(data.error||'יצירת האודיו נכשלה');error.status=response.status;error.retryAfter=response.headers.get('Retry-After');throw error}
- const bytes=Uint8Array.from(atob(data.audioBase64),c=>c.charCodeAt(0));state.files.set('audio/'+safeName(job.id)+'-'+job.kind+'.mp3',bytes);
+ const bytes=Uint8Array.from(atob(data.audioBase64),c=>c.charCodeAt(0));
+ const name='audio/'+safeName(job.id)+'-'+job.kind+'.mp3';state.files.set(name,bytes);
+ state.fileLabels.set(name,(job.kind==='word'?'מילה':'משפט')+' · '+job.text);renderFileDownloads();
 }
 async function run(queue){
- state.running=true;state.paused=false;el('start').disabled=true;el('pause').disabled=false;el('download').disabled=true;const total=queue.length;
+ state.running=true;state.paused=false;updateCounts();el('start').disabled=true;el('pause').disabled=false;el('download').disabled=true;const total=queue.length;
  try{
   while(queue.length&&state.running){
    if(state.paused){await new Promise(resolve=>setTimeout(resolve,250));continue}
@@ -184,7 +195,7 @@ async function run(queue){
     if(error.status===429){queue.unshift(job);const wait=Number(error.retryAfter)||60;el('status').textContent='ממתין למגבלת הקצב · '+wait+' שניות';await new Promise(resolve=>setTimeout(resolve,wait*1000+250));continue}
     state.failures.push({id:job.id,kind:job.kind,error:error.message});
    }
-   state.processed++;setProgress(total);await new Promise(resolve=>setTimeout(resolve,3200));
+   state.processed++;setProgress(total);if(queue.length)await new Promise(resolve=>setTimeout(resolve,3200));
   }
  }finally{
   state.running=false;state.paused=false;el('pause').disabled=true;el('download').disabled=!state.files.size;el('current').textContent='';
@@ -192,6 +203,25 @@ async function run(queue){
   updateCounts();
  }
 }
+function renderFileDownloads(){
+ el('fileDownloads').innerHTML=[...state.files.keys()].map(name=>'<button type="button" class="green" data-download-file="'+escapeHtml(name)+'">הורדת '+escapeHtml(state.fileLabels.get(name)||name)+'</button>').join('');
+}
+el('fileDownloads').addEventListener('click',event=>{
+ const button=event.target.closest('button[data-download-file]');if(!button)return;
+ const name=button.dataset.downloadFile,bytes=state.files.get(name);if(!bytes)return;
+ const url=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'})),a=document.createElement('a');
+ a.href=url;a.download=name.split('/').pop();a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+});
+el('lessonList').addEventListener('click',async event=>{
+ const button=event.target.closest('button[data-single-index]');if(!button||state.running||state.scanRunning||IS_STAGING)return;
+ const item=state.items[Number(button.dataset.singleIndex)],kind=button.dataset.kind;
+ if(!item||!['word','sentence'].includes(kind))return;
+ const text=kind==='word'?item.word:item.sentence;if(!text)return;
+ if(!state.adminSession||Date.now()>=state.adminExpires){clearAdminLogin();el('status').textContent='יש להתחבר עם Google כדי ליצור אודיו';return}
+ if(!confirm('ליצור קובץ אודיו אחד עבור '+text+'? הפעולה תשתמש בקרדיט API, גם אם כבר קיים קובץ.'))return;
+ state.stopMessage='';state.failures=[];state.processed=0;el('errors').textContent='';
+ await run([{sheet:item.sheet,id:item.id,kind,text}]);
+});
 el('scan').addEventListener('click',scanAudio);
 el('selectMissing').addEventListener('click',selectAllMissing);
 el('clearSelection').addEventListener('click',()=>{state.selected.clear();renderLessons();el('status').textContent='הבחירה נוקתה.'});
@@ -202,7 +232,7 @@ el('start').addEventListener('click',async()=>{
  if(!state.adminSession||Date.now()>=state.adminExpires){clearAdminLogin();el('status').textContent='יש להתחבר עם Google כדי ליצור אודיו';return}
  const ok=confirm('ליצור '+queue.length+' קובצי אודיו חסרים עבור '+selected.length+' מילים? היצירה תשתמש בקרדיט API.');
  if(!ok)return;
- state.stopMessage='';state.files.clear();state.failures=[];state.processed=0;el('errors').textContent='';await run(queue);
+ state.stopMessage='';state.files.clear();state.fileLabels.clear();renderFileDownloads();state.failures=[];state.processed=0;el('errors').textContent='';await run(queue);
 });
 el('pause').addEventListener('click',()=>{state.paused=!state.paused;el('pause').textContent=state.paused?'המשך':'השהיה';el('status').textContent=state.paused?'היצירה מושהית':el('status').textContent});
 el('download').addEventListener('click',async()=>{
