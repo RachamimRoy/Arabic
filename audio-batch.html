@@ -28,7 +28,7 @@ button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-al
 .word-list{max-height:390px;overflow:auto;padding:0 10px 10px;display:grid;gap:5px}
 .word-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 9px;border:1px solid #eee;border-radius:9px;min-height:46px}
 .word-pick{display:flex;align-items:center;gap:9px;flex:1;min-width:0;cursor:pointer}
-.single-actions{display:flex;gap:6px;flex-wrap:wrap}.single-actions button,.file-downloads button{font-size:12px;padding:7px 9px;box-shadow:none}.file-downloads{display:grid;gap:7px;margin-top:12px}.file-downloads:empty{display:none}
+.file-downloads button{font-size:12px;padding:7px 9px;box-shadow:none}.generation-options{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin:12px 0}.generation-options label{display:flex;align-items:center;gap:6px}.generation-options input{accent-color:var(--blue);width:18px;height:18px}.file-downloads{display:grid;gap:7px;margin-top:12px}.file-downloads:empty{display:none}
 .word-name{font-size:18px;font-weight:700}.word-id{font-size:11px;color:#999}
 .file-state{font-size:12px;color:var(--muted);text-align:left;line-height:1.45;white-space:nowrap}
 .file-state .missing{color:var(--red);font-weight:700}.file-state .present{color:#16895f}.file-state .unknown{color:#999}
@@ -43,7 +43,7 @@ button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-al
 <body>
 <main>
 <h1>יצירת אודיו חסר</h1>
-<p class="intro">הכלי בודק אילו קובצי שמע כבר קיימים, ומייצר רק קבצים שחסרים. הבדיקה עצמה לא מפעילה יצירה ולא צורכת קרדיט.</p>
+<p class="intro">סמן מילה אחת או כמה מילים וצור את האודיו בלחיצה אחת. אפשר לבדוק קבצים חסרים לפני היצירה.</p>
 <section class="panel">
 <div class="stats">
 <div class="stat"><strong id="wordCount">—</strong><span>מילים במאגר</span></div>
@@ -64,12 +64,16 @@ button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-al
 <div id="adminStatus" class="status" role="status">ממתין לכניסה</div>
 <button id="adminSignOut" class="secondary" hidden>יציאה</button>
 </div>
+<div class="generation-options">
+<label><input id="includeSentence" type="checkbox" checked> כלול משפט לדוגמה</label>
+<label><input id="onlyMissing" type="checkbox"> רק קבצים חסרים</label>
+</div>
 <div class="toolbar">
 <button id="start" disabled>יצירת הקבצים המסומנים</button>
 <button id="pause" class="secondary" disabled>השהיה</button>
 <button id="download" class="green" disabled>הורדת ZIP</button>
 </div>
-<p class="note">כל מילה מסומנת תייצר רק את קובצי האודיו שחסרים לה. לפני הפנייה ל־API תופיע בקשת אישור עם מספר הקבצים; רק האישור יתחיל שימוש בקרדיט. ה־ZIP כולל את הקבצים החדשים להוספה לתיקיית audio בפרויקט.</p>
+<p class="note">לפני היצירה יופיע מספר הקבצים לאישור. כש״רק קבצים חסרים״ כבוי, אפשר ליצור מחדש גם הקלטות קיימות. הקבצים זמינים להורדה בנפרד או ב־ZIP.</p>
 </section>
 <section class="panel">
 <div class="progress"><div id="bar" class="bar"></div></div>
@@ -95,20 +99,24 @@ function itemIndexFor(element){return Number(element.dataset.itemIndex)}
 function setFileStatus(item,kind,status){item.audio[kind]=status}
 function fileLabel(item){if(!state.scanDone)return '<span class="unknown">לא נבדק</span>';const parts=[];for(const kind of ['word',...(item.sentence?['sentence']:[])]){const status=item.audio[kind]||'unknown',label=kind==='word'?'מילה':'משפט',text=status==='present'?'קיים':status==='missing'?'חסר':'לא ידוע';parts.push(label+': <span class="'+(status==='present'?'present':status==='missing'?'missing':'unknown')+'">'+text+'</span>')}return parts.join(' · ')}
 function lessonItems(lessonIndex){return state.items.map((item,index)=>({item,index})).filter(x=>x.item.lessonIndex===lessonIndex)}
+function selectedKinds(item){
+ const kinds=['word',...(item.sentence&&el('includeSentence').checked?['sentence']:[])];
+ return el('onlyMissing').checked?kinds.filter(kind=>missingKinds(item).includes(kind)):kinds;
+}
 function updateCounts(){
  const selected=[...state.selected].map(i=>state.items[i]).filter(Boolean);
- const queued=selected.reduce((n,item)=>n+missingKinds(item).length,0);
+ const queued=selected.reduce((n,item)=>n+selectedKinds(item).length,0);
  const missing=state.scanDone?state.items.reduce((n,item)=>n+missingKinds(item).length,0):'—';
  el('wordCount').textContent=state.items.length;
  el('missingCount').textContent=missing;
  el('selectedCount').textContent=selected.length;
  el('queueCount').textContent=queued;
- el('start').disabled=IS_STAGING||!state.adminSession||Date.now()>=state.adminExpires||!state.scanDone||!queued||state.running||state.scanRunning;
+ el('start').disabled=IS_STAGING||!state.adminSession||Date.now()>=state.adminExpires||(el('onlyMissing').checked&&!state.scanDone)||!queued||state.running||state.scanRunning;
  el('adminSignOut').disabled=state.running;
  el('scan').disabled=state.running||state.scanRunning||!state.items.length;
  el('selectMissing').disabled=state.scanRunning||state.running||!state.items.length;
  el('clearSelection').disabled=!state.selected.size||state.running;
- el('lessonList').querySelectorAll('button[data-single-index]').forEach(button=>{button.disabled=IS_STAGING||state.running||state.scanRunning||!state.adminSession||Date.now()>=state.adminExpires;button.title=button.disabled?'יש להתחבר עם Google ולהמתין לסיום הפעולה':''});
+
 }
 function renderLessons(){
  const root=el('lessonList');
@@ -120,7 +128,7 @@ function renderLessons(){
   const rows=items.map(({item,index})=>{
    const checked=state.selected.has(index)?'checked':'';
    const audioStatus=fileLabel(item);
-   return '<div class="word-row"><label class="word-pick"><input type="checkbox" data-item-index="'+index+'" '+checked+'><span class="word-name">'+escapeHtml(item.word)+'</span><span class="word-id">#'+escapeHtml(item.id)+'</span></label><span class="file-state">'+audioStatus+'</span><div class="single-actions"><button type="button" data-single-index="'+index+'" data-kind="word">צור אודיו למילה</button>'+(item.sentence?'<button type="button" data-single-index="'+index+'" data-kind="sentence">צור אודיו למשפט</button>':'')+'</div></div>'
+   return '<div class="word-row"><label class="word-pick"><input type="checkbox" data-item-index="'+index+'" '+checked+'><span class="word-name">'+escapeHtml(item.word)+'</span><span class="word-id">#'+escapeHtml(item.id)+'</span></label><span class="file-state">'+audioStatus+'</span></div>'
   }).join('');
   return '<section class="lesson-card"><div class="lesson-head"><label class="lesson-pick"><input type="checkbox" data-lesson-index="'+lessonIndex+'" '+(items.length&&selected===items.length?'checked':'')+' '+(selected>0&&selected<items.length?'indeterminate':'')+'><span>'+escapeHtml(lesson.title)+'</span></label><span class="lesson-count">'+items.length+' מילים · '+missing+' קבצים חסרים</span></div><details data-details-index="'+lessonIndex+'" '+(open?'open':'')+'><summary>הצגת המילים</summary><div class="word-list">'+rows+'</div></details></section>'
  }).join('');
@@ -173,7 +181,7 @@ async function scanAudio(){
 async function selectAllMissing(){
  if(!state.scanDone)await scanAudio();
  if(!state.scanDone)return;
- state.selected.clear();state.items.forEach((item,index)=>{if(missingKinds(item).length)state.selected.add(index)});
+ el('onlyMissing').checked=true;state.selected.clear();state.items.forEach((item,index)=>{if(selectedKinds(item).length)state.selected.add(index)});
  renderLessons();el('status').textContent='סומנו '+state.selected.size+' מילים עם קובצי אודיו חסרים.';
 }
 function setProgress(total){el('bar').style.width=total?Math.round(state.processed/total*100)+'%':'0%'}
@@ -212,25 +220,21 @@ el('fileDownloads').addEventListener('click',event=>{
  const url=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'})),a=document.createElement('a');
  a.href=url;a.download=name.split('/').pop();a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
 });
-el('lessonList').addEventListener('click',async event=>{
- const button=event.target.closest('button[data-single-index]');if(!button||state.running||state.scanRunning||IS_STAGING)return;
- const item=state.items[Number(button.dataset.singleIndex)],kind=button.dataset.kind;
- if(!item||!['word','sentence'].includes(kind))return;
- const text=kind==='word'?item.word:item.sentence;if(!text)return;
- if(!state.adminSession||Date.now()>=state.adminExpires){clearAdminLogin();el('status').textContent='יש להתחבר עם Google כדי ליצור אודיו';return}
- if(!confirm('ליצור קובץ אודיו אחד עבור '+text+'? הפעולה תשתמש בקרדיט API, גם אם כבר קיים קובץ.'))return;
- state.stopMessage='';state.failures=[];state.processed=0;el('errors').textContent='';
- await run([{sheet:item.sheet,id:item.id,kind,text}]);
+el('includeSentence').addEventListener('change',updateCounts);
+el('onlyMissing').addEventListener('change',async()=>{
+ if(el('onlyMissing').checked&&!state.scanDone)await scanAudio();
+ updateCounts();
 });
 el('scan').addEventListener('click',scanAudio);
 el('selectMissing').addEventListener('click',selectAllMissing);
 el('clearSelection').addEventListener('click',()=>{state.selected.clear();renderLessons();el('status').textContent='הבחירה נוקתה.'});
 el('start').addEventListener('click',async()=>{
- if(!state.scanDone){el('status').textContent='צריך לבדוק קודם אילו קבצים חסרים';return}
- const selected=[...state.selected].map(i=>state.items[i]).filter(Boolean),queue=selected.flatMap(item=>missingKinds(item).map(kind=>({sheet:item.sheet,id:item.id,kind,text:kind==='word'?item.word:item.sentence})));
- if(!queue.length){el('status').textContent='לא נמצאו קבצים חסרים במילים המסומנות';return}
+ if(state.running||state.scanRunning)return;
+ if(el('onlyMissing').checked&&!state.scanDone){await scanAudio();if(!state.scanDone)return}
+ const selected=[...state.selected].map(i=>state.items[i]).filter(Boolean),queue=selected.flatMap(item=>selectedKinds(item).map(kind=>({sheet:item.sheet,id:item.id,kind,text:kind==='word'?item.word:item.sentence})));
+ if(!queue.length){el('status').textContent='אין קבצים ליצירה לפי הבחירה הנוכחית';return}
  if(!state.adminSession||Date.now()>=state.adminExpires){clearAdminLogin();el('status').textContent='יש להתחבר עם Google כדי ליצור אודיו';return}
- const ok=confirm('ליצור '+queue.length+' קובצי אודיו חסרים עבור '+selected.length+' מילים? היצירה תשתמש בקרדיט API.');
+ const ok=confirm('ליצור '+queue.length+' קובצי אודיו עבור '+selected.length+' מילים? היצירה תשתמש בקרדיט API.'+(el('onlyMissing').checked?'':' ייתכן שייווצרו מחדש קבצים קיימים.'));
  if(!ok)return;
  state.stopMessage='';state.files.clear();state.fileLabels.clear();renderFileDownloads();state.failures=[];state.processed=0;el('errors').textContent='';await run(queue);
 });
