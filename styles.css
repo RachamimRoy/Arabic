@@ -457,8 +457,8 @@ button{touch-action:manipulation}
 .swipe-practice .flip-card-back { transform: rotateY(180deg); }
 .swipe-practice .flip-card-back .word-line { padding-left: 44px; }
 .swipe-practice .flip-card-back :is(.word, .sentence) { font-family: inherit !important; }
-.swipe-practice.swipe-right :is(.flip-card-front, .flip-card-back) { background-color: #d9f7e9; border-color: #14a76f; }
-.swipe-practice.swipe-left :is(.flip-card-front, .flip-card-back) { background-color: #ffe4e2; border-color: #e44848; }
+.swipe-practice.swipe-right :is(.flip-card-front, .flip-card-back) { background-color: #ffe4e2; border-color: var(--red); }
+.swipe-practice.swipe-left :is(.flip-card-front, .flip-card-back) { background-color: #d9f7e9; border-color: var(--green); }
 @media (max-width: 560px) {
   .swipe-practice :is(.flip-card-front, .flip-card-back) { padding: 16px 18px; }
 }

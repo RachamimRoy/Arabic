@@ -251,7 +251,7 @@ function renderSwipeCard(word) {
   swipeBack.hidden = !swipeMode;
   swipeCard.tabIndex = swipeMode ? 0 : -1;
   if (swipeMode) {
-    swipeCard.setAttribute('aria-label', 'כרטיס תרגול. לחיצה הופכת את הכרטיס, חץ ימינה מסמן ידעתי וחץ שמאלה מסמן לא ידעתי.');
+    swipeCard.setAttribute('aria-label', 'כרטיס תרגול. לחיצה הופכת את הכרטיס, חץ שמאלה מסמן ידעתי וחץ ימינה מסמן לא ידעתי.');
     by('flipAnswer').textContent = word.m.join(' / ');
     by('flipSentence').innerHTML = word.t ? highlightHebrew(word) : 'למשפט הזה עדיין לא נוסף תרגום.';
     renderMetaTags(by('flipMeta'), word.f);
@@ -282,7 +282,7 @@ function throwPracticeCard(direction) {
   transitioning = true;
   const startIndex = index;
   const startSession = sessionNumber;
-  const status = direction > 0 ? 'correct' : 'wrong';
+  const status = direction < 0 ? 'correct' : 'wrong';
   if (currentResult()?.status !== status) applyOutcome(word, status, '', {}, false);
   swipeCard.classList.remove('swipe-dragging');
   swipeCard.classList.add('swipe-leaving', 'transitioning');
