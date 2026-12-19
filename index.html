@@ -13,11 +13,11 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>قوائم</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="./styles.css?v=20.62">
+<link rel="stylesheet" href="./styles.css?v=20.63">
 </head>
 <body class="app-booting">
 <main class="wrap">
-  <header class="top">
+  <header id="pageHeader" class="top">
     <button id="menuButton" class="icon-button" type="button" title="תפריט" aria-label="תפריט"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
     <button id="settingsButton" class="icon-button" type="button" title="הגדרות" aria-label="הגדרות"><img class="settings-icon" src="./icons/settings.png" alt="" aria-hidden="true"></button>
     <button id="headerHomeButton" class="icon-button header-home" type="button" title="חזרה למסך הבית" aria-label="חזרה למסך הבית" hidden><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
@@ -119,17 +119,6 @@
     <div id="listIntro"><div class="list-head"><h2 id="listTitle" style="margin:0"></h2></div><button id="listPractice" class="primary list-practice" type="button">תרגול הרשימה</button></div><div id="wordList" class="word-list"></div>
   </section>
 </main>
-<div id="returningListHeader" class="returning-list-header" aria-hidden="true" inert>
-  <div class="returning-list-inner">
-    <div class="top">
-      <button id="returningMenu" class="icon-button" type="button" title="תפריט" aria-label="תפריט"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
-      <button id="returningBack" class="icon-button header-home" type="button" title="חזרה" aria-label="חזרה"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-    </div>
-    <div id="returningListTitle" class="returning-list-title"></div>
-    <button id="returningPractice" class="primary list-practice" type="button"></button>
-  </div>
-</div>
-
 <div id="drawerOverlay" class="drawer-overlay" hidden></div>
 <aside id="drawer" class="drawer" hidden>
   <div class="drawer-head"><h2 style="margin:0">תפריט</h2><button id="closeMenu" class="icon-button" type="button" aria-label="סגירת התפריט"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
@@ -161,9 +150,9 @@
     <button id="shuffleButton" class="menu-row setting-row active" type="button"><span>ערבוב מילים</span><strong class="menu-icon"></strong></button>
   </div>
   <button id="resetProgress" class="menu-row danger setting-row" type="button"><span>איפוס התקדמות</span><strong class="menu-icon"><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6M19 4v4h-4"/></svg></strong></button>
-  <p id="appVersion" class="app-version">v20.62 · בדיקות</p>
+  <p id="appVersion" class="app-version">v20.63 · בדיקות</p>
 </aside>
 
-<script src="./app.js?v=20.62" defer></script>
+<script src="./app.js?v=20.63" defer></script>
 </body>
 </html>
