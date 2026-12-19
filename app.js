@@ -104,7 +104,7 @@ function animatePageBack(navigate){if(pageTransitioning)return;pageTransitioning
 function resetFeaturedCard(card){card.classList.remove('dragging','drag-dismiss');card.style.transition='';card.style.transform='';card.style.opacity=''}
 function finishFeaturedDrag(dx){const card=by('featuredCard'),pool=lessonItems();if(!pool.length){resetFeaturedCard(card);featuredTransitioning=false;return}featuredTransitioning=true;card.classList.remove('dragging');card.classList.add('drag-dismiss');card.style.transition='transform .22s ease-in,opacity .22s ease-in';card.style.transform=`translateX(${dx<0?'-125%':'125%'}) rotate(${dx<0?-5:5}deg)`;card.style.opacity='0';setTimeout(()=>{featuredIndex=(featuredIndex+(dx<0?1:-1)+pool.length)%pool.length;renderFeatured();card.style.transition='none';card.style.transform=`translateX(${dx<0?'75px':'-75px'})`;card.style.opacity='0';requestAnimationFrame(()=>requestAnimationFrame(()=>{card.style.transition='transform .28s ease-out,opacity .28s ease-out';card.style.transform='translateX(0)';card.style.opacity='1';setTimeout(()=>{resetFeaturedCard(card);featuredTransitioning=false},290)}))},220)}
 function cancelFeaturedDrag(){const card=by('featuredCard');card.classList.remove('dragging');card.style.transition='transform .22s ease-out,opacity .22s ease-out';card.style.transform='translateX(0) rotate(0)';card.style.opacity='1';setTimeout(()=>resetFeaturedCard(card),230)}
-function hidePages(){by('settingsButton').hidden=true;by('listBack').hidden=true;by('homePage').hidden=true;by('lessonPage').hidden=true;by('quizPage').hidden=true;by('summaryPage').hidden=true;by('listPage').hidden=true}
+function hidePages(){showReturningListHeader(false);by('settingsButton').hidden=true;by('listBack').hidden=true;by('homePage').hidden=true;by('lessonPage').hidden=true;by('quizPage').hidden=true;by('summaryPage').hidden=true;by('listPage').hidden=true}
 function showHome(){closeAllDrawers();activeView='home';by('headerHomeButton').hidden=true;hidePages();by('settingsButton').hidden=false;by('homePage').hidden=false;renderHome()}
 function showLesson(key=selectedLesson){closeAllDrawers();selectedLesson=key;featuredIndex=null;activeView='lesson';by('headerHomeButton').hidden=false;by('settingsButton').hidden=true;hidePages();by('lessonPage').hidden=false;by('lessonTitle').textContent=lessonTitle();by('practiceButton').textContent=selectedLesson==='all'?'תרגול מכל המילים':'תרגול השיעור';updateCounts();renderFeatured();saveState()}
 function localDateKey(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d}
@@ -175,7 +175,7 @@ function showQuiz(){activeView='quiz';by('headerHomeButton').hidden=false;by('se
 
 function clearDrawerDragStyles(){const drawer=by('drawer'),overlay=by('drawerOverlay');drawer.classList.remove('dragging');drawer.style.transition='';drawer.style.transform='';overlay.style.transition='';overlay.style.opacity=''}
 function lockPageForMenu(){if(document.body.classList.contains('menu-open'))return;menuScrollY=window.scrollY;document.body.style.top=`-${menuScrollY}px`;document.body.classList.add('menu-open')}
-function unlockPageFromMenu(){if(!document.body.classList.contains('menu-open'))return;document.body.classList.remove('menu-open');document.body.style.top='';window.scrollTo(0,menuScrollY)}
+function unlockPageFromMenu(){if(!document.body.classList.contains('menu-open'))return;document.body.classList.remove('menu-open');document.body.style.top='';window.scrollTo(0,menuScrollY);if(activeView==='list')syncReturningListHeader()}
 function openMenu(){clearTimeout(drawerCloseTimer);clearDrawerDragStyles();updateCounts();const drawer=by('drawer'),overlay=by('drawerOverlay');drawer.scrollTop=0;lockPageForMenu();drawer.hidden=false;overlay.hidden=false;requestAnimationFrame(()=>{drawer.scrollTop=0;drawer.classList.add('is-open');overlay.classList.add('is-open')})}
 function closeMenu(){const drawer=by('drawer'),overlay=by('drawerOverlay');if(drawer.hidden)return;clearDrawerDragStyles();drawer.classList.remove('is-open');overlay.classList.remove('is-open');clearTimeout(drawerCloseTimer);drawerCloseTimer=setTimeout(()=>{drawer.hidden=true;overlay.hidden=true;clearDrawerDragStyles();unlockPageFromMenu()},310)}
 function openSettings(){clearTimeout(drawerCloseTimer);const drawer=by('settingsDrawer'),overlay=by('drawerOverlay');drawer.scrollTop=0;lockPageForMenu();drawer.hidden=false;overlay.hidden=false;requestAnimationFrame(()=>{drawer.scrollTop=0;drawer.classList.add('is-open');overlay.classList.add('is-open')})}
@@ -183,7 +183,7 @@ function closeSettings(){const drawer=by('settingsDrawer'),overlay=by('drawerOve
 function closeAllDrawers(){if(!by('drawer').hidden)closeMenu();else if(!by('settingsDrawer').hidden)closeSettings()}
 function cancelDrawerSwipe(){const drawer=by('drawer'),overlay=by('drawerOverlay');drawer.classList.remove('dragging');drawer.style.transition='transform .22s ease-out';drawer.style.transform='translateX(0)';overlay.style.transition='opacity .22s ease-out';overlay.style.opacity='1';setTimeout(clearDrawerDragStyles,230)}
 function finishDrawerSwipe(){const drawer=by('drawer'),overlay=by('drawerOverlay');drawer.classList.remove('dragging','is-open');overlay.classList.remove('is-open');drawer.style.transition='transform .24s ease-in';drawer.style.transform='translateX(105%)';overlay.style.transition='opacity .2s ease';overlay.style.opacity='0';clearTimeout(drawerCloseTimer);drawerCloseTimer=setTimeout(()=>{drawer.hidden=true;overlay.hidden=true;clearDrawerDragStyles();unlockPageFromMenu()},250)}
-function showList(type){listReturnView=activeView==='list'?listReturnView:activeView;activeView='list';activeListType=type;closeMenu();by('headerHomeButton').hidden=true;const tag=type.startsWith('tag:')?type.slice(4):'',pool=tag||type==='favorites'?items:lessonItems(),list=tag?pool.filter(q=>metaValues(q.f).includes(tag)):type==='favorites'?pool.filter(q=>favorites.has(itemKey(q))):type==='all'?pool:pool.filter(q=>stateOf(q)===type),titles={all:'כל המילים',known:'מילים שאני יודע',unseen:'עוד לא למדתי',retry:'מילים לחזרה',favorites:'מועדפים'};by('listTitle').textContent=(tag?tag:titles[type]+(selectedLesson==='all'||type==='favorites'?'':' · '+lessonTitle()))+' ('+list.length+')';by('listPractice').hidden=!list.length;by('listPractice').textContent=type==='retry'?'תרגול המילים לחזרה':'תרגול הרשימה';by('wordList').innerHTML=list.length?list.map(q=>{const key=escapeHtml(itemKey(q)),isFavorite=favorites.has(itemKey(q));return '<div class="word-row"><div class="list-row-head"><div class="word-action-group list-row-actions"><button class="favorite-toggle'+(isFavorite?' is-favorite':'')+'" type="button" data-favorite-id="'+key+'" aria-pressed="'+isFavorite+'" aria-label="'+(isFavorite?'הסרה מהמועדפים':'הוספה למועדפים')+'">'+STAR_ICON+'</button><button class="audio-button list-audio" type="button" data-audio-id="'+key+'" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button></div><div class="list-row-top-content"><div class="list-line"><span class="list-word">'+escapeHtml(q.w)+'</span><span class="muted">('+escapeHtml(q.tr)+') — '+q.m.map(escapeHtml).join(' / ')+'</span></div>'+metaTagsHtml(q.f)+'</div></div>'+(q.s?'<div class="list-row-examples"><div class="list-sentence">'+highlightWord(q)+'</div><div class="muted list-translation">'+highlightHebrew(q)+'</div></div>':'')+'</div>'}).join(''):'<div class="empty">הרשימה עדיין ריקה</div>';by('wordList').querySelectorAll('.list-audio').forEach(restoreAudioIcon);hidePages();by('listBack').hidden=false;by('listPage').hidden=false}
+function showList(type){listReturnView=activeView==='list'?listReturnView:activeView;activeView='list';activeListType=type;closeMenu();by('headerHomeButton').hidden=true;const tag=type.startsWith('tag:')?type.slice(4):'',pool=tag||type==='favorites'?items:lessonItems(),list=tag?pool.filter(q=>metaValues(q.f).includes(tag)):type==='favorites'?pool.filter(q=>favorites.has(itemKey(q))):type==='all'?pool:pool.filter(q=>stateOf(q)===type),titles={all:'כל המילים',known:'מילים שאני יודע',unseen:'עוד לא למדתי',retry:'מילים לחזרה',favorites:'מועדפים'};by('listTitle').textContent=(tag?tag:titles[type]+(selectedLesson==='all'||type==='favorites'?'':' · '+lessonTitle()))+' ('+list.length+')';by('listPractice').hidden=!list.length;by('listPractice').textContent=type==='retry'?'תרגול המילים לחזרה':'תרגול הרשימה';by('wordList').innerHTML=list.length?list.map(q=>{const key=escapeHtml(itemKey(q)),isFavorite=favorites.has(itemKey(q));return '<div class="word-row"><div class="list-row-head"><div class="word-action-group list-row-actions"><button class="favorite-toggle'+(isFavorite?' is-favorite':'')+'" type="button" data-favorite-id="'+key+'" aria-pressed="'+isFavorite+'" aria-label="'+(isFavorite?'הסרה מהמועדפים':'הוספה למועדפים')+'">'+STAR_ICON+'</button><button class="audio-button list-audio" type="button" data-audio-id="'+key+'" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button></div><div class="list-row-top-content"><div class="list-line"><span class="list-word">'+escapeHtml(q.w)+'</span><span class="muted">('+escapeHtml(q.tr)+') — '+q.m.map(escapeHtml).join(' / ')+'</span></div>'+metaTagsHtml(q.f)+'</div></div>'+(q.s?'<div class="list-row-examples"><div class="list-sentence">'+highlightWord(q)+'</div><div class="muted list-translation">'+highlightHebrew(q)+'</div></div>':'')+'</div>'}).join(''):'<div class="empty">הרשימה עדיין ריקה</div>';by('wordList').querySelectorAll('.list-audio').forEach(restoreAudioIcon);hidePages();by('listBack').hidden=false;by('listPage').hidden=false;syncReturningListHeader()}
 async function resetAll(){if(!confirm('למחוק את כל ההתקדמות מהמכשיר ומהענן? המילים עצמן לא יימחקו.'))return;clearTimeout(cloudSaveTimer);progress={};favorites=new Set();sessionResults={};order=[];index=0;furthestIndex=0;sessionNumber=0;dailySet=null;sessionDailyDate='';sessionStartKnown=0;sessionStartStats=null;selectedLesson='all';sessionLesson='all';localStorage.removeItem(STORAGE_KEY);for(const key of LEGACY_KEYS)localStorage.removeItem(key);try{await api({action:'reset-progress',userId:userCode,sessionToken:googleSession});setCloudStatus('ההתקדמות אופסה')}catch(error){console.error(error);setCloudStatus('האיפוס בענן לא הושלם',true)}featuredIndex=null;showHome()}
 
 function loadGoogleAccount(){googleSession=localStorage.getItem(GOOGLE_SESSION_KEY)||'';try{googleProfile=JSON.parse(localStorage.getItem(GOOGLE_PROFILE_KEY)||'null')}catch{googleProfile=null}}
@@ -237,6 +237,55 @@ document.querySelectorAll('.settings-drawer .direction-setting').forEach(row=>{
 });
 by('closeSettings').addEventListener('click',closeSettings);
 by('drawerOverlay').addEventListener('click',closeSettings);
+
+const returningListHeader = by('returningListHeader');
+let lastListScroll = 0;
+let listScrollTravel = 0;
+
+function showReturningListHeader(visible) {
+  returningListHeader.classList.toggle('is-visible', visible);
+  returningListHeader.inert = !visible;
+  returningListHeader.setAttribute('aria-hidden', String(!visible));
+}
+
+function listScrollPosition() {
+  const root = document.scrollingElement;
+  return Math.max(0, Math.min(window.scrollY, root.scrollHeight - root.clientHeight));
+}
+
+function syncReturningListHeader() {
+  const practice = by('listPractice');
+  by('returningListTitle').textContent = by('listTitle').textContent;
+  by('returningPractice').textContent = practice.textContent;
+  by('returningPractice').hidden = practice.hidden;
+  lastListScroll = listScrollPosition();
+  listScrollTravel = 0;
+}
+
+function updateReturningListHeader() {
+  if (activeView !== 'list' || document.body.classList.contains('menu-open')) return;
+  const scroll = listScrollPosition();
+  const delta = scroll - lastListScroll;
+  lastListScroll = scroll;
+  if (by('listIntro').getBoundingClientRect().bottom > 0) {
+    listScrollTravel = 0;
+    showReturningListHeader(false);
+    return;
+  }
+  if (!delta) return;
+  if (Math.sign(delta) !== Math.sign(listScrollTravel)) listScrollTravel = 0;
+  listScrollTravel += delta;
+  if (Math.abs(listScrollTravel) >= 8) {
+    showReturningListHeader(delta < 0);
+    listScrollTravel = 0;
+  }
+}
+
+window.addEventListener('scroll', updateReturningListHeader, { passive: true });
+window.addEventListener('resize', updateReturningListHeader);
+by('returningBack').addEventListener('click', () => by('listBack').click());
+by('returningMenu').addEventListener('click', () => by('menuButton').click());
+by('returningPractice').addEventListener('click', () => by('listPractice').click());
 
 function flipPracticeCard(showAnswer) {
   swipeFaces.classList.toggle('is-flipped', showAnswer);

@@ -474,3 +474,33 @@ button{touch-action:manipulation}
 :is(.flip-card-back, #quizPage.reverse-direction) .word-line {
   --word-action-space: calc(var(--word-action-hit-size) + var(--word-action-offset));
 }
+
+.returning-list-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 18;
+  background: var(--card, #fff);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 4px 0 var(--shadow);
+  transform: translateY(calc(-100% - 6px));
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 190ms ease, visibility 0s linear 190ms;
+}
+.returning-list-header.is-visible {
+  transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+.returning-list-inner {
+  width: min(720px, calc(100% - 28px));
+  margin: auto;
+  padding-top: max(10px, env(safe-area-inset-top));
+}
+.returning-list-header .top { margin-bottom: 8px; }
+.returning-list-title { margin-bottom: 8px; font-size: 22px; font-weight: 600; }
+.returning-list-header .list-practice { margin-bottom: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .returning-list-header { transition: none; }
+}
