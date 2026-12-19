@@ -123,7 +123,24 @@ function setAutoPlay(enabled){autoPlayOn=Boolean(enabled);updateAutoPlayControl(
 function autoPlayCard(q,reverse){const cardKey=sessionNumber+':'+index+':'+itemKey(q);if(!autoPlayOn||reverse||lastAutoPlayedCard===cardKey)return;lastAutoPlayedCard=cardKey;setTimeout(()=>{if(activeView==='quiz'&&order[index]===q&&autoPlayOn&&(swipeMode||practiceDirection==='ar-he'))playWordAndSentence(q,by('quizAudio'))},180)}
 function draw(){stopAudio();const q=order[index];if(!q)return;const reverse=!swipeMode&&practiceDirection==='he-ar';renderSwipeCard(q);by('quizPage').classList.toggle('reverse-direction',reverse);setAudioButton(q,'quiz');setFavoriteButton(by('quizFavorite'),q);by('quizAudio').hidden=reverse;const result=currentResult();renderSessionProgress();by('arabicWord').textContent=reverse?q.m.join(' / '):q.w;by('wordTranslit').hidden=reverse;by('wordTranslit').textContent=reverse?'':'('+q.tr+')';renderMetaTags(by('meta'),q.f);by('arabicSentence').innerHTML=reverse?(q.t?highlightHebrew(q):'למשפט הזה עדיין לא נוסף תרגום בגיליון.'):(q.s?highlightWord(q):'למילה הזאת עדיין לא נוסף משפט לדוגמה בגיליון.');by('word').placeholder=reverse?'כתבו את המילה בערבית':'תרגום המילה';by('word').setAttribute('aria-label',reverse?'המילה בערבית':'תרגום המילה');by('previousButton').disabled=index===0;by('word').value=result?.answer||'';if(swipeMode){form.hidden=true;feedback.hidden=true}else if(result){form.hidden=true;renderFeedback(q,result)}else{const button=by('checkButton');form.hidden=false;feedback.hidden=true;button.disabled=false;button.classList.remove('is-loading');button.removeAttribute('aria-busy');button.textContent='בדיקה'}by('nextButton').textContent=result?(index===order.length-1?'סיום הסט':'מילה הבאה'):(index===order.length-1?'דילוג וסיום':'דילוג');updateCounts();autoPlayCard(q,reverse)}
 function renderFeedback(q,result){const ok=result.status==='correct',reverse=practiceDirection==='he-ar';feedback.hidden=false;const hasAnswer=!ok&&Boolean(String(result.answer||'').trim());by('wrongAnswerBox').hidden=!hasAnswer;if(hasAnswer)by('mine').textContent=result.answer;by('correct').textContent=reverse?q.w:(ok?q.m.join(' / '):(result.correction||q.m.join(' / ')));by('correctSentence').innerHTML=reverse?(q.s?highlightWord(q):'למילה הזאת עדיין לא נוסף משפט לדוגמה בגיליון.'):(q.t?highlightHebrew(q):'למשפט הזה עדיין לא נוסף תרגום בגיליון.');by('retryNotice').hidden=ok}
-function applyOutcome(q,status,answer,details={},redraw=true){const id=itemKey(q),wasRetry=progress[id]?.status==='retry',updatedAt=new Date().toISOString();if(status==='correct'){const successes=Math.min(3,(progress[id]?.successes||0)+1);if(successes>=3)progress[id]={status:'known',successes:3,dueSet:null,updatedAt};else progress[id]={status:'retry',successes,dueSet:sessionNumber+1,updatedAt}}else progress[id]={status:'retry',successes:0,dueSet:sessionNumber+1,updatedAt};sessionResults[id]={status,answer:answer||'',correction:details.correction||q.m.join(' / '),wasRetry};saveState();if(redraw)draw()}
+function applyOutcome(q, status, answer, details = {}, redraw = true) {
+  const id = itemKey(q);
+  const previous = sessionResults[id];
+  const current = progress[id];
+  // Replacing an answer must start from the streak before this set's answer.
+  const successesBefore = previous?.successesBefore ?? Math.max(0,
+    (current?.successes || 0) - (previous?.status === 'correct' ? 1 : 0)
+  );
+  const wasRetry = previous?.wasRetry ?? (current?.status === 'retry');
+  const updatedAt = new Date().toISOString();
+  const successes = status === 'correct' ? Math.min(3, successesBefore + 1) : 0;
+  progress[id] = successes >= 3
+    ? {status:'known', successes, dueSet:null, updatedAt}
+    : {status:'retry', successes, dueSet:sessionNumber+1, updatedAt};
+  sessionResults[id] = {status, answer:answer || '', correction:details.correction || q.m.join(' / '), wasRetry, successesBefore};
+  saveState();
+  if (redraw) draw();
+}
 
 function celebrateAndAdvance(){if(transitioning)return;transitioning=true;const card=by('wordCard'),pop=by('successPop');card.classList.add('transitioning');pop.hidden=false;setTimeout(()=>card.classList.add('swipe-out'),520);setTimeout(()=>{pop.hidden=true;card.classList.remove('swipe-out');if(index===order.length-1){card.classList.remove('transitioning');transitioning=false;showSummary();return}index++;furthestIndex=Math.max(furthestIndex,index);saveState();draw();card.classList.add('swipe-in');requestAnimationFrame(()=>setTimeout(()=>{card.classList.remove('swipe-in','transitioning');transitioning=false},350))},900)}
 
@@ -265,7 +282,8 @@ function throwPracticeCard(direction) {
   transitioning = true;
   const startIndex = index;
   const startSession = sessionNumber;
-  if (!currentResult()) applyOutcome(word, direction > 0 ? 'correct' : 'wrong', '', {}, false);
+  const status = direction > 0 ? 'correct' : 'wrong';
+  if (currentResult()?.status !== status) applyOutcome(word, status, '', {}, false);
   swipeCard.classList.remove('swipe-dragging');
   swipeCard.classList.add('swipe-leaving', 'transitioning');
   movePracticeCard(direction * (window.innerWidth + swipeCard.offsetWidth / 2), 24, direction * 22);
