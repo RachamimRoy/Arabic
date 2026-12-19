@@ -265,7 +265,7 @@ button{touch-action:manipulation}
 .keyboard-scroll-padding{display:block;height:0;pointer-events:none}
 
 /* Staging home and favorite controls */
-.home-portals{display:grid;gap:12px;margin-top:14px}.home-portal-card{width:100%;text-align:right;background:var(--card);border:1px solid var(--line);color:var(--text);box-shadow:0 3px 0 var(--line);font:inherit;cursor:pointer}.home-portal-card .lesson-meta{justify-content:flex-start}.home-tag-picker{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}.home-tag-picker .home-heading{font-size:1.15rem;margin:0 0 12px}.home-tag-rows{display:flex;flex-wrap:wrap;gap:8px}.card-favorite-toggle{position:absolute;z-index:3;top:18px;left:68px;width:42px;height:42px;padding:8px;background:transparent;border:0;color:#aaa;cursor:pointer}.card-favorite-toggle svg,.favorite-toggle svg{width:100%;height:100%;fill:currentColor;stroke:currentColor;stroke-width:.25}.card-favorite-toggle.is-favorite,.favorite-toggle.is-favorite{color:#19a9e5}.word-card,.home-feature,.word-row{position:relative}.word-card .audio-button,.home-feature .audio-button{position:absolute;left:16px;top:18px;z-index:2}.word-row .list-row-actions{position:absolute;left:12px;top:12px;display:flex;flex-direction:row-reverse;align-items:center;gap:3px}.word-row .favorite-toggle{width:36px;height:36px;padding:6px;font-size:0;border:0;background:transparent;color:#aaa;cursor:pointer}.word-row .list-audio{width:40px;height:40px}.word-row .list-row-content{padding-left:105px}@media(max-width:600px){.card-favorite-toggle{left:62px;top:14px;width:38px;height:38px}.word-row .list-row-actions{left:8px;top:8px}.word-row .list-row-content{padding-left:96px}.home-tag-rows{gap:6px}.home-tag-picker .meta-tag{font-size:13px;padding-inline:9px}}
+.home-portals{display:grid;gap:12px;margin-top:14px}.home-portal-card{width:100%;text-align:right;background:var(--card);border:1px solid var(--line);color:var(--text);box-shadow:0 3px 0 var(--line);font:inherit;cursor:pointer}.home-portal-card .lesson-meta{justify-content:flex-start}.home-tag-picker{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}.home-tag-picker .home-heading,.list-subtitle{font-size:1.15rem}.home-tag-picker .home-heading{margin:0 0 12px}.home-tag-rows{display:flex;flex-wrap:wrap;gap:8px}.card-favorite-toggle{position:absolute;z-index:3;top:18px;left:68px;width:42px;height:42px;padding:8px;background:transparent;border:0;color:#aaa;cursor:pointer}.card-favorite-toggle svg,.favorite-toggle svg{width:100%;height:100%;fill:currentColor;stroke:currentColor;stroke-width:.25}.card-favorite-toggle.is-favorite,.favorite-toggle.is-favorite{color:#19a9e5}.word-card,.home-feature,.word-row{position:relative}.word-card .audio-button,.home-feature .audio-button{position:absolute;left:16px;top:18px;z-index:2}.word-row .list-row-actions{position:absolute;left:12px;top:12px;display:flex;flex-direction:row-reverse;align-items:center;gap:3px}.word-row .favorite-toggle{width:36px;height:36px;padding:6px;font-size:0;border:0;background:transparent;color:#aaa;cursor:pointer}.word-row .list-audio{width:40px;height:40px}.word-row .list-row-content{padding-left:105px}@media(max-width:600px){.card-favorite-toggle{left:62px;top:14px;width:38px;height:38px}.word-row .list-row-actions{left:8px;top:8px}.word-row .list-row-content{padding-left:96px}.home-tag-rows{gap:6px}.home-tag-picker .meta-tag{font-size:13px;padding-inline:9px}}
 
 /* List rows: keep the original card width and align both controls in one cell. */
 .word-row{display:block;padding:0;overflow:hidden}
@@ -474,3 +474,18 @@ button{touch-action:manipulation}
 :is(.flip-card-back, #quizPage.reverse-direction) .word-line {
   --word-action-space: calc(var(--word-action-hit-size) + var(--word-action-offset));
 }
+
+/* Keep the original list header in the document flow. */
+#listIntro {
+  position: sticky;
+  top: 0;
+  z-index: 18;
+  display: flow-root;
+  background: var(--card, #fff);
+}
+.wrap:has(#listPage:not([hidden])) { overflow: visible; }
+
+.list-head { display: grid; gap: 4px; }
+.list-subtitle { margin: 0; }
+
+.home-brand-mark { display: block; margin: 0 auto 16px; border-radius: 16px; }
