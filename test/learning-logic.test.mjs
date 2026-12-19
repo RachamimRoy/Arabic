@@ -39,66 +39,71 @@ function createContext(overrides = {}) {
   return context;
 }
 
-function runFunction(context, name) {
-  vm.runInNewContext(`${extractFunction(name)}; this.fn = ${name};`, context);
+function learning(context, name) {
+  const helpers = ['localDateKey','dateAfter','isReviewDue','chooseMixedWords']
+    .filter(helper => helper !== 'localDateKey').map(extractFunction);
+  context.today = '2026-12-20';
+  context.localDateKey = date => date ? date.toISOString().slice(0,10) : context.today;
+  vm.runInNewContext([...helpers, extractFunction(name), 'this.fn = '+name].join('\n'),context);
   return context.fn;
 }
 
-test('a wrong or skipped answer resets the streak and schedules review for next session', () => {
-  const context = createContext({ sessionNumber: 4, progress: { word: { status: 'retry', successes: 2 } } });
-  const applyOutcome = runFunction(context, 'applyOutcome');
-  const word = { id: 'word', m: ['hello'] };
-
-  applyOutcome(word, 'wrong', 'bye');
-  assert.deepEqual({ ...context.progress.word }, { status: 'retry', successes: 0, dueSet: 5, updatedAt: context.progress.word.updatedAt });
-  assert.equal(context.sessionResults.word.status, 'wrong');
-  assert.equal(context.sessionResults.word.answer, 'bye');
+test('same-day practice does not count and three dates spaced across the schedule make a word known', () => {
+  const context = createContext();
+  const apply = learning(context,'applyOutcome');
+  const word = {id:'word',m:['hello']};
+  const answer = (day, status='correct') => {
+    context.today = day;
+    context.sessionResults = {};
+    apply(word,status,'');
+    return context.progress.word;
+  };
+  assert.equal(answer('2026-12-20').reviewDate,'2026-12-21');
+  assert.equal(answer('2026-12-20').successes,1);
+  assert.equal(answer('2026-12-21').reviewDate,'2026-12-24');
+  assert.equal(answer('2026-12-23').successes,2);
+  assert.equal(answer('2026-12-24').status,'known');
+  assert.equal(answer('2026-12-24','wrong').reviewDate,'2026-12-25');
+  assert.equal(context.progress.word.retryDay,'2026-12-24');
+  assert.equal(answer('2026-12-24').successes,0);
+  assert.equal(context.progress.word.retryDay,null);
+  assert.equal(answer('2026-12-25').successes,1);
 });
 
-test('three correct answers move a review word to known and stop scheduling it', () => {
-  const context = createContext({ sessionNumber: 3, progress: { word: { status: 'retry', successes: 1 } } });
-  const applyOutcome = runFunction(context, 'applyOutcome');
-  const word = { id: 'word', m: ['hello'] };
-
-  applyOutcome(word, 'correct', 'hello');
-  assert.equal(context.progress.word.successes, 2);
-  assert.equal(context.progress.word.status, 'retry');
-  assert.equal(context.progress.word.dueSet, 4);
-
-  applyOutcome(word, 'wrong', '');
-  assert.equal(context.progress.word.successes, 0);
-  applyOutcome(word, 'correct', '');
-  assert.equal(context.progress.word.successes, 2);
-
-  context.sessionNumber = 4;
-  context.sessionResults = {};
-  applyOutcome(word, 'correct', 'hello');
-  assert.equal(context.progress.word.successes, 3);
-  assert.equal(context.progress.word.status, 'known');
-  assert.equal(context.progress.word.dueSet, null);
+test('correcting a card uses its progress before the set', () => {
+  const context = createContext({progress:{word:{status:'retry',successes:2,reviewDate:'2026-12-20'}}});
+  const apply = learning(context,'applyOutcome');
+  const word = {id:'word',m:['hello']};
+  apply(word,'correct','');
+  assert.equal(context.progress.word.status,'known');
+  apply(word,'wrong','');
+  assert.equal(context.progress.word.successes,0);
+  apply(word,'correct','');
+  assert.equal(context.progress.word.successes,3);
 });
 
-test('a session includes at most four due review words and fills the rest with unseen words', () => {
-  const unseen = Array.from({ length: 12 }, (_, i) => ({ id: `new-${i}`, m: ['new'] }));
-  const due = Array.from({ length: 5 }, (_, i) => ({ id: `due-${i}`, m: ['review'] }));
-  const notDue = { id: 'not-due', m: ['later'] };
-  const progress = Object.fromEntries(due.map((q, i) => [q.id, {
-    status: 'retry', successes: i % 3, dueSet: 1,
-  }]));
-  progress[notDue.id] = { status: 'retry', successes: 0, dueSet: 9 };
-  const context = createContext({ items: [...unseen, ...due, notDue], progress });
-  runFunction(context, 'buildSession')();
-
-  assert.equal(context.order.length, 10);
-  assert.equal(context.order.filter(q => due.some(d => d.id === q.id)).length, 4);
-  assert.equal(context.order.filter(q => unseen.some(n => n.id === q.id)).length, 6);
-  assert.equal(context.order.some(q => q.id === notDue.id), false);
+test('a mixed set includes older reviews and same-day misses alongside fresh words', () => {
+  const make = (prefix,n) => Array.from({length:n},(_,i)=>({id:prefix+i,m:['word']}));
+  const unseen=make('new',12),due=make('due',5),recent=make('miss',4);
+  const waiting={id:'waiting',m:['wait']};
+  const progress=Object.fromEntries([
+    ...due.map(q=>[q.id,{status:'retry',successes:1,reviewDate:'2026-12-19'}]),
+    ...recent.map(q=>[q.id,{status:'retry',successes:0,reviewDate:'2026-12-21',retryDay:'2026-12-20'}]),
+    ['waiting',{status:'retry',successes:2,reviewDate:'2026-12-23'}],
+  ]);
+  const context=createContext({progress,items:[...unseen,...due,...recent,waiting]});
+  learning(context,'buildSession')();
+  const ids=context.order.map(q=>q.id);
+  assert.equal(ids.length,10);
+  assert.equal(ids.filter(x=>x.startsWith('due')).length,2);
+  assert.equal(ids.filter(x=>x.startsWith('miss')).length,2);
+  assert.equal(ids.filter(x=>x.startsWith('new')).length,6);
+  assert.equal(ids.includes('waiting'),false);
 });
 
-test('a due review word appears in the next all-words session after a correct answer', () => {
-  const word = { id: 'word', m: ['hello'] };
-  const context = createContext({ items: [word], progress: { word: { status: 'retry', successes: 0, dueSet: 1 } } });
-  runFunction(context, 'buildSession')();
-  assert.equal(context.order[0].id, 'word');
+test('pending legacy review records remain eligible', () => {
+  const word={id:'word',m:['hello']};
+  const context=createContext({items:[word],progress:{word:{status:'retry',successes:1,dueSet:10}}});
+  learning(context,'buildSession')();
+  assert.equal(context.order[0].id,'word');
 });
-
