@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shway Shway · יצירת אודיו חסר</title>
+<title>قوائم · יצירת אודיו חסר</title>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
 :root{--blue:#1cb0f6;--blue2:#168bc4;--green:#20bf83;--red:#ee5148;--ink:#292929;--muted:#777;--line:#e6e6e6;--soft:#f7f7f7}
@@ -259,7 +259,7 @@ el('download').addEventListener('click',async()=>{
  if(!window.JSZip){el('status').textContent='לא הצלחנו לטעון את ספריית ZIP';return}
  el('download').disabled=true;el('status').textContent='אורז את קובצי האודיו…';
  const zip=new JSZip();for(const [name,bytes] of state.files)zip.file(name,bytes);zip.file('audio/manifest.json',JSON.stringify({createdAt:new Date().toISOString(),files:[...state.files.keys()],failures:state.failures},null,2));
- const blob=await zip.generateAsync({type:'blob',compression:'STORE'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='shway-shway-audio-missing.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);el('status').textContent='ה־ZIP הורד. הוסף את הקבצים לתיקיית audio בפרויקט.';el('download').disabled=false;
+ const blob=await zip.generateAsync({type:'blob',compression:'STORE'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='qawaem-audio-missing.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);el('status').textContent='ה־ZIP הורד. הוסף את הקבצים לתיקיית audio בפרויקט.';el('download').disabled=false;
 });
 el('wordSearch').addEventListener('input',event=>{state.search=event.target.value;renderLessons()});
 el('refreshWords').addEventListener('click',load);
