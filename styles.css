@@ -488,17 +488,22 @@ button{touch-action:manipulation}
 .list-head { display: grid; gap: 4px; }
 .list-subtitle { margin: 0; }
 
-.launch-splash {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  display: grid;
-  place-items: center;
-  background: #fff;
-  transition: opacity 150ms ease, visibility 0s 150ms;
+.launch-splash { display: none; }
+
+/* Installed apps already have a splash supplied by the operating system. */
+@media (display-mode: browser) {
+  .launch-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    background: #fff;
+    animation: dismiss-launch-splash 1s step-end forwards;
+  }
+  .launch-splash img { display: block; border-radius: 22px; }
 }
-.launch-splash img { display: block; border-radius: 22px; }
-.launch-splash.is-finished { opacity: 0; visibility: hidden; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) {
-  .launch-splash { transition: none; }
+
+@keyframes dismiss-launch-splash {
+  to { visibility: hidden; }
 }
