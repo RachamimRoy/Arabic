@@ -411,3 +411,57 @@ button{touch-action:manipulation}
 
 /* Keep the summary page inside the clipped app wrapper on narrow screens. */
 @media(max-width:560px){.summary-page{box-sizing:border-box;margin-left:0!important;margin-right:0!important;padding-left:4px!important;padding-right:4px!important;width:100%!important}}
+
+/* Swipe practice */
+.flip-card-faces, .flip-card-front { display: contents; }
+.wrap:has(.swipe-practice) { overflow: visible; }
+.word-card-viewport:has(.swipe-practice) { overflow: visible; }
+.audio-button .audio-glyph { display: block; width: 29px; height: 29px; margin: auto; color: #aaa; transform: translateY(-3px); }
+.audio-button.is-playing .audio-glyph { color: var(--blue); }
+.swipe-practice {
+  cursor: grab;
+  user-select: none;
+  perspective: 1100px;
+  z-index: 15;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: transform 220ms cubic-bezier(.22,.85,.3,1.15), background-color 150ms, border-color 150ms;
+}
+.swipe-practice:focus-within { padding: 0; }
+.swipe-practice.swipe-dragging { cursor: grabbing; transition: none; }
+.swipe-practice.swipe-leaving { transition: transform 250ms cubic-bezier(.4,.1,1,1), opacity 250ms ease-in; opacity: 0; }
+.swipe-practice .flip-card-faces {
+  display: grid;
+  min-height: 240px;
+  transform-style: preserve-3d;
+  transition: transform 380ms cubic-bezier(.25,.8,.25,1);
+}
+.swipe-practice .flip-card-faces.is-flipped { transform: rotateY(180deg); }
+.swipe-practice .flip-card-front, .swipe-practice .flip-card-back {
+  grid-area: 1 / 1;
+  position: relative;
+  min-width: 0;
+  padding: 22px 28px;
+  display: grid;
+  align-content: center;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 11px;
+  box-shadow: 0 4px 0 var(--shadow);
+  transition: background-color 120ms, border-color 120ms;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.swipe-practice .flip-card-back { transform: rotateY(180deg); }
+.swipe-practice .flip-card-back .word-line { padding-left: 44px; }
+.swipe-practice .flip-card-back :is(.word, .sentence) { font-family: inherit !important; }
+.swipe-practice.swipe-right :is(.flip-card-front, .flip-card-back) { background-color: #ffe4e2; border-color: var(--red); }
+.swipe-practice.swipe-left :is(.flip-card-front, .flip-card-back) { background-color: #d9f7e9; border-color: var(--green); }
+@media (max-width: 560px) {
+  .swipe-practice :is(.flip-card-front, .flip-card-back) { padding: 16px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .swipe-practice, .swipe-practice.swipe-leaving, .swipe-practice .flip-card-faces { transition: none; }
+}

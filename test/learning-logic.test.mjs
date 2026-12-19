@@ -8,7 +8,8 @@ const appSource = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8')
 function extractFunction(name) {
   const start = appSource.indexOf(`function ${name}(`);
   assert.notEqual(start, -1, `function ${name} exists in app.js`);
-  const bodyStart = appSource.indexOf('){', start) + 1;
+  const signatureEnd = /\)\s*\{/.exec(appSource.slice(start));
+  const bodyStart = signatureEnd ? start + signatureEnd.index + signatureEnd[0].length - 1 : 0;
   assert.ok(bodyStart > 0, `function ${name} has a body`);
   let depth = 0;
   for (let i = bodyStart; i < appSource.length; i++) {
@@ -64,7 +65,13 @@ test('three correct answers move a review word to known and stop scheduling it',
   assert.equal(context.progress.word.status, 'retry');
   assert.equal(context.progress.word.dueSet, 4);
 
+  applyOutcome(word, 'wrong', '');
+  assert.equal(context.progress.word.successes, 0);
+  applyOutcome(word, 'correct', '');
+  assert.equal(context.progress.word.successes, 2);
+
   context.sessionNumber = 4;
+  context.sessionResults = {};
   applyOutcome(word, 'correct', 'hello');
   assert.equal(context.progress.word.successes, 3);
   assert.equal(context.progress.word.status, 'known');
