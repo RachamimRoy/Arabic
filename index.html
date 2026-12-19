@@ -13,9 +13,12 @@
 <link rel="apple-touch-icon" href="./icons/qawaem-192.png">
 <title>قوائم</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="./styles.css?v=20.65">
+<link rel="stylesheet" href="./styles.css?v=20.66">
 </head>
 <body class="app-booting">
+<div id="launchSplash" class="launch-splash">
+  <img src="./icons/qawaem-192.png" width="104" height="104" alt="قوائم" fetchpriority="high">
+</div>
 <main class="wrap">
   <header id="pageHeader" class="top">
     <button id="menuButton" class="icon-button" type="button" title="תפריט" aria-label="תפריט"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
@@ -25,7 +28,6 @@
   </header>
 
   <section id="homePage" class="home-page">
-    <img class="home-brand-mark" src="./icons/qawaem-192.png" width="72" height="72" alt="قوائم" fetchpriority="high">
     <div id="homeLoading" class="home-loading" role="status" aria-live="polite">
       <span class="home-loading-spinner" aria-hidden="true"></span>
       <span>טוען את השיעורים…</span>
@@ -151,9 +153,9 @@
     <button id="shuffleButton" class="menu-row setting-row active" type="button"><span>ערבוב מילים</span><strong class="menu-icon"></strong></button>
   </div>
   <button id="resetProgress" class="menu-row danger setting-row" type="button"><span>איפוס התקדמות</span><strong class="menu-icon"><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6M19 4v4h-4"/></svg></strong></button>
-  <p id="appVersion" class="app-version">v20.65 · פרודקשן</p>
+  <p id="appVersion" class="app-version">v20.66 · פרודקשן</p>
 </aside>
 
-<script src="./app.js?v=20.65" defer></script>
+<script src="./app.js?v=20.66" defer></script>
 </body>
 </html>
