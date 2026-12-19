@@ -13,6 +13,18 @@ let activeAudio=null,activeAudioButton=null,audioPauseTimer=null,audioRun=0;
 let lastAutoPlayedCard='';
 const by=id=>document.getElementById(id);
 const form=by('form'),feedback=by('feedback');
+const swipeModeKey = 'shway-shway-swipe-practice';
+function getSwipeMode() {
+  try { return localStorage.getItem(swipeModeKey) === '1'; }
+  catch { return false; }
+}
+let swipeMode = getSwipeMode();
+let cardGesture = null;
+const swipeCard = by('wordCard');
+const swipeFaces = by('flipCardFaces');
+const swipeFront = by('flipCardFront');
+const swipeBack = by('flipCardBack');
+const swipeToggle = by('swipeModeToggle');
 const AUDIO_ICON='<img alt="" src="upload/image(43).png">';
 const PAUSE_ICON='<img alt="" src="upload/image(44).png">';
 const CHECK_ICON='<svg class="status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
@@ -106,16 +118,26 @@ function updateDirectionControls(){const reverse=practiceDirection==='he-ar',but
 function setPracticeDirection(direction){practiceDirection=direction==='he-ar'?'he-ar':'ar-he';updateDirectionControls();saveState()}
 function updateAutoPlayControl(){const button=by('autoPlayButton');if(!button)return;button.classList.toggle('active',autoPlayOn);button.setAttribute('aria-pressed',String(autoPlayOn));button.setAttribute('aria-label','ניגון אוטומטי: '+(autoPlayOn?'פעיל':'כבוי'))}
 function setAutoPlay(enabled){autoPlayOn=Boolean(enabled);updateAutoPlayControl();if(!autoPlayOn)stopAudio();saveState()}
-function autoPlayCard(q,reverse){const cardKey=sessionNumber+':'+index+':'+itemKey(q);if(!autoPlayOn||reverse||lastAutoPlayedCard===cardKey)return;lastAutoPlayedCard=cardKey;setTimeout(()=>{if(activeView==='quiz'&&order[index]===q&&autoPlayOn&&practiceDirection==='ar-he')playWordAndSentence(q,by('quizAudio'))},180)}
-function draw(){stopAudio();const q=order[index];if(!q)return;const reverse=practiceDirection==='he-ar';by('quizPage').classList.toggle('reverse-direction',reverse);setAudioButton(q,'quiz');setFavoriteButton(by('quizFavorite'),q);by('quizAudio').hidden=reverse;const result=currentResult();renderSessionProgress();by('arabicWord').textContent=reverse?q.m.join(' / '):q.w;by('wordTranslit').hidden=reverse;by('wordTranslit').textContent=reverse?'':'('+q.tr+')';renderMetaTags(by('meta'),q.f);by('arabicSentence').innerHTML=reverse?(q.t?highlightHebrew(q):'למשפט הזה עדיין לא נוסף תרגום בגיליון.'):(q.s?highlightWord(q):'למילה הזאת עדיין לא נוסף משפט לדוגמה בגיליון.');by('word').placeholder=reverse?'כתבו את המילה בערבית':'תרגום המילה';by('word').setAttribute('aria-label',reverse?'המילה בערבית':'תרגום המילה');by('previousButton').disabled=index===0;by('word').value=result?.answer||'';if(result){form.hidden=true;renderFeedback(q,result)}else{const button=by('checkButton');form.hidden=false;feedback.hidden=true;button.disabled=false;button.classList.remove('is-loading');button.removeAttribute('aria-busy');button.textContent='בדיקה'}by('nextButton').textContent=result?(index===order.length-1?'סיום הסט':'מילה הבאה'):(index===order.length-1?'דילוג וסיום':'דילוג');updateCounts();autoPlayCard(q,reverse)}
+function autoPlayCard(q,reverse){const cardKey=sessionNumber+':'+index+':'+itemKey(q);if(!autoPlayOn||reverse||lastAutoPlayedCard===cardKey)return;lastAutoPlayedCard=cardKey;setTimeout(()=>{if(activeView==='quiz'&&order[index]===q&&autoPlayOn&&(swipeMode||practiceDirection==='ar-he'))playWordAndSentence(q,by('quizAudio'))},180)}
+function draw(){stopAudio();const q=order[index];if(!q)return;const reverse=!swipeMode&&practiceDirection==='he-ar';renderSwipeCard(q);by('quizPage').classList.toggle('reverse-direction',reverse);setAudioButton(q,'quiz');setFavoriteButton(by('quizFavorite'),q);by('quizAudio').hidden=reverse;const result=currentResult();renderSessionProgress();by('arabicWord').textContent=reverse?q.m.join(' / '):q.w;by('wordTranslit').hidden=reverse;by('wordTranslit').textContent=reverse?'':'('+q.tr+')';renderMetaTags(by('meta'),q.f);by('arabicSentence').innerHTML=reverse?(q.t?highlightHebrew(q):'למשפט הזה עדיין לא נוסף תרגום בגיליון.'):(q.s?highlightWord(q):'למילה הזאת עדיין לא נוסף משפט לדוגמה בגיליון.');by('word').placeholder=reverse?'כתבו את המילה בערבית':'תרגום המילה';by('word').setAttribute('aria-label',reverse?'המילה בערבית':'תרגום המילה');by('previousButton').disabled=index===0;by('word').value=result?.answer||'';if(swipeMode){form.hidden=true;feedback.hidden=true}else if(result){form.hidden=true;renderFeedback(q,result)}else{const button=by('checkButton');form.hidden=false;feedback.hidden=true;button.disabled=false;button.classList.remove('is-loading');button.removeAttribute('aria-busy');button.textContent='בדיקה'}by('nextButton').textContent=result?(index===order.length-1?'סיום הסט':'מילה הבאה'):(index===order.length-1?'דילוג וסיום':'דילוג');updateCounts();autoPlayCard(q,reverse)}
 function renderFeedback(q,result){const ok=result.status==='correct',reverse=practiceDirection==='he-ar';feedback.hidden=false;const hasAnswer=!ok&&Boolean(String(result.answer||'').trim());by('wrongAnswerBox').hidden=!hasAnswer;if(hasAnswer)by('mine').textContent=result.answer;by('correct').textContent=reverse?q.w:(ok?q.m.join(' / '):(result.correction||q.m.join(' / ')));by('correctSentence').innerHTML=reverse?(q.s?highlightWord(q):'למילה הזאת עדיין לא נוסף משפט לדוגמה בגיליון.'):(q.t?highlightHebrew(q):'למשפט הזה עדיין לא נוסף תרגום בגיליון.');by('retryNotice').hidden=ok}
-function applyOutcome(q,status,answer,details={}){const id=itemKey(q),wasRetry=progress[id]?.status==='retry',updatedAt=new Date().toISOString();if(status==='correct'){const successes=Math.min(3,(progress[id]?.successes||0)+1);if(successes>=3)progress[id]={status:'known',successes:3,dueSet:null,updatedAt};else progress[id]={status:'retry',successes,dueSet:sessionNumber+1,updatedAt}}else progress[id]={status:'retry',successes:0,dueSet:sessionNumber+1,updatedAt};sessionResults[id]={status,answer:answer||'',correction:details.correction||q.m.join(' / '),wasRetry};saveState();draw()}
+function applyOutcome(q,status,answer,details={},redraw=true){const id=itemKey(q),wasRetry=progress[id]?.status==='retry',updatedAt=new Date().toISOString();if(status==='correct'){const successes=Math.min(3,(progress[id]?.successes||0)+1);if(successes>=3)progress[id]={status:'known',successes:3,dueSet:null,updatedAt};else progress[id]={status:'retry',successes,dueSet:sessionNumber+1,updatedAt}}else progress[id]={status:'retry',successes:0,dueSet:sessionNumber+1,updatedAt};sessionResults[id]={status,answer:answer||'',correction:details.correction||q.m.join(' / '),wasRetry};saveState();if(redraw)draw()}
 
 function celebrateAndAdvance(){if(transitioning)return;transitioning=true;const card=by('wordCard'),pop=by('successPop');card.classList.add('transitioning');pop.hidden=false;setTimeout(()=>card.classList.add('swipe-out'),520);setTimeout(()=>{pop.hidden=true;card.classList.remove('swipe-out');if(index===order.length-1){card.classList.remove('transitioning');transitioning=false;showSummary();return}index++;furthestIndex=Math.max(furthestIndex,index);saveState();draw();card.classList.add('swipe-in');requestAnimationFrame(()=>setTimeout(()=>{card.classList.remove('swipe-in','transitioning');transitioning=false},350))},900)}
 
 async function checkAnswer(e){e?.preventDefault();e.preventDefault();const q=order[index],answer=by('word').value.trim(),button=by('checkButton'),reverse=practiceDirection==='he-ar',correction=reverse?q.w:q.m.join(' / ');button.disabled=true;button.classList.add('is-loading');button.setAttribute('aria-busy','true');button.innerHTML='בודק<span class="loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>';if(!answer){applyOutcome(q,'wrong','',{correction});return}if(reverse){if(matchesArabic(answer,q.w)){applyOutcome(q,'correct',answer);celebrateAndAdvance()}else applyOutcome(q,'wrong',answer,{correction});return}if(matchesLocally(answer,q.m)){applyOutcome(q,'correct',answer);celebrateAndAdvance();return}try{const result=await api({action:'evaluate',word:q.w,acceptedMeanings:q.m,answer});applyOutcome(q,result.correct?'correct':'wrong',answer,result);if(result.correct)celebrateAndAdvance()}catch(error){console.error(error);button.disabled=false;button.classList.remove('is-loading');button.removeAttribute('aria-busy');button.textContent='בדיקה';feedback.hidden=false;by('wrongAnswerBox').hidden=true;by('correct').textContent=error.status===429?'הגענו למגבלת הבדיקות הזמנית':'לא הצלחנו לבדוק כרגע';by('correctSentence').textContent=error.status===429?'נסה שוב בעוד '+(error.retryAfter||'כמה')+' שניות. התשובה לא סומנה כטעות.':'נסה שוב בעוד רגע. התשובה לא סומנה כטעות.';by('retryNotice').hidden=true}}
 function animateNavigation(direction,changeWord){if(transitioning)return;transitioning=true;const card=by('wordCard'),outClass=direction==='next'?'swipe-out-next':'swipe-out-previous',inClass=direction==='next'?'swipe-in-next':'swipe-in-previous';card.classList.add('transitioning',outClass);setTimeout(()=>{card.classList.remove(outClass);const staysOnQuiz=changeWord();if(staysOnQuiz===false){card.classList.remove('transitioning');transitioning=false;return}draw();card.classList.add(inClass);setTimeout(()=>{card.classList.remove(inClass,'transitioning');transitioning=false},300)},280)}
-function nextWord(){if(transitioning)return;const q=order[index];if(!currentResult())applyOutcome(q,'skipped','');animateNavigation('next',()=>{if(index===order.length-1){showSummary();return false}index++;furthestIndex=Math.max(furthestIndex,index);saveState();return true})}
+function advancePracticeCard() {
+  if (index === order.length - 1) {
+    showSummary();
+    return false;
+  }
+  index++;
+  furthestIndex = Math.max(furthestIndex, index);
+  saveState();
+  return true;
+}
+function nextWord(){if(transitioning||!order[index])return;const q=order[index];if(!currentResult())applyOutcome(q,'skipped','');animateNavigation('next',advancePracticeCard)}
 function previousWord(){if(index===0||transitioning)return;animateNavigation('previous',()=>{index--;saveState();return true})}
 function navigateOpened(delta){const target=index+delta;if(transitioning||target<0||target>furthestIndex||target>=order.length)return;animateNavigation(delta>0?'next':'previous',()=>{index=target;saveState();return true})}
 
@@ -170,8 +192,8 @@ by('featuredCard').addEventListener('pointermove',e=>{const drag=featurePointerS
 by('featuredCard').addEventListener('pointerup',e=>{const drag=featurePointerStart;if(!drag||drag.pointerId!==e.pointerId)return;featurePointerStart=null;try{by('featuredCard').releasePointerCapture(e.pointerId)}catch{}if(!drag.dragging){resetFeaturedCard(by('featuredCard'));return}e.preventDefault();e.stopPropagation();const threshold=Math.min(105,by('featuredCard').offsetWidth*.22);if(Math.abs(drag.dx)>=threshold)finishFeaturedDrag(drag.dx);else cancelFeaturedDrag()});
 by('featuredCard').addEventListener('pointercancel',()=>{const wasDragging=featurePointerStart?.dragging;featurePointerStart=null;if(wasDragging)cancelFeaturedDrag();else resetFeaturedCard(by('featuredCard'))});
 by('featuredCard').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();changeFeatured(1)}else if(e.key==='ArrowRight'){e.preventDefault();changeFeatured(-1)}});
-by('wordCard').addEventListener('pointerdown',e=>{if(!e.isPrimary||e.target.closest('input,button,form'))return;wordPointerStart={x:e.clientX,y:e.clientY}});
-by('wordCard').addEventListener('pointerup',e=>{if(!wordPointerStart)return;const dx=e.clientX-wordPointerStart.x,dy=e.clientY-wordPointerStart.y;wordPointerStart=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.25)navigateOpened(dx<0?1:-1)});
+by('wordCard').addEventListener('pointerdown',e=>{if(swipeMode||!e.isPrimary||e.target.closest('input,button,form'))return;wordPointerStart={x:e.clientX,y:e.clientY}});
+by('wordCard').addEventListener('pointerup',e=>{if(swipeMode||!wordPointerStart)return;const dx=e.clientX-wordPointerStart.x,dy=e.clientY-wordPointerStart.y;wordPointerStart=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.25)navigateOpened(dx<0?1:-1)});
 by('wordCard').addEventListener('pointercancel',()=>{wordPointerStart=null});
 function keepAnswerInputVisible(){if(window.innerWidth>560||document.activeElement!==by('word')||by('form').hidden)return;const viewport=window.visualViewport,currentHeight=viewport?.height??window.innerHeight,scrollPadding=by('keyboardScrollPadding'),keyboardInset=Math.max(0,answerViewportHeight-currentHeight);scrollPadding.style.height=keyboardInset?`${keyboardInset+16}px`:'0px';requestAnimationFrame(()=>{if(document.activeElement!==by('word')||by('form').hidden)return;const visibleBottom=viewport?viewport.offsetTop+viewport.height:window.innerHeight,buttonBottom=by('checkButton').getBoundingClientRect().bottom,scrollBy=Math.max(0,buttonBottom+12-visibleBottom);if(scrollBy>1)window.scrollTo(window.scrollX,window.scrollY+scrollBy)})}
 let answerVisibilityTimer=0;
@@ -196,6 +218,125 @@ document.querySelectorAll('.settings-drawer .direction-setting').forEach(row=>{
 });
 by('closeSettings').addEventListener('click',closeSettings);
 by('drawerOverlay').addEventListener('click',closeSettings);
+
+function flipPracticeCard(showAnswer) {
+  swipeFaces.classList.toggle('is-flipped', showAnswer);
+  swipeFront.setAttribute('aria-hidden', String(showAnswer));
+  swipeBack.setAttribute('aria-hidden', String(!showAnswer));
+}
+
+function renderSwipeCard(word) {
+  swipeCard.classList.toggle('swipe-practice', swipeMode);
+  swipeBack.hidden = !swipeMode;
+  by('swipeHint').hidden = !swipeMode;
+  swipeCard.tabIndex = swipeMode ? 0 : -1;
+  if (swipeMode) {
+    swipeCard.setAttribute('aria-describedby', 'swipeHint');
+    by('flipAnswer').textContent = word.m.join(' / ');
+    by('flipSentence').textContent = word.t || 'למשפט הזה עדיין לא נוסף תרגום.';
+  } else {
+    swipeCard.removeAttribute('aria-describedby');
+  }
+  flipPracticeCard(false);
+}
+
+function movePracticeCard(x, y, rotation) {
+  swipeCard.style.transform = `translate(${x}px, ${y}px) rotate(${rotation}deg)`;
+  swipeCard.classList.toggle('swipe-right', x > 9);
+  swipeCard.classList.toggle('swipe-left', x < -9);
+}
+
+function resetPracticeDrag() {
+  swipeCard.classList.remove('swipe-dragging', 'swipe-right', 'swipe-left');
+  swipeCard.style.removeProperty('transform');
+}
+
+function throwPracticeCard(direction) {
+  const word = order[index];
+  if (!word || transitioning || activeView !== 'quiz') {
+    resetPracticeDrag();
+    return;
+  }
+  transitioning = true;
+  const startIndex = index;
+  const startSession = sessionNumber;
+  if (!currentResult()) applyOutcome(word, direction > 0 ? 'correct' : 'wrong', '', {}, false);
+  swipeCard.classList.remove('swipe-dragging');
+  swipeCard.classList.add('swipe-leaving', 'transitioning');
+  movePracticeCard(direction * (window.innerWidth + swipeCard.offsetWidth / 2), 24, direction * 22);
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(() => {
+    resetPracticeDrag();
+    swipeCard.classList.remove('swipe-leaving', 'transitioning');
+    transitioning = false;
+    if (activeView !== 'quiz' || index !== startIndex || sessionNumber !== startSession || order[index] !== word) return;
+    if (!advancePracticeCard()) return;
+    draw();
+    if (!reducedMotion) swipeCard.animate(
+      [{ opacity: 0, transform: 'translateY(12px) scale(.96)' }, { opacity: 1, transform: 'none' }],
+      { duration: 220, easing: 'ease-out' }
+    );
+  }, reducedMotion ? 0 : 250);
+}
+
+swipeToggle.setAttribute('aria-checked', String(swipeMode));
+swipeToggle.addEventListener('click', () => {
+  if (transitioning || (activeView === 'quiz' && by('checkButton').getAttribute('aria-busy') === 'true' && !currentResult())) return;
+  swipeMode = !swipeMode;
+  try { localStorage.setItem(swipeModeKey, swipeMode ? '1' : '0'); } catch {}
+  swipeToggle.setAttribute('aria-checked', String(swipeMode));
+  if (activeView === 'quiz') draw();
+});
+
+swipeCard.addEventListener('pointerdown', event => {
+  if (!swipeMode || transitioning || !event.isPrimary || event.button !== 0 || event.target.closest('button')) return;
+  cardGesture = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: null };
+  swipeCard.setPointerCapture(event.pointerId);
+});
+swipeCard.addEventListener('pointermove', event => {
+  const gesture = cardGesture;
+  if (!gesture || event.pointerId !== gesture.id) return;
+  const x = event.clientX - gesture.x;
+  const y = event.clientY - gesture.y;
+  if (!gesture.axis && Math.max(Math.abs(x), Math.abs(y)) >= 7) {
+    gesture.axis = Math.abs(x) > Math.abs(y) ? 'x' : 'y';
+  }
+  if (gesture.axis !== 'x') return;
+  swipeCard.classList.add('swipe-dragging');
+  movePracticeCard(x, y / 4, Math.max(-14, Math.min(14, x / 10)));
+});
+swipeCard.addEventListener('pointerup', event => {
+  const gesture = cardGesture;
+  if (!gesture || event.pointerId !== gesture.id) return;
+  cardGesture = null;
+  const x = event.clientX - gesture.x;
+  const y = event.clientY - gesture.y;
+  if (gesture.axis === 'x' && Math.abs(x) >= Math.min(96, swipeCard.offsetWidth * .22)) {
+    throwPracticeCard(Math.sign(x));
+    return;
+  }
+  resetPracticeDrag();
+  if (!gesture.axis && Math.max(Math.abs(x), Math.abs(y)) < 7) {
+    flipPracticeCard(!swipeFaces.classList.contains('is-flipped'));
+  }
+});
+function cancelPracticeDrag(event) {
+  if (cardGesture?.id !== event.pointerId) return;
+  cardGesture = null;
+  resetPracticeDrag();
+}
+swipeCard.addEventListener('pointercancel', cancelPracticeDrag);
+swipeCard.addEventListener('lostpointercapture', cancelPracticeDrag);
+swipeCard.addEventListener('keydown', event => {
+  if (!swipeMode || transitioning || event.repeat || event.target !== swipeCard) return;
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    flipPracticeCard(!swipeFaces.classList.contains('is-flipped'));
+  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    throwPracticeCard(event.key === 'ArrowRight' ? 1 : -1);
+  }
+});
 
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('./service-worker.js').then(registration=>registration.update()).catch(error=>console.warn('Service worker registration failed',error))});
 (async()=>{try{userCode=getUserCode();loadGoogleAccount();by('userCode').textContent=userCode;initGoogleSignIn();const hasCachedVocabulary=loadCachedVocabulary();if(hasCachedVocabulary){loadLocalState();by('shuffleButton').classList.toggle('active',shuffleOn);by('shuffleButton').querySelector('.menu-icon').innerHTML=shuffleOn?SHUFFLE_ICON:SHUFFLE_OFF_ICON;updateAutoPlayControl();updateDirectionControls();showHome();finishBoot()}const vocabularyLoad=await loadVocabulary();await loadState();if(vocabularyLoad.cached)setCloudStatus('אין חיבור כרגע. ההתקדמות נשמרת במכשיר ותסונכרן כשהחיבור יחזור.',true);by('shuffleButton').classList.toggle('active',shuffleOn);by('shuffleButton').querySelector('.menu-icon').innerHTML=shuffleOn?SHUFFLE_ICON:SHUFFLE_OFF_ICON;updateAutoPlayControl();updateDirectionControls();if(activeView==='home')renderHome();else if(activeView==='list')showList(activeListType);finishBoot()}catch(error){console.error(error);finishBoot();by('featuredSentence').textContent='לא הצלחנו לטעון את אוצר המילים: '+error.message}})();

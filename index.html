@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>قوائم</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="./styles.css?v=20.53">
+<link rel="stylesheet" href="./styles.css?v=20.54">
 </head>
 <body class="app-booting">
 <main class="wrap">
@@ -70,9 +70,15 @@
         <button id="quizAudio" class="audio-button" type="button" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button>
         <button id="quizFavorite" class="favorite-toggle card-favorite-toggle" type="button"></button>
       </div>
-      <div class="word-content"><div class="word-line"><h2 id="arabicWord" class="word"></h2><span id="wordTranslit" class="translit"></span></div>
+      <div class="flip-card-faces" id="flipCardFaces">
+      <div class="word-content flip-card-front" id="flipCardFront"><div class="word-line"><h2 id="arabicWord" class="word"></h2><span id="wordTranslit" class="translit"></span></div>
       <div id="meta" class="meta-tags"></div>
       <div class="example"><p id="arabicSentence" class="sentence"></p></div></div>
+      <div id="flipCardBack" class="flip-card-back" hidden>
+        <h2 id="flipAnswer" class="word"></h2>
+        <p id="flipSentence" class="sentence"></p>
+      </div>
+      </div>
       <div id="form"><input id="word" aria-label="תרגום המילה" placeholder="תרגום המילה" autocomplete="off"><button id="checkButton" class="check" type="button">בדיקה</button></div>
       <section id="feedback" class="feedback" hidden>
         <div id="wrongAnswerBox" class="answer-state wrong-answer"><span class="answer-icon"><svg class="status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></span><div class="answer-content"><p id="mine"></p></div></div>
@@ -80,6 +86,7 @@
         <p id="retryNotice" class="retry-notice">נוסף לרשימת המילים לחזרה</p>
       </section>
     </div></div>
+    <p id="swipeHint" class="swipe-hint" hidden>לחיצה לתשובה · ימינה ידעתי · שמאלה לא ידעתי</p>
     <div class="navigation"><button id="previousButton" class="nav-button" type="button">מילה קודמת</button><button id="nextButton" class="nav-button" type="button">דילוג</button></div><div id="keyboardScrollPadding" class="keyboard-scroll-padding" aria-hidden="true"></div>
   </section>
 
@@ -110,6 +117,7 @@
 <aside id="drawer" class="drawer" hidden>
   <div class="drawer-head"><h2 style="margin:0">תפריט</h2><button id="closeMenu" class="icon-button" type="button" aria-label="סגירת התפריט"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
   <div class="menu-list">
+    <button id="swipeModeToggle" class="menu-row" type="button" role="switch" aria-checked="false"><span>תרגול בהחלקה</span><span class="swipe-mode-switch" aria-hidden="true"></span></button>
     <button id="homeButton" class="menu-row" type="button"><span>מסך הבית</span><strong>⌂</strong></button>
     <button class="menu-row" data-list="all"><span>כל המילים</span><strong id="totalCount">0</strong></button>
     <button class="menu-row" data-list="known"><span>מילים שאני יודע</span><strong id="knownCount">0</strong></button>
@@ -133,9 +141,9 @@
     <button id="shuffleButton" class="menu-row setting-row active" type="button"><span>ערבוב מילים</span><strong class="menu-icon"></strong></button>
   </div>
   <button id="resetProgress" class="menu-row danger setting-row" type="button"><span>איפוס התקדמות</span><strong class="menu-icon"><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6M19 4v4h-4"/></svg></strong></button>
-  <p id="appVersion" class="app-version">v20.53 · בדיקות</p>
+  <p id="appVersion" class="app-version">v20.54 · בדיקות</p>
 </aside>
 
-<script src="./app.js?v=20.53" defer></script>
+<script src="./app.js?v=20.54" defer></script>
 </body>
 </html>

@@ -411,3 +411,40 @@ button{touch-action:manipulation}
 
 /* Keep the summary page inside the clipped app wrapper on narrow screens. */
 @media(max-width:560px){.summary-page{box-sizing:border-box;margin-left:0!important;margin-right:0!important;padding-left:4px!important;padding-right:4px!important;width:100%!important}}
+
+/* Swipe practice */
+.flip-card-faces { display: contents; }
+.swipe-practice {
+  cursor: grab;
+  user-select: none;
+  perspective: 1100px;
+  transition: transform 220ms cubic-bezier(.22,.85,.3,1.15), background-color 150ms, border-color 150ms;
+}
+.swipe-practice.swipe-dragging { cursor: grabbing; transition: background-color 120ms, border-color 120ms; }
+.swipe-practice.swipe-leaving { transition: transform 250ms cubic-bezier(.4,.1,1,1), opacity 250ms ease-in; opacity: 0; }
+.swipe-practice.swipe-right { background-color: #d9f7e9; border-color: #14a76f; }
+.swipe-practice.swipe-left { background-color: #ffe4e2; border-color: #e44848; }
+.swipe-practice .flip-card-faces {
+  display: grid;
+  min-height: 240px;
+  align-items: center;
+  transform-style: preserve-3d;
+  transition: transform 380ms cubic-bezier(.25,.8,.25,1);
+}
+.swipe-practice .flip-card-faces.is-flipped { transform: rotateY(180deg); }
+.swipe-practice .flip-card-front, .swipe-practice .flip-card-back {
+  grid-area: 1 / 1;
+  min-width: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.swipe-practice .flip-card-back { transform: rotateY(180deg); padding: 70px 0 24px; }
+.swipe-practice .flip-card-back .word { font-size: clamp(30px, 8vw, 49px); margin-bottom: 18px; }
+.swipe-hint { margin: 16px 0 0; text-align: center; color: #535b62; font-size: .875rem; }
+.swipe-mode-switch { width: 42px; height: 24px; border-radius: 99px; background: #737d85; padding: 3px; transition: background-color 180ms; direction: ltr; }
+.swipe-mode-switch::before { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 180ms; }
+#swipeModeToggle[aria-checked="true"] .swipe-mode-switch { background: #00834f; }
+#swipeModeToggle[aria-checked="true"] .swipe-mode-switch::before { transform: translateX(18px); }
+@media (prefers-reduced-motion: reduce) {
+  .swipe-practice, .swipe-practice.swipe-leaving, .swipe-practice .flip-card-faces, .swipe-mode-switch, .swipe-mode-switch::before { transition: none; }
+}
