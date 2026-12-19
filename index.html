@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>قوائم</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="./styles.css?v=20.57">
+<link rel="stylesheet" href="./styles.css?v=20.58">
 </head>
 <body class="app-booting">
 <main class="wrap">
@@ -44,6 +44,7 @@
 
   <section id="lessonPage" class="lesson-page" hidden>
     <h2 id="lessonTitle" class="lesson-title"></h2>
+    <button id="practiceButton" class="primary home-practice" type="button">תרגול השיעור</button>
     <div id="featuredCard" class="card home-feature" tabindex="0" aria-label="מילה מהשיעור. החליקו ימינה או שמאלה למעבר בין מילים">
       <div class="word-action-group card-action-group">
         <button id="featuredFavorite" class="favorite-toggle card-favorite-toggle" type="button"></button>
@@ -59,7 +60,6 @@
       <button class="dashboard-row" type="button" data-home-list="retry"><span><strong>מילים לחזרה</strong></span><span id="retryRing" class="progress-ring"><b id="homeRetryCount">0</b></span></button>
        <button class="dashboard-row" type="button" data-home-list="favorites"><span><strong>מועדפים</strong><small>מילים שסימנת בכוכב</small></span><span class="progress-ring favorites-count"><b id="lessonFavoritesCount">0</b></span></button>
     </div>
-    <button id="practiceButton" class="primary home-practice" type="button">תרגול השיעור</button>
   </section>
 
   <section id="quizPage" hidden>
@@ -124,7 +124,6 @@
 <aside id="drawer" class="drawer" hidden>
   <div class="drawer-head"><h2 style="margin:0">תפריט</h2><button id="closeMenu" class="icon-button" type="button" aria-label="סגירת התפריט"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
   <div class="menu-list">
-    <button id="swipeModeToggle" class="menu-row" type="button" role="switch" aria-checked="false"><span>תרגול בהחלקה</span><span class="swipe-mode-switch" aria-hidden="true"></span></button>
     <button id="homeButton" class="menu-row" type="button"><span>מסך הבית</span><strong>⌂</strong></button>
     <button class="menu-row" data-list="all"><span>כל המילים</span><strong id="totalCount">0</strong></button>
     <button class="menu-row" data-list="known"><span>מילים שאני יודע</span><strong id="knownCount">0</strong></button>
@@ -145,12 +144,16 @@
       <span class="direction-label">ניגון אוטומטי</span>
       <button id="autoPlayButton" class="setting-control active" type="button" aria-label="ניגון אוטומטי: פעיל" aria-pressed="true"><svg class="setting-icon" viewBox="0 0 28 24" aria-hidden="true"><path d="M4 9h5l5-4v14l-5-4H4zM18 8c1.6 1.3 1.6 6.7 0 8M21 5c3.2 2.7 3.2 11.3 0 14"/></svg></button>
     </div>
+    <div class="direction-setting">
+      <span id="swipeModeLabel" class="direction-label">תרגול בהחלקה</span>
+      <button id="swipeModeToggle" class="setting-control" type="button" role="switch" aria-labelledby="swipeModeLabel" aria-checked="false"><svg class="setting-icon" viewBox="0 0 28 24" aria-hidden="true"><rect x="9" y="3" width="10" height="18" rx="2"/><path d="M6 9l-3 3 3 3m16-6 3 3-3 3"/></svg></button>
+    </div>
     <button id="shuffleButton" class="menu-row setting-row active" type="button"><span>ערבוב מילים</span><strong class="menu-icon"></strong></button>
   </div>
   <button id="resetProgress" class="menu-row danger setting-row" type="button"><span>איפוס התקדמות</span><strong class="menu-icon"><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6M19 4v4h-4"/></svg></strong></button>
-  <p id="appVersion" class="app-version">v20.57 · בדיקות</p>
+  <p id="appVersion" class="app-version">v20.58 · בדיקות</p>
 </aside>
 
-<script src="./app.js?v=20.57" defer></script>
+<script src="./app.js?v=20.58" defer></script>
 </body>
 </html>

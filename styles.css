@@ -462,10 +462,6 @@ button{touch-action:manipulation}
 @media (max-width: 560px) {
   .swipe-practice :is(.flip-card-front, .flip-card-back) { padding: 16px 18px; }
 }
-.swipe-mode-switch { width: 42px; height: 24px; border-radius: 99px; background: #737d85; padding: 3px; transition: background-color 180ms; direction: ltr; }
-.swipe-mode-switch::before { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 180ms; }
-#swipeModeToggle[aria-checked="true"] .swipe-mode-switch { background: #00834f; }
-#swipeModeToggle[aria-checked="true"] .swipe-mode-switch::before { transform: translateX(18px); }
 @media (prefers-reduced-motion: reduce) {
-  .swipe-practice, .swipe-practice.swipe-leaving, .swipe-practice .flip-card-faces, .swipe-mode-switch, .swipe-mode-switch::before { transition: none; }
+  .swipe-practice, .swipe-practice.swipe-leaving, .swipe-practice .flip-card-faces { transition: none; }
 }

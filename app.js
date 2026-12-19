@@ -308,12 +308,17 @@ by('flipMeta').addEventListener('click', event => {
   if (tag) showList('tag:' + tag.dataset.tag);
 });
 
-swipeToggle.setAttribute('aria-checked', String(swipeMode));
+function updateSwipeModeControl() {
+  swipeToggle.setAttribute('aria-checked', String(swipeMode));
+  swipeToggle.classList.toggle('active', swipeMode);
+}
+
+updateSwipeModeControl();
 swipeToggle.addEventListener('click', () => {
   if (transitioning || (activeView === 'quiz' && by('checkButton').getAttribute('aria-busy') === 'true' && !currentResult())) return;
   swipeMode = !swipeMode;
   try { localStorage.setItem(swipeModeKey, swipeMode ? '1' : '0'); } catch {}
-  swipeToggle.setAttribute('aria-checked', String(swipeMode));
+  updateSwipeModeControl();
   if (activeView === 'quiz') draw();
 });
 
