@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>قوائم</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="./styles.css?v=20.70">
+<link rel="stylesheet" href="./styles.css?v=20.71">
 </head>
 <body class="app-booting">
 <main class="wrap">
@@ -31,13 +31,12 @@
     </div>
     <div class="continue-learning">
       <button id="continueLearningButton" class="primary continue-learning-button" type="button">הסט היומי</button>
-      <p id="continueLearningMeta" class="muted continue-learning-meta"></p>
     </div>
     <h2 class="home-heading">השיעורים שלי</h2>
     <div id="lessonList" class="lesson-list"></div>
     <div class="home-portals">
-      <button id="allLessonsButton" class="lesson-card home-portal-card" type="button"><span class="lesson-copy"><strong>כל המילים והתרגול המשולב</strong><span class="lesson-meta"><span id="allLessonsCount">0 מילים</span><span>מכל השיעורים</span></span></span><span class="lesson-arrow">‹</span></button>
-      <button id="homeFavoritesButton" class="lesson-card home-portal-card" type="button" data-home-list="favorites"><span class="lesson-copy"><strong>מועדפים</strong><span class="lesson-meta"><span><span id="homeFavoritesCount">0</span> מילים שסימנת בכוכב</span></span></span><span class="lesson-arrow">‹</span></button>
+      <button id="allLessonsButton" class="lesson-card home-portal-card" type="button"><span class="lesson-copy"><strong>כל המילים</strong><span id="allLessonsStats" class="lesson-meta"></span></span><span class="lesson-arrow" aria-hidden="true">›</span></button>
+      <button id="homeFavoritesButton" class="lesson-card home-portal-card" type="button" data-home-list="favorites"><span class="lesson-copy"><strong>מועדפים</strong><span id="homeFavoritesStats" class="lesson-meta"></span></span><span class="lesson-arrow" aria-hidden="true">›</span></button>
     </div>
     <div class="home-tag-picker" aria-label="סינון רשימות לפי תג"><h2 class="home-heading">תגיות</h2><div id="homeTagRows" class="home-tag-rows"></div></div>
   </section>
@@ -151,9 +150,9 @@
     <button id="shuffleButton" class="menu-row setting-row active" type="button"><span>ערבוב מילים</span><strong class="menu-icon"></strong></button>
   </div>
   <button id="resetProgress" class="menu-row danger setting-row" type="button"><span>איפוס התקדמות</span><strong class="menu-icon"><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6M19 4v4h-4"/></svg></strong></button>
-  <p id="appVersion" class="app-version">v20.70 · בדיקות</p>
+  <p id="appVersion" class="app-version">v20.71 · בדיקות</p>
 </aside>
 
-<script src="./app.js?v=20.70" defer></script>
+<script src="./app.js?v=20.71" defer></script>
 </body>
 </html>
