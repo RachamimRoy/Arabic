@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="./icons/qawaem-192.png">
 <title>قوائم</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="./styles.css?v=20.68">
+<link rel="stylesheet" href="./styles.css?v=20.73">
 </head>
 <body class="app-booting">
 <div class="launch-splash" aria-hidden="true">
@@ -34,13 +34,12 @@
     </div>
     <div class="continue-learning">
       <button id="continueLearningButton" class="primary continue-learning-button" type="button">תרגול</button>
-      <p id="continueLearningMeta" class="muted continue-learning-meta"></p>
     </div>
     <h2 class="home-heading">השיעורים שלי</h2>
     <div id="lessonList" class="lesson-list"></div>
     <div class="home-portals">
-      <button id="allLessonsButton" class="lesson-card home-portal-card" type="button"><span class="lesson-copy"><strong>כל המילים והתרגול המשולב</strong><span class="lesson-meta"><span id="allLessonsCount">0 מילים</span><span>מכל השיעורים</span></span></span><span class="lesson-arrow">‹</span></button>
-      <button id="homeFavoritesButton" class="lesson-card home-portal-card" type="button" data-home-list="favorites"><span class="lesson-copy"><strong>מועדפים</strong><span class="lesson-meta"><span><span id="homeFavoritesCount">0</span> מילים שסימנת בכוכב</span></span></span><span class="lesson-arrow">‹</span></button>
+      <button id="allLessonsButton" class="lesson-card home-portal-card" type="button"><span class="lesson-copy"><strong>כל המילים</strong><span id="allLessonsStats" class="lesson-meta"></span></span><span class="lesson-arrow" aria-hidden="true">›</span></button>
+      <button id="homeFavoritesButton" class="lesson-card home-portal-card" type="button" data-home-list="favorites"><span class="lesson-copy"><strong>מועדפים</strong><span id="homeFavoritesStats" class="lesson-meta"></span></span><span class="lesson-arrow" aria-hidden="true">›</span></button>
     </div>
     <div class="home-tag-picker" aria-label="סינון רשימות לפי תג"><h2 class="home-heading">תגיות</h2><div id="homeTagRows" class="home-tag-rows"></div></div>
   </section>
@@ -59,9 +58,10 @@
     </div>
     <div class="dashboard-list">
       <button class="dashboard-row" type="button" data-home-list="all"><span><strong>כל המילים</strong></span><span id="allRing" class="progress-ring"><b id="homeAllCount">0</b></span></button>
-      <button class="dashboard-row" type="button" data-home-list="unseen"><span><strong>עוד לא למדתי</strong></span><span id="unseenRing" class="progress-ring"><b id="homeUnseenCount">0</b></span></button>
-      <button class="dashboard-row" type="button" data-home-list="retry"><span><strong>מילים לחזרה</strong></span><span id="retryRing" class="progress-ring"><b id="homeRetryCount">0</b></span></button>
-       <button class="dashboard-row" type="button" data-home-list="favorites"><span><strong>מועדפים</strong><small>מילים שסימנת בכוכב</small></span><span class="progress-ring favorites-count"><b id="lessonFavoritesCount">0</b></span></button>
+      <button class="dashboard-row" type="button" data-home-list="known"><span><strong>מילים ידועות</strong></span><span id="knownRing" class="progress-ring"><b id="lessonKnownCount">0</b></span></button>
+      <button class="dashboard-row" type="button" data-home-list="learning"><span><strong>בתהליך למידה</strong></span><span id="learningRing" class="progress-ring"><b id="lessonLearningCount">0</b></span></button>
+      <button class="dashboard-row" type="button" data-home-list="needs-review"><span><strong>מילים לחזרה</strong></span><span id="retryRing" class="progress-ring"><b id="homeRetryCount">0</b></span></button>
+      <button class="dashboard-row" type="button" data-home-list="unseen"><span><strong>עוד לא תרגלתי</strong></span><span id="unseenRing" class="progress-ring"><b id="homeUnseenCount">0</b></span></button>
     </div>
   </section>
 
@@ -153,9 +153,9 @@
     <button id="shuffleButton" class="menu-row setting-row active" type="button"><span>ערבוב מילים</span><strong class="menu-icon"></strong></button>
   </div>
   <button id="resetProgress" class="menu-row danger setting-row" type="button"><span>איפוס התקדמות</span><strong class="menu-icon"><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6M19 4v4h-4"/></svg></strong></button>
-  <p id="appVersion" class="app-version">v20.68 · פרודקשן</p>
+  <p id="appVersion" class="app-version">v20.73 · פרודקשן</p>
 </aside>
 
-<script src="./app.js?v=20.68" defer></script>
+<script src="./app.js?v=20.73" defer></script>
 </body>
 </html>
