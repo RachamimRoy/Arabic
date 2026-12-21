@@ -125,8 +125,8 @@ body.menu-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}.drawer{
 .summary-progress-track{display:flex;direction:ltr;width:100%;height:40px;border-radius:999px;background:var(--line);overflow:hidden}
 .summary-progress-segment{display:grid;place-items:center;min-width:38px;height:100%;flex:0 1 0;transition:flex-basis .95s cubic-bezier(.2,.8,.2,1);overflow:hidden}
 .summary-progress-segment b{color:#fff;font-size:17px;font-weight:600;line-height:1;text-shadow:0 1px 1px rgba(0,0,0,.12);direction:ltr}
-.summary-progress-segment.is-unseen{background:#e8e8e8}
-.summary-progress-segment.is-unseen b{color:#626262;text-shadow:none}
+.summary-progress-segment.is-unseen{background:var(--unseen-progress)}
+.summary-progress-segment.is-unseen b{color:#282828;text-shadow:none}
 .summary-progress-segment.is-red{background:var(--red)}
 .summary-progress-segment.is-orange{background:var(--orange)}
 .summary-progress-segment.is-known{background:var(--green)}
@@ -487,3 +487,16 @@ button{touch-action:manipulation}
 
 .list-head { display: grid; gap: 4px; }
 .list-subtitle { margin: 0; }
+
+:root { --unseen-progress: #aaa; }
+.review-step {
+  display: inline-grid;
+  place-items: center;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid var(--orange);
+  border-radius: 999px;
+  color: #634318;
+  font-size: 14px;
+  font-weight: 600;
+}
