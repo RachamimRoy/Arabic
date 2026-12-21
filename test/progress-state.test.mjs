@@ -95,7 +95,6 @@ test('restoring progress drops missing vocabulary IDs and clamps the saved posit
   assert.deepEqual(context.order.map(q => q.id), ['word-a', 'word-b']);
   assert.equal(context.index, 1);
   assert.equal(context.furthestIndex, 1);
-  assert.equal(context.shuffleOn, false);
   assert.equal(context.autoPlayOn, false);
   assert.equal(context.practiceDirection, 'he-ar');
   assert.equal(context.selectedLesson, 'lesson-two');

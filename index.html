@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="./icons/qawaem-192.png">
 <title>قوائم</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="./styles.css?v=20.73">
+<link rel="stylesheet" href="./styles.css?v=20.76">
 </head>
 <body class="app-booting">
 <div class="launch-splash" aria-hidden="true">
@@ -50,7 +50,7 @@
     <div id="featuredCard" class="card home-feature" tabindex="0" aria-label="מילה מהשיעור. החליקו ימינה או שמאלה למעבר בין מילים">
       <div class="word-action-group card-action-group">
         <button id="featuredFavorite" class="favorite-toggle card-favorite-toggle" type="button"></button>
-        <button id="featuredAudio" class="audio-button" type="button" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button>
+        <button id="featuredAudio" class="audio-button" hidden type="button" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button>
       </div>
       <div class="word-content"><div class="word-line"><h2 id="featuredWord" class="word"></h2><span id="featuredTranslit" class="translit"></span></div>
       <p id="featuredMeaning" class="word-meaning"></p><div id="featuredMeta" class="meta-tags"></div>
@@ -73,7 +73,7 @@
       <div class="flip-card-front" id="flipCardFront">
       <div class="word-action-group card-action-group">
         <button id="quizFavorite" class="favorite-toggle card-favorite-toggle" type="button"></button>
-        <button id="quizAudio" class="audio-button" type="button" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button>
+        <button id="quizAudio" class="audio-button" hidden type="button" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button>
       </div>
       <div class="word-content"><div class="word-line"><h2 id="arabicWord" class="word"></h2><span id="wordTranslit" class="translit"></span></div>
       <div id="meta" class="meta-tags"></div>
@@ -140,7 +140,7 @@
   <div class="menu-list">
     <div class="direction-setting">
       <span class="direction-label">כיוון התרגול</span>
-      <button id="directionToggleButton" class="setting-control direction-control" type="button" aria-label="החלפת כיוון התרגול"></button>
+      <button id="directionToggleButton" class="setting-control direction-control" type="button" aria-label="כיוון התרגול: מערבית לעברית. לחיצה תחליף כיוון"><span aria-hidden="true">ע</span><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path id="practiceDirectionArrow" d="M9 5l7 7-7 7"/></svg><span aria-hidden="true">ع</span></button>
     </div>
     <div class="direction-setting">
       <span class="direction-label">ניגון אוטומטי</span>
@@ -150,12 +150,11 @@
       <span id="swipeModeLabel" class="direction-label">תרגול בהחלקה</span>
       <button id="swipeModeToggle" class="setting-control" type="button" role="switch" aria-labelledby="swipeModeLabel" aria-checked="false"><svg class="setting-icon" viewBox="0 0 28 24" aria-hidden="true"><rect x="9" y="3" width="10" height="18" rx="2"/><path d="M6 9l-3 3 3 3m16-6 3 3-3 3"/></svg></button>
     </div>
-    <button id="shuffleButton" class="menu-row setting-row active" type="button"><span>ערבוב מילים</span><strong class="menu-icon"></strong></button>
   </div>
   <button id="resetProgress" class="menu-row danger setting-row" type="button"><span>איפוס התקדמות</span><strong class="menu-icon"><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6M19 4v4h-4"/></svg></strong></button>
-  <p id="appVersion" class="app-version">v20.73 · פרודקשן</p>
+  <p id="appVersion" class="app-version">v20.76 · פרודקשן</p>
 </aside>
 
-<script src="./app.js?v=20.73" defer></script>
+<script src="./app.js?v=20.76" defer></script>
 </body>
 </html>
