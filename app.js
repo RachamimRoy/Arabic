@@ -206,7 +206,14 @@ function highlightWord(q){if(!q.s)return'';const marks='[\\u064B-\\u065F\\u0670]
 function highlightHebrew(q){if(!q.t)return'';let stem=q.m.find(m=>q.t.includes(m))||q.m.map(m=>m.replace(/ים$/,'')).find(m=>q.t.includes(m))||q.m[0];const safe=stem.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),safeTranslation=escapeHtml(q.t);return safeTranslation.replace(new RegExp('[א-ת״׳]*'+safe+'[א-ת״׳]*','u'),m=>'<span class="target">'+m+'</span>')}
 
 function renderSessionProgress(){const progressEl=by('sessionProgress'),segments=order.map((q,i)=>{const r=sessionResults[itemKey(q)],classes=[];if(r?.status)classes.push(r.status);if(i===furthestIndex&&!r)classes.push('frontier');if(i===index)classes.push('current');return '<span class="progress-item">'+(i===index?'<b id="counter" class="progress-counter">'+(index+1)+'/'+order.length+'</b>':'')+'<i class="progress-segment '+classes.join(' ')+'"></i></span>'}).join('');progressEl.innerHTML=segments}
-function updateDirectionControls(){const reverse=practiceDirection==='he-ar',button=by('directionToggleButton'),arrow=reverse?'m15 5-7 7 7 7':'m9 5 7 7-7 7';button.innerHTML='<span>ע</span><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+arrow+'"/></svg><span>ع</span>';button.setAttribute('aria-label',reverse?'כיוון התרגול: מעברית לערבית. לחיצה תחליף כיוון':'כיוון התרגול: מערבית לעברית. לחיצה תחליף כיוון')}
+function updateDirectionControls() {
+  const reverse = practiceDirection === 'he-ar';
+  const button = by('directionToggleButton');
+  by('practiceDirectionArrow').setAttribute('d',reverse ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7');
+  button.setAttribute('aria-label',reverse
+    ? 'כיוון התרגול: מעברית לערבית. לחיצה תחליף כיוון'
+    : 'כיוון התרגול: מערבית לעברית. לחיצה תחליף כיוון');
+}
 function setPracticeDirection(direction){practiceDirection=direction==='he-ar'?'he-ar':'ar-he';updateDirectionControls();saveState();if(activeView==='quiz')draw()}
 function updateAutoPlayControl(){const button=by('autoPlayButton');if(!button)return;button.classList.toggle('active',autoPlayOn);button.setAttribute('aria-pressed',String(autoPlayOn));button.setAttribute('aria-label','ניגון אוטומטי: '+(autoPlayOn?'פעיל':'כבוי'))}
 function setAutoPlay(enabled){autoPlayOn=Boolean(enabled);updateAutoPlayControl();if(!autoPlayOn)stopAudio();saveState()}
