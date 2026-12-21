@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>قوائم</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="./styles.css?v=20.73">
+<link rel="stylesheet" href="./styles.css?v=20.74">
 </head>
 <body class="app-booting">
 <main class="wrap">
@@ -47,7 +47,7 @@
     <div id="featuredCard" class="card home-feature" tabindex="0" aria-label="מילה מהשיעור. החליקו ימינה או שמאלה למעבר בין מילים">
       <div class="word-action-group card-action-group">
         <button id="featuredFavorite" class="favorite-toggle card-favorite-toggle" type="button"></button>
-        <button id="featuredAudio" class="audio-button" type="button" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button>
+        <button id="featuredAudio" class="audio-button" hidden type="button" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button>
       </div>
       <div class="word-content"><div class="word-line"><h2 id="featuredWord" class="word"></h2><span id="featuredTranslit" class="translit"></span></div>
       <p id="featuredMeaning" class="word-meaning"></p><div id="featuredMeta" class="meta-tags"></div>
@@ -70,7 +70,7 @@
       <div class="flip-card-front" id="flipCardFront">
       <div class="word-action-group card-action-group">
         <button id="quizFavorite" class="favorite-toggle card-favorite-toggle" type="button"></button>
-        <button id="quizAudio" class="audio-button" type="button" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button>
+        <button id="quizAudio" class="audio-button" hidden type="button" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button>
       </div>
       <div class="word-content"><div class="word-line"><h2 id="arabicWord" class="word"></h2><span id="wordTranslit" class="translit"></span></div>
       <div id="meta" class="meta-tags"></div>
@@ -150,9 +150,9 @@
     <button id="shuffleButton" class="menu-row setting-row active" type="button"><span>ערבוב מילים</span><strong class="menu-icon"></strong></button>
   </div>
   <button id="resetProgress" class="menu-row danger setting-row" type="button"><span>איפוס התקדמות</span><strong class="menu-icon"><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6M19 4v4h-4"/></svg></strong></button>
-  <p id="appVersion" class="app-version">v20.73 · בדיקות</p>
+  <p id="appVersion" class="app-version">v20.74 · בדיקות</p>
 </aside>
 
-<script src="./app.js?v=20.73" defer></script>
+<script src="./app.js?v=20.74" defer></script>
 </body>
 </html>
