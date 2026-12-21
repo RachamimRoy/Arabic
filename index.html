@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>قوائم</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="./styles.css?v=20.69">
+<link rel="stylesheet" href="./styles.css?v=20.70">
 </head>
 <body class="app-booting">
 <main class="wrap">
@@ -56,9 +56,10 @@
     </div>
     <div class="dashboard-list">
       <button class="dashboard-row" type="button" data-home-list="all"><span><strong>כל המילים</strong></span><span id="allRing" class="progress-ring"><b id="homeAllCount">0</b></span></button>
-      <button class="dashboard-row" type="button" data-home-list="unseen"><span><strong>עוד לא למדתי</strong></span><span id="unseenRing" class="progress-ring"><b id="homeUnseenCount">0</b></span></button>
-      <button class="dashboard-row" type="button" data-home-list="retry"><span><strong>מילים לחזרה</strong></span><span id="retryRing" class="progress-ring"><b id="homeRetryCount">0</b></span></button>
-       <button class="dashboard-row" type="button" data-home-list="favorites"><span><strong>מועדפים</strong><small>מילים שסימנת בכוכב</small></span><span class="progress-ring favorites-count"><b id="lessonFavoritesCount">0</b></span></button>
+      <button class="dashboard-row" type="button" data-home-list="known"><span><strong>מילים ידועות</strong></span><span id="knownRing" class="progress-ring"><b id="lessonKnownCount">0</b></span></button>
+      <button class="dashboard-row" type="button" data-home-list="learning"><span><strong>בתהליך למידה</strong></span><span id="learningRing" class="progress-ring"><b id="lessonLearningCount">0</b></span></button>
+      <button class="dashboard-row" type="button" data-home-list="needs-review"><span><strong>מילים לחיזוק</strong></span><span id="retryRing" class="progress-ring"><b id="homeRetryCount">0</b></span></button>
+      <button class="dashboard-row" type="button" data-home-list="unseen"><span><strong>עוד לא תרגלתי</strong></span><span id="unseenRing" class="progress-ring"><b id="homeUnseenCount">0</b></span></button>
     </div>
   </section>
 
@@ -150,9 +151,9 @@
     <button id="shuffleButton" class="menu-row setting-row active" type="button"><span>ערבוב מילים</span><strong class="menu-icon"></strong></button>
   </div>
   <button id="resetProgress" class="menu-row danger setting-row" type="button"><span>איפוס התקדמות</span><strong class="menu-icon"><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6M19 4v4h-4"/></svg></strong></button>
-  <p id="appVersion" class="app-version">v20.69 · בדיקות</p>
+  <p id="appVersion" class="app-version">v20.70 · בדיקות</p>
 </aside>
 
-<script src="./app.js?v=20.69" defer></script>
+<script src="./app.js?v=20.70" defer></script>
 </body>
 </html>
