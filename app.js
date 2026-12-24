@@ -282,6 +282,8 @@ function highlightWord(q){if(!q.s)return'';const marks='[\\u064B-\\u065F\\u0670]
 function highlightHebrew(q){if(!q.t)return'';let stem=q.m.find(m=>q.t.includes(m))||q.m.map(m=>m.replace(/ים$/,'')).find(m=>q.t.includes(m))||q.m[0];const safe=stem.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),safeTranslation=escapeHtml(q.t);return safeTranslation.replace(new RegExp('[א-ת״׳]*'+safe+'[א-ת״׳]*','u'),m=>'<span class="target">'+m+'</span>')}
 
 function renderSessionProgress(){const progressEl=by('sessionProgress'),segments=order.map((q,i)=>{const r=sessionResults[itemKey(q)],classes=[];if(r?.status)classes.push(r.status);if(i===furthestIndex&&!r)classes.push('frontier');if(i===index)classes.push('current');return '<span class="progress-item">'+(i===index?'<b id="counter" class="progress-counter">'+(index+1)+'/'+order.length+'</b>':'')+'<i class="progress-segment '+classes.join(' ')+'"></i></span>'}).join('');progressEl.innerHTML=segments}
+function updateAutoPlayControl(){const button=by('autoPlayButton');if(!button)return;button.classList.toggle('active',autoPlayOn);button.setAttribute('aria-pressed',String(autoPlayOn));button.setAttribute('aria-label','ניגון אוטומטי: '+(autoPlayOn?'פעיל':'כבוי'))}
+function setAutoPlay(enabled){autoPlayOn=Boolean(enabled);updateAutoPlayControl();if(!autoPlayOn)stopAudio();saveState()}
 function autoPlayCard(word, audioReady) {
   const key = sessionNumber+':'+index+':'+itemKey(word);
   const button = by('quizAudio');

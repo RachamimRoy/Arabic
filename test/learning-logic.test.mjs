@@ -247,3 +247,14 @@ test('server sync retains completed sets and complete word scheduling records',(
   assert.equal(result.progress.word.dueAfterSets,12);
   assert.equal(result.progress.word.successes,3);
 });
+
+test('removing direction settings preserves automatic audio settings',()=>{
+  const button={classList:{toggle(){}},setAttribute(){}};
+  const context={autoPlayOn:true,by:()=>button,stopAudio(){},saveState(){}};
+  vm.createContext(context);
+  vm.runInContext(['updateAutoPlayControl','setAutoPlay'].map(extract).join('\n'),context);
+  context.setAutoPlay(false);
+  assert.equal(context.autoPlayOn,false);
+  context.setAutoPlay(true);
+  assert.equal(context.autoPlayOn,true);
+});
