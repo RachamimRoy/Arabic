@@ -525,8 +525,3 @@ button{touch-action:manipulation}
   box-shadow: 0 3px 0 var(--word-frame-color) !important;
 }
 
-/* Keep the direction control's tap area stationary, even while pressed. */
-#directionToggleButton { direction: rtl; touch-action: manipulation; }
-#directionToggleButton:active,
-.settings-drawer .direction-setting:active #directionToggleButton { transform: none; }
-#directionToggleButton > * { pointer-events: none; }

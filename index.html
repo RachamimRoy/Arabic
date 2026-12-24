@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>قوائم</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="./styles.css?v=20.76">
+<link rel="stylesheet" href="./styles.css?v=20.77">
 </head>
 <body class="app-booting">
 <main class="wrap">
@@ -30,7 +30,7 @@
       <span>טוען את השיעורים…</span>
     </div>
     <div class="continue-learning">
-      <button id="continueLearningButton" class="primary continue-learning-button" type="button">הסט היומי</button>
+      <button id="continueLearningButton" class="primary continue-learning-button" type="button">תרגול</button>
     </div>
     <h2 class="home-heading">השיעורים שלי</h2>
     <div id="lessonList" class="lesson-list"></div>
@@ -111,7 +111,7 @@
     <div id="summaryList" class="summary-list"></div>
     <div id="summaryActions" class="summary-actions">
       <button id="retryMistakesButton" class="nav-button summary-retry" type="button">חזרה על הטעויות</button>
-      <button id="continueButton" class="nav-button summary-continue" type="button">לסט הבא</button>
+      <button id="continueButton" class="nav-button summary-continue" type="button">תרגול נוסף</button>
     </div>
   </section>
 
@@ -136,10 +136,6 @@
   <div class="user-box"><div id="googleSignIn" class="google-login"></div><div id="googleProfile" class="google-profile" hidden><img id="googlePicture" alt=""><span class="google-profile-copy"><strong id="googleName"></strong><small id="googleEmail" class="muted"></small></span></div><button id="googleSignOut" class="google-signout" type="button" hidden>התנתקות מחשבון Google</button><div id="recoveryTools" hidden><div id="userCode"></div><button id="copyUserCode" type="button">העתקת קוד</button><button id="restoreUserCode" type="button">שחזור</button></div><div id="cloudStatus" class="cloud-status">מתחבר לשמירה בענן…</div></div>
   <div class="menu-list">
     <div class="direction-setting">
-      <span class="direction-label">כיוון התרגול</span>
-      <button id="directionToggleButton" class="setting-control direction-control" type="button" aria-label="כיוון התרגול: מערבית לעברית. לחיצה תחליף כיוון"><span aria-hidden="true">ע</span><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path id="practiceDirectionArrow" d="M9 5l7 7-7 7"/></svg><span aria-hidden="true">ع</span></button>
-    </div>
-    <div class="direction-setting">
       <span class="direction-label">ניגון אוטומטי</span>
       <button id="autoPlayButton" class="setting-control active" type="button" aria-label="ניגון אוטומטי: פעיל" aria-pressed="true"><svg class="setting-icon" viewBox="0 0 28 24" aria-hidden="true"><path d="M4 9h5l5-4v14l-5-4H4zM18 8c1.6 1.3 1.6 6.7 0 8M21 5c3.2 2.7 3.2 11.3 0 14"/></svg></button>
     </div>
@@ -149,9 +145,9 @@
     </div>
   </div>
   <button id="resetProgress" class="menu-row danger setting-row" type="button"><span>איפוס התקדמות</span><strong class="menu-icon"><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6M19 4v4h-4"/></svg></strong></button>
-  <p id="appVersion" class="app-version">v20.76 · בדיקות</p>
+  <p id="appVersion" class="app-version">v20.77 · בדיקות</p>
 </aside>
 
-<script src="./app.js?v=20.76" defer></script>
+<script src="./app.js?v=20.77" defer></script>
 </body>
 </html>
