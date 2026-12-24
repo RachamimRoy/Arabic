@@ -22,7 +22,7 @@ function app(extra={}) {
     completedSetIds:[],sessionId:'',sessionNumber:0,index:0,furthestIndex:0,
     selectedLesson:'all',sessionLesson:'all',sessionFilter:'all',favorites:new Set(),
     autoPlayOn:true,dailySet:null,sessionDailyDate:'',sessionStartStats:null,sessionStartKnown:0,
-    crypto:{randomUUID}, itemKey:word=>word.id, shuffled:words=>[...words],
+    crypto:{randomUUID}, escapeHtml:text=>String(text), itemKey:word=>word.id, shuffled:words=>[...words],
     getStats:()=>({known:0}),metaValues:()=>[],
     saveState(){},showQuiz(){},draw(){},alert(){},
     ...extra
@@ -32,7 +32,7 @@ function app(extra={}) {
   state.matchesLearningFilter=(word,filter)=>state.stateOf(word)===filter;
   const names=['mergeCompletedSets','isReviewDue','learningDirection','preparePracticeSession',
     'completePracticeSession','chooseMixedWords','buildSession','buildMistakeReview',
-    'applyOutcome','hasOpenMixedSession','continueLearning','reviewStepHtml',
+    'applyOutcome','hasOpenMixedSession','continueLearning','wordLevelHtml','wordProgressColor','matchesLearningFilter','renderWordLevel',
     'statePayload','applySavedState','mergeWordProgress','mergeProgressStates'];
   vm.createContext(state);
   vm.runInContext(names.map(extract).join('\n'),state);
@@ -151,22 +151,29 @@ test('completed sets merge as a union and never count one set twice',()=>{
   assert.deepEqual([...result.completedSetIds].sort(),['a','b','shared']);
 });
 
-test('progress chips include all three intermediate stages',()=>{
+test('corner levels map all states from 1 through 5 and distinguish unseen from failed',()=>{
   const s=app();
-  for(let n=1;n<=3;n++){
-    s.progress.word={status:'retry',successes:n};
-    assert(s.reviewStepHtml(word).includes(n+'/4'));
+  for(let count=0;count<=4;count++){
+    s.progress.word=count===0?undefined:{status:count===4?'known':'retry',successes:count};
+    const html=s.wordLevelHtml(word);
+    assert(html.includes('>'+Math.min(count+1,5)+'</button>'));
+    assert(html.includes('data-level-state="'+(count===0?'unseen':count===4?'known':'learning')+'"'));
+    assert(!html.includes('/4'));
   }
-  s.progress.word={status:'known',successes:4};
-  assert.equal(s.reviewStepHtml(word),'');
+  s.progress.word={status:'retry',successes:0};
+  assert(s.wordLevelHtml(word).includes('data-level-state="needs-review"'));
+  assert(s.wordLevelHtml(word).includes('>1</button>'));
+  s.progress.word={status:'known',successes:3};
+  assert(s.wordLevelHtml(word).includes('>5</button>'),'legacy known stays at level five');
 });
+
 
 function practiceUI(s,swipeMode) {
   const nodes=new Map();
   const make=()=>{
     const flags=new Set(),attrs={};
     return {hidden:false,disabled:false,textContent:'',innerHTML:'',value:'',
-      dataset:{},style:{},classList:{
+      querySelectorAll(){return []},dataset:{},style:{},classList:{
         toggle(name,value){if(value)flags.add(name);else flags.delete(name)},
         contains(name){return flags.has(name)},add(...names){names.forEach(x=>flags.add(x))},
         remove(...names){names.forEach(x=>flags.delete(x))}
