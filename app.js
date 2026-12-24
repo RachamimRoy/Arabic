@@ -106,9 +106,38 @@ function loadListAudio(container,words) {
 const STAR_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7c.65 0 1.16.39 1.45 1.05l2.22 4.46 4.92.72c.72.1 1.16.57 1.16 1.2 0 .39-.2.77-.54 1.08l-3.56 3.47.84 4.9c.12.72-.2 1.29-.8 1.5-.38.15-.82.08-1.22-.14L12 18.62l-4.47 2.35c-.65.34-1.3.26-1.67-.2-.23-.3-.3-.7-.23-1.1l.85-4.9-3.56-3.47c-.52-.5-.66-1.14-.34-1.66.2-.34.56-.55.98-.61l4.92-.72 2.22-4.46c.29-.66.8-1.05 1.3-1.05Z"/></svg>'
 function setFavoriteButton(button,q){if(!button)return;const selected=Boolean(q&&favorites.has(itemKey(q)));button.innerHTML=STAR_ICON;button.classList.toggle('is-favorite',selected);button.setAttribute('aria-pressed',String(selected));button.setAttribute('aria-label',selected?'הסרה מהמועדפים':'הוספה למועדפים');button.dataset.favoriteId=q?itemKey(q):''}
 function toggleFavorite(id){if(!id)return;if(favorites.has(id))favorites.delete(id);else favorites.add(id);saveState();updateCounts();setFavoriteButton(by('featuredFavorite'),items.find(q=>itemKey(q)===by('featuredFavorite')?.dataset.favoriteId)||items.find(q=>itemKey(q)===id));setFavoriteButton(by('quizFavorite'),order[index]);setFavoriteButton(by('flipFavorite'),order[index]);if(activeView==='list')showList(activeListType)}
-const typeLabels={noun:'שם עצם',verb:'פועל',adj:'שם תואר',adjective:'שם תואר',particle:'מילת תפקוד', 'prep/adj':'מילת יחס / שם תואר',expression:'ביטוי',prep:'מילת יחס',masdar:'מצדר',phrase:'צירוף',participle:'בינוני',adv:'תואר הפועל',quantifier:'מילת כמות','noun/adj':'שם עצם / שם תואר','adj/adv':'שם תואר / תואר הפועל','noun/adv':'שם עצם / תואר הפועל',adverb:'תואר הפועל',preposition:'מילת יחס'};
-function translateMeta(value){const t=String(value||'').trim();return typeLabels[t.toLowerCase()]||t}
-function metaValues(value){return String(value||'').split('·').map(v=>translateMeta(v.trim())).filter(Boolean)}
+const typeLabels = {
+  verb:'פועל', imperative:'פועל', imperfect:'פועל', perfect:'פועל', infinitive:'פועל', imperfective:'פועל', perfective:'פועל',
+  noun:'שם עצם', 'proper noun':'שם עצם', masdar:'שם עצם', 'verbal noun':'שם עצם',
+  adj:'שם תואר', adjective:'שם תואר',
+  adv:'תואר הפועל', adverb:'תואר הפועל',
+  expression:'ביטוי', phrase:'ביטוי', idiom:'ביטוי',
+  participle:'בינוני', 'active participle':'בינוני', 'passive participle':'בינוני',
+  prep:'מילות תפקוד', preposition:'מילות תפקוד', particle:'מילות תפקוד',
+  quantifier:'מילות תפקוד', conjunction:'מילות תפקוד', pronoun:'מילות תפקוד',
+  'פועל':'פועל', 'ציווי':'פועל', 'שם עצם':'שם עצם', 'שם פרטי':'שם עצם', 'מצדר':'שם עצם',
+  'שם תואר':'שם תואר', 'תואר':'שם תואר', 'תואר הפועל':'תואר הפועל',
+  'ביטוי':'ביטוי', 'צירוף':'ביטוי',
+  'בינוני':'בינוני', 'בינוני פועל':'בינוני', 'בינוני פעול':'בינוני',
+  'מילת יחס':'מילות תפקוד', 'מילת קישור':'מילות תפקוד', 'מילת כמות':'מילות תפקוד',
+  'מילת תפקוד':'מילות תפקוד', 'מילות תפקוד':'מילות תפקוד'
+};
+function translateMeta(value) {
+  const text = String(value || '').trim().replace(/[_-]+/g,' ').replace(/\s+/g,' ');
+  if (/^בניין\s+\d/.test(text)) return text;
+  const key = text.toLowerCase();
+  if (typeLabels[key]) return typeLabels[key];
+  if (/participle/.test(key)) return 'בינוני';
+  if (/\b(verb|imperative|imperfect|perfect)\b/.test(key)) return 'פועל';
+  return '';
+}
+function matchesTag(value,tag) {
+  const tags = metaValues(value);
+  return metaValues(tag).some(requested => tags.includes(requested));
+}
+function metaValues(value) {
+  return [...new Set(String(value || '').split(/[·/]/).map(translateMeta).filter(Boolean))];
+}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
 function wordLevelHtml(word) {
   const record = progress[itemKey(word)];
@@ -138,7 +167,11 @@ function normalizeHebrew(value){return String(value||'').normalize('NFKD').repla
 function matchesLocally(answer,meanings){const normalized=normalizeHebrew(answer);return meanings.some(m=>normalizeHebrew(m)===normalized)}
 function normalizeArabic(value){return String(value||'').normalize('NFKD').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[إأآٱ]/g,'ا').replace(/ى/g,'ي').replace(/["'.,!?;:()\-]/g,' ').replace(/\s+/g,' ').trim()}
 function matchesArabic(answer,word){return normalizeArabic(answer)===normalizeArabic(word)}
-function grammar(type,binyan){const raw=(type||'').trim(),t=raw.toLowerCase(),b=(binyan||'').trim();return (typeLabels[t]||raw||'ללא סיווג')+((t==='verb'||t==='masdar')&&b?' · בניין '+b:'')}
+function grammar(type,binyan) {
+  const tags = metaValues(type);
+  const b = String(binyan || '').trim();
+  return [...tags,...(b ? ['בניין '+b] : [])].join(' · ');
+}
 function parseCsv(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++}else if(c==='"')quoted=!quoted;else if(c===','&&!quoted){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(v=>v!==''))rows.push(row);row=[];cell=''}else cell+=c}row.push(cell);if(row.some(v=>v!==''))rows.push(row);return rows}
 function fixVocabularyItem(item){if(item.id==='sherif_0009')item.m=['גר'];item.tr=normalizeTransliteration(item.tr);item.f=metaValues(item.f).join(' · ');return item}
 function rowsToItems(rows,lesson){if(rows.length<2)return[];const h=rows[0].map(v=>v.trim().toLowerCase()),col=n=>h.indexOf(n.toLowerCase());return rows.slice(1).map((r,i)=>{const active=col('Active')<0?'TRUE':String(r[col('Active')]||'').trim().toUpperCase();return fixVocabularyItem({id:r[col('ID')]||lesson.sheet+'_'+(i+1),lesson:lesson.sheet,w:(r[col('Arabic')]||'').trim(),m:(r[col('Hebrew')]||'').split(/\s*\/\s*/).filter(Boolean),tr:(r[col('Transliteration')]||'').trim(),f:grammar(r[col('Type')],r[col('Binyan')]),s:col('Example')<0?'':(r[col('Example')]||'').trim(),t:col('Example Hebrew')<0?'':(r[col('Example Hebrew')]||'').trim(),active:!['FALSE','0','NO'].includes(active)})}).filter(q=>q.w&&q.m.length&&q.active)}
@@ -262,7 +295,7 @@ function chooseMixedWords(pool) {
 function buildSession(filter = sessionFilter) {
   const tag = filter.startsWith('tag:') ? filter.slice(4) : '';
   const fullPool = tag || filter === 'favorites' ? items : lessonItems(selectedLesson);
-  const pool = tag ? fullPool.filter(q=>metaValues(q.f).includes(tag))
+  const pool = tag ? fullPool.filter(q=>matchesTag(q.f,tag))
     : filter === 'favorites' ? fullPool.filter(q=>favorites.has(itemKey(q)))
     : filter === 'all' ? fullPool : fullPool.filter(q=>matchesLearningFilter(q,filter));
   const words = filter === 'all' ? chooseMixedWords(pool)
@@ -390,7 +423,7 @@ function sortVocabularyList(words) {
   );
 }
 
-function showList(type){listReturnView=activeView==='list'?listReturnView:activeView;activeView='list';activeListType=type;closeMenu();by('headerHomeButton').hidden=true;const tag=type.startsWith('tag:')?type.slice(4):'',pool=tag||type==='favorites'?items:lessonItems(),list=sortVocabularyList(tag?pool.filter(q=>metaValues(q.f).includes(tag)):type==='favorites'?pool.filter(q=>favorites.has(itemKey(q))):type==='all'?pool:pool.filter(q=>matchesLearningFilter(q,type))),titles={all:'כל המילים',known:'מילים ידועות',unseen:'עוד לא תרגלתי',learning:'בתהליך למידה','needs-review':'מילים לחזרה',retry:'מילים לחזרה',favorites:'מועדפים'};const listLabel=(tag||titles[type])+' ('+list.length+')';const hasLesson=selectedLesson!=='all'&&!tag&&type!=='favorites';by('listTitle').textContent=hasLesson?lessonTitle():listLabel;const subtitle=by('listSubtitle');subtitle.hidden=!hasLesson;subtitle.textContent=hasLesson?listLabel:'';by('listPractice').hidden=!list.length;by('listPractice').textContent=type==='retry'?'תרגול המילים לחזרה':'תרגול הרשימה';by('wordList').innerHTML=list.length?list.map(q=>{const key=escapeHtml(itemKey(q)),isFavorite=favorites.has(itemKey(q));return '<div class="word-row" data-word-progress="'+wordProgressColor(q)+'">'+wordLevelHtml(q)+'<div class="list-row-head"><div class="word-action-group list-row-actions"><button class="favorite-toggle'+(isFavorite?' is-favorite':'')+'" type="button" data-favorite-id="'+key+'" aria-pressed="'+isFavorite+'" aria-label="'+(isFavorite?'הסרה מהמועדפים':'הוספה למועדפים')+'">'+STAR_ICON+'</button><button class="audio-button list-audio" type="button" hidden data-audio-id="'+key+'" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button></div><div class="list-row-top-content"><div class="list-line"><span class="list-word">'+escapeHtml(q.w)+'</span><span class="muted">('+escapeHtml(q.tr)+') — '+q.m.map(escapeHtml).join(' / ')+'</span></div>'+metaTagsHtml(q.f, q)+'</div></div>'+(q.s?'<div class="list-row-examples"><div class="list-sentence">'+highlightWord(q)+'</div><div class="muted list-translation">'+highlightHebrew(q)+'</div></div>':'')+'</div>'}).join(''):'<div class="empty">הרשימה עדיין ריקה</div>';loadListAudio(by('wordList'),list);hidePages();by('listBack').hidden=false;by('listPage').hidden=false;mountListHeader()}
+function showList(type){listReturnView=activeView==='list'?listReturnView:activeView;activeView='list';activeListType=type;closeMenu();by('headerHomeButton').hidden=true;const tag=type.startsWith('tag:')?type.slice(4):'',pool=tag||type==='favorites'?items:lessonItems(),list=sortVocabularyList(tag?pool.filter(q=>matchesTag(q.f,tag)):type==='favorites'?pool.filter(q=>favorites.has(itemKey(q))):type==='all'?pool:pool.filter(q=>matchesLearningFilter(q,type))),titles={all:'כל המילים',known:'מילים ידועות',unseen:'עוד לא תרגלתי',learning:'בתהליך למידה','needs-review':'מילים לחזרה',retry:'מילים לחזרה',favorites:'מועדפים'};const listLabel=(tag||titles[type])+' ('+list.length+')';const hasLesson=selectedLesson!=='all'&&!tag&&type!=='favorites';by('listTitle').textContent=hasLesson?lessonTitle():listLabel;const subtitle=by('listSubtitle');subtitle.hidden=!hasLesson;subtitle.textContent=hasLesson?listLabel:'';by('listPractice').hidden=!list.length;by('listPractice').textContent=type==='retry'?'תרגול המילים לחזרה':'תרגול הרשימה';by('wordList').innerHTML=list.length?list.map(q=>{const key=escapeHtml(itemKey(q)),isFavorite=favorites.has(itemKey(q));return '<div class="word-row" data-word-progress="'+wordProgressColor(q)+'">'+wordLevelHtml(q)+'<div class="list-row-head"><div class="word-action-group list-row-actions"><button class="favorite-toggle'+(isFavorite?' is-favorite':'')+'" type="button" data-favorite-id="'+key+'" aria-pressed="'+isFavorite+'" aria-label="'+(isFavorite?'הסרה מהמועדפים':'הוספה למועדפים')+'">'+STAR_ICON+'</button><button class="audio-button list-audio" type="button" hidden data-audio-id="'+key+'" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button></div><div class="list-row-top-content"><div class="list-line"><span class="list-word">'+escapeHtml(q.w)+'</span><span class="muted">('+escapeHtml(q.tr)+') — '+q.m.map(escapeHtml).join(' / ')+'</span></div>'+metaTagsHtml(q.f, q)+'</div></div>'+(q.s?'<div class="list-row-examples"><div class="list-sentence">'+highlightWord(q)+'</div><div class="muted list-translation">'+highlightHebrew(q)+'</div></div>':'')+'</div>'}).join(''):'<div class="empty">הרשימה עדיין ריקה</div>';loadListAudio(by('wordList'),list);hidePages();by('listBack').hidden=false;by('listPage').hidden=false;mountListHeader()}
 async function resetAll(){if(!confirm('למחוק את כל ההתקדמות מהמכשיר ומהענן? המילים עצמן לא יימחקו.'))return;clearTimeout(cloudSaveTimer);progress={};favorites=new Set();sessionResults={};order=[];index=0;furthestIndex=0;sessionNumber=0;completedSetIds=[];sessionId='';sessionDirections={};dailySet=null;sessionDailyDate='';sessionStartKnown=0;sessionStartStats=null;selectedLesson='all';sessionLesson='all';localStorage.removeItem(STORAGE_KEY);for(const key of LEGACY_KEYS)localStorage.removeItem(key);try{await api({action:'reset-progress',userId:userCode,sessionToken:googleSession});setCloudStatus('ההתקדמות אופסה')}catch(error){console.error(error);setCloudStatus('האיפוס בענן לא הושלם',true)}featuredIndex=null;showHome()}
 
 function loadGoogleAccount(){googleSession=localStorage.getItem(GOOGLE_SESSION_KEY)||'';try{googleProfile=JSON.parse(localStorage.getItem(GOOGLE_PROFILE_KEY)||'null')}catch{googleProfile=null}}
