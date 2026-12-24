@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { randomUUID } from 'node:crypto';
 
 const appSource = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 
@@ -19,7 +20,8 @@ function extractFunction(name) {
 }
 
 function runFunction(name, context) {
-  vm.runInNewContext(`${extractFunction(name)}; this.fn = ${name};`, context);
+  context.crypto = {randomUUID};
+  vm.runInNewContext(`${extractFunction('mergeCompletedSets')}\n${extractFunction(name)}; this.fn = ${name};`, context);
   return context.fn;
 }
 
@@ -96,7 +98,7 @@ test('restoring progress drops missing vocabulary IDs and clamps the saved posit
   assert.equal(context.index, 1);
   assert.equal(context.furthestIndex, 1);
   assert.equal(context.autoPlayOn, false);
-  assert.equal(context.practiceDirection, 'he-ar');
+
   assert.equal(context.selectedLesson, 'lesson-two');
 });
 

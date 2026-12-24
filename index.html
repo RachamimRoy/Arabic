@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="./icons/qawaem-192.png">
 <title>قوائم</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="./styles.css?v=20.76">
+<link rel="stylesheet" href="./styles.css?v=20.80">
 </head>
 <body class="app-booting">
 <div class="launch-splash" aria-hidden="true">
@@ -48,6 +48,7 @@
     <h2 id="lessonTitle" class="lesson-title"></h2>
     <button id="practiceButton" class="primary home-practice" type="button">תרגול השיעור</button>
     <div id="featuredCard" class="card home-feature" tabindex="0" aria-label="מילה מהשיעור. החליקו ימינה או שמאלה למעבר בין מילים">
+      <span data-word-level></span>
       <div class="word-action-group card-action-group">
         <button id="featuredFavorite" class="favorite-toggle card-favorite-toggle" type="button"></button>
         <button id="featuredAudio" class="audio-button" hidden type="button" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button>
@@ -71,6 +72,7 @@
       <div id="successPop" class="success-pop" hidden><div class="success-check"><svg class="status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg></div></div>
       <div class="flip-card-faces" id="flipCardFaces">
       <div class="flip-card-front" id="flipCardFront">
+      <span data-word-level></span>
       <div class="word-action-group card-action-group">
         <button id="quizFavorite" class="favorite-toggle card-favorite-toggle" type="button"></button>
         <button id="quizAudio" class="audio-button" hidden type="button" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button>
@@ -80,6 +82,7 @@
       <div class="example"><p id="arabicSentence" class="sentence"></p></div></div>
       </div>
       <div id="flipCardBack" class="flip-card-back" hidden>
+        <span data-word-level></span>
         <div class="word-action-group card-action-group">
           <button id="flipFavorite" class="favorite-toggle card-favorite-toggle" type="button"></button>
         </div>
@@ -139,10 +142,6 @@
   <div class="user-box"><div id="googleSignIn" class="google-login"></div><div id="googleProfile" class="google-profile" hidden><img id="googlePicture" alt=""><span class="google-profile-copy"><strong id="googleName"></strong><small id="googleEmail" class="muted"></small></span></div><button id="googleSignOut" class="google-signout" type="button" hidden>התנתקות מחשבון Google</button><div id="recoveryTools" hidden><div id="userCode"></div><button id="copyUserCode" type="button">העתקת קוד</button><button id="restoreUserCode" type="button">שחזור</button></div><div id="cloudStatus" class="cloud-status">מתחבר לשמירה בענן…</div></div>
   <div class="menu-list">
     <div class="direction-setting">
-      <span class="direction-label">כיוון התרגול</span>
-      <button id="directionToggleButton" class="setting-control direction-control" type="button" aria-label="כיוון התרגול: מערבית לעברית. לחיצה תחליף כיוון"><span aria-hidden="true">ע</span><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path id="practiceDirectionArrow" d="M9 5l7 7-7 7"/></svg><span aria-hidden="true">ع</span></button>
-    </div>
-    <div class="direction-setting">
       <span class="direction-label">ניגון אוטומטי</span>
       <button id="autoPlayButton" class="setting-control active" type="button" aria-label="ניגון אוטומטי: פעיל" aria-pressed="true"><svg class="setting-icon" viewBox="0 0 28 24" aria-hidden="true"><path d="M4 9h5l5-4v14l-5-4H4zM18 8c1.6 1.3 1.6 6.7 0 8M21 5c3.2 2.7 3.2 11.3 0 14"/></svg></button>
     </div>
@@ -152,9 +151,9 @@
     </div>
   </div>
   <button id="resetProgress" class="menu-row danger setting-row" type="button"><span>איפוס התקדמות</span><strong class="menu-icon"><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6M19 4v4h-4"/></svg></strong></button>
-  <p id="appVersion" class="app-version">v20.76 · פרודקשן</p>
+  <p id="appVersion" class="app-version">v20.80 · פרודקשן</p>
 </aside>
 
-<script src="./app.js?v=20.76" defer></script>
+<script src="./app.js?v=20.80" defer></script>
 </body>
 </html>

@@ -509,17 +509,7 @@ button{touch-action:manipulation}
 }
 
 :root { --unseen-progress: #e8e8e8; --progress-track: #aaa; }
-.review-step {
-  display: inline-grid;
-  place-items: center;
-  min-height: 24px;
-  padding: 2px 8px;
-  border: 1px solid var(--orange);
-  border-radius: 999px;
-  color: #634318;
-  font-size: 14px;
-  font-weight: 600;
-}
+
 
 .lesson-meta b { font-weight: 800; }
 .lesson-count-total { color: #555; }
@@ -545,8 +535,61 @@ button{touch-action:manipulation}
   box-shadow: 0 3px 0 var(--word-frame-color) !important;
 }
 
-/* Keep the direction control's tap area stationary, even while pressed. */
-#directionToggleButton { direction: rtl; touch-action: manipulation; }
-#directionToggleButton:active,
-.settings-drawer .direction-setting:active #directionToggleButton { transform: none; }
-#directionToggleButton > * { pointer-events: none; }
+
+/* A shared corner label for learning level, independent of grammar tags. */
+.word-level-corner {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  z-index: 6;
+  --word-level-color: var(--unseen-progress);
+}
+.word-level-corner[data-level-state="learning"] { --word-level-color: var(--orange); }
+.word-level-corner[data-level-state="needs-review"] { --word-level-color: var(--red); }
+.word-level-corner[data-level-state="known"] { --word-level-color: var(--green); }
+.word-level {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0 var(--word-card-radius, 11px) 0 var(--word-card-radius, 11px);
+  background: var(--word-level-color);
+  color: #242424;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: help;
+  touch-action: manipulation;
+}
+.word-level:focus-visible { outline: 2px solid #242424; outline-offset: 2px; }
+.word-level-help {
+  position: absolute;
+  top: 34px;
+  right: 4px;
+  width: max-content;
+  max-width: min(240px, 70vw);
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: #242424;
+  font-size: 14px;
+  line-height: 1.4;
+  direction: rtl;
+}
+:is(.home-feature, .word-card) .word-content,
+#quizPage .word-content { padding-top: 24px; }
+:is(.word-row, .summary-row) { --word-card-radius: 10px; }
+:is(.word-row, .summary-row) .list-row-top-content { padding-top: 24px; }
+.summary-page .summary-row-result .result-icon {
+  border: 0;
+  border-radius: 50%;
+  box-shadow: none;
+  cursor: default;
+}
+.summary-page .summary-row-result .result-icon.is-correct { background: var(--green); }
+.summary-page .summary-row-result .result-icon.is-wrong { background: var(--red); }

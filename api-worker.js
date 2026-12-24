@@ -465,6 +465,11 @@ function mergeWordProgress(first, second) {
   return first.status === "known" ? first : second;
 }
 
+function mergeCompletedSets(...lists) {
+  return [...new Set(lists.flatMap(list => Array.isArray(list) ? list : [])
+    .filter(id => typeof id === 'string' && id.length <= 160))];
+}
+
 function mergeProgressStates(first, second) {
   if (!first) return second;
   if (!second) return first;
@@ -476,6 +481,7 @@ function mergeProgressStates(first, second) {
   const ids = new Set([...Object.keys(first.progress || {}), ...Object.keys(second.progress || {})]);
   for (const id of ids) merged.progress[id] = mergeWordProgress(first.progress?.[id], second.progress?.[id]);
   merged.sessionNumber = Math.max(first.sessionNumber || 0, second.sessionNumber || 0);
+  merged.completedSetIds = mergeCompletedSets(first.completedSetIds,second.completedSetIds);
   merged.savedAt = new Date(Math.max(firstTime, secondTime, Date.now())).toISOString();
   return merged;
 }

@@ -2,108 +2,266 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { randomUUID } from 'node:crypto';
 
-const appSource = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
-
-function extractFunction(name) {
-  const start = appSource.indexOf(`function ${name}(`);
-  assert.notEqual(start, -1, `function ${name} exists in app.js`);
-  const signatureEnd = /\)\s*\{/.exec(appSource.slice(start));
-  const bodyStart = signatureEnd ? start + signatureEnd.index + signatureEnd[0].length - 1 : 0;
-  assert.ok(bodyStart > 0, `function ${name} has a body`);
+const source = fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
+function extract(name) {
+  const start = source.indexOf('function '+name+'(');
+  assert(start >= 0,name);
+  const signature = /\)\s*\{/.exec(source.slice(start));
   let depth = 0;
-  for (let i = bodyStart; i < appSource.length; i++) {
-    if (appSource[i] === '{') depth++;
-    else if (appSource[i] === '}' && --depth === 0) return appSource.slice(start, i + 1);
+  for (let i=start+signature.index+signature[0].length-1;i<source.length;i++) {
+    if (source[i]==='{') depth++;
+    if (source[i]==='}' && --depth===0) return source.slice(start,i+1);
   }
-  assert.fail(`function ${name} has a closing brace`);
+  throw new Error(name);
 }
-
-function createContext(overrides = {}) {
-  let context;
-  context = {
-    items: [], order: [], progress: {}, sessionResults: {},
-    sessionNumber: 0, index: 0, furthestIndex: 0,
-    selectedLesson: 'all', sessionLesson: 'all', sessionFilter: 'all',
-    sessionStartStats: null, sessionStartKnown: 0,
-    shuffleOn: false,
-    itemKey: q => q.id || q.w,
-    getStats: () => ({ known: 0 }),
-    lessonItems(key) { return key === 'all' ? context.items : context.items.filter(q => q.lesson === key); },
-    metaValues: value => String(value || '').split('|').map(v => v.trim()).filter(Boolean),
-    stateOf(q) { return context.progress[context.itemKey(q)]?.status || 'unseen'; },
-    shuffled: values => [...values],
-    saveState() {}, showQuiz() {}, draw() {}, alert() {},
-    ...overrides,
+function app(extra={}) {
+  const state = {
+    items:[],progress:{},order:[],sessionResults:{},sessionDirections:{},
+    completedSetIds:[],sessionId:'',sessionNumber:0,index:0,furthestIndex:0,
+    selectedLesson:'all',sessionLesson:'all',sessionFilter:'all',favorites:new Set(),
+    autoPlayOn:true,dailySet:null,sessionDailyDate:'',sessionStartStats:null,sessionStartKnown:0,
+    crypto:{randomUUID}, escapeHtml:text=>String(text), itemKey:word=>word.id, shuffled:words=>[...words],
+    getStats:()=>({known:0}),metaValues:()=>[],
+    saveState(){},showQuiz(){},draw(){},alert(){},
+    ...extra
   };
-  return context;
+  state.stateOf = word=>state.progress[word.id]?.status||'unseen';
+  state.lessonItems = ()=>state.items;
+  state.matchesLearningFilter=(word,filter)=>state.stateOf(word)===filter;
+  const names=['mergeCompletedSets','isReviewDue','learningDirection','preparePracticeSession',
+    'completePracticeSession','chooseMixedWords','buildSession','buildMistakeReview',
+    'applyOutcome','hasOpenMixedSession','continueLearning','wordLevelHtml','wordProgressColor','matchesLearningFilter','renderWordLevel',
+    'statePayload','applySavedState','mergeWordProgress','mergeProgressStates'];
+  vm.createContext(state);
+  vm.runInContext(names.map(extract).join('\n'),state);
+  return state;
+}
+const word={id:'word',m:['בית'],w:'بيت'};
+function start(state,words=[word]) {
+  state.sessionNumber++;
+  state.sessionResults={};
+  state.preparePracticeSession(words);
+}
+function finish(state) { state.completePracticeSession(); }
+function filler(state) {
+  const other={id:randomUUID(),m:['אחר']};
+  start(state,[other]); state.applyOutcome(other,'correct','',{},false); finish(state);
 }
 
-function learning(context, name) {
-  const helpers = ['localDateKey','dateAfter','isReviewDue','chooseMixedWords']
-    .filter(helper => helper !== 'localDateKey').map(extractFunction);
-  context.today = '2026-12-20';
-  context.localDateKey = date => date ? date.toISOString().slice(0,10) : context.today;
-  vm.runInNewContext([...helpers, extractFunction(name), 'this.fn = '+name].join('\n'),context);
-  return context.fn;
-}
-
-test('same-day practice does not count and three dates spaced across the schedule make a word known', () => {
-  const context = createContext();
-  const apply = learning(context,'applyOutcome');
-  const word = {id:'word',m:['hello']};
-  const answer = (day, status='correct') => {
-    context.today = day;
-    context.sessionResults = {};
-    apply(word,status,'');
-    return context.progress.word;
+test('four scheduled successes in sets 1, 3, 7, 13 use Arabic, Arabic, Hebrew, Hebrew',()=>{
+  const s=app();
+  const answer=(expectedDirection,successes,due)=>{
+    start(s);
+    assert.equal(s.learningDirection(word),expectedDirection);
+    s.applyOutcome(word,'correct','',{},false);
+    assert.equal(s.learningDirection(word),expectedDirection,'the current face stays frozen');
+    assert.equal(s.progress.word.successes,successes);
+    assert.equal(s.progress.word.dueAfterSets,due);
+    finish(s);
   };
-  assert.equal(answer('2026-12-20').reviewDate,'2026-12-21');
-  assert.equal(answer('2026-12-20').successes,1);
-  assert.equal(answer('2026-12-21').reviewDate,'2026-12-24');
-  assert.equal(answer('2026-12-23').successes,2);
-  assert.equal(answer('2026-12-24').status,'known');
-  assert.equal(answer('2026-12-24','wrong').reviewDate,'2026-12-25');
-  assert.equal(context.progress.word.retryDay,'2026-12-24');
-  assert.equal(answer('2026-12-24').successes,0);
-  assert.equal(context.progress.word.retryDay,null);
-  assert.equal(answer('2026-12-25').successes,1);
+  answer('ar-he',1,2);
+  assert.equal(s.isReviewDue(s.progress.word),false);
+  filler(s); assert.equal(s.isReviewDue(s.progress.word),true);
+  answer('ar-he',2,6);
+  for(let i=0;i<3;i++) filler(s);
+  answer('he-ar',3,12);
+  for(let i=0;i<5;i++) filler(s);
+  answer('he-ar',4,null);
+  assert.equal(s.progress.word.status,'known');
+  assert.equal(s.completedSetIds.length,13);
 });
 
-test('correcting a card uses its progress before the set', () => {
-  const context = createContext({progress:{word:{status:'retry',successes:2,reviewDate:'2026-12-20'}}});
-  const apply = learning(context,'applyOutcome');
-  const word = {id:'word',m:['hello']};
-  apply(word,'correct','');
-  assert.equal(context.progress.word.status,'known');
-  apply(word,'wrong','');
-  assert.equal(context.progress.word.successes,0);
-  apply(word,'correct','');
-  assert.equal(context.progress.word.successes,3);
+test('opening, resuming, and duplicate summary visits cannot advance spacing',()=>{
+  const s=app({items:[word]});
+  start(s);
+  finish(s); assert.equal(s.completedSetIds.length,0);
+  s.applyOutcome(word,'correct','',{},false);
+  finish(s); finish(s); assert.equal(s.completedSetIds.length,1);
+  s.buildSession(); assert.equal(s.completedSetIds.length,1);
+  assert.equal(s.isReviewDue(s.progress.word),false);
 });
 
-test('a mixed set includes older reviews and same-day misses alongside fresh words', () => {
-  const make = (prefix,n) => Array.from({length:n},(_,i)=>({id:prefix+i,m:['word']}));
-  const unseen=make('new',12),due=make('due',5),recent=make('miss',4);
-  const waiting={id:'waiting',m:['wait']};
-  const progress=Object.fromEntries([
-    ...due.map(q=>[q.id,{status:'retry',successes:1,reviewDate:'2026-12-19'}]),
-    ...recent.map(q=>[q.id,{status:'retry',successes:0,reviewDate:'2026-12-21',retryDay:'2026-12-20'}]),
-    ['waiting',{status:'retry',successes:2,reviewDate:'2026-12-23'}],
-  ]);
-  const context=createContext({progress,items:[...unseen,...due,...recent,waiting]});
-  learning(context,'buildSession')();
-  const ids=context.order.map(q=>q.id);
-  assert.equal(ids.length,10);
-  assert.equal(ids.filter(x=>x.startsWith('due')).length,2);
-  assert.equal(ids.filter(x=>x.startsWith('miss')).length,2);
-  assert.equal(ids.filter(x=>x.startsWith('new')).length,6);
-  assert.equal(ids.includes('waiting'),false);
+test('a failure at 3/4 resets to red, returns next set in Arabic, and corrections replace it',()=>{
+  const s=app({progress:{word:{status:'retry',successes:3,dueAfterSets:0}}});
+  start(s); assert.equal(s.learningDirection(word),'he-ar');
+  s.applyOutcome(word,'correct','',{},false);
+  assert.equal(s.progress.word.status,'known');
+  s.applyOutcome(word,'wrong','',{},false);
+  assert.equal(s.progress.word.successes,0);
+  assert.equal(s.progress.word.dueAfterSets,1);
+  s.applyOutcome(word,'correct','',{},false);
+  assert.equal(s.progress.word.successes,4);
+  s.applyOutcome(word,'skipped','',{},false);
+  assert.equal(s.progress.word.status,'retry');
+  finish(s);start(s); assert.equal(s.learningDirection(word),'ar-he');
+  assert.equal(s.isReviewDue(s.progress.word),true);
 });
 
-test('pending legacy review records remain eligible', () => {
-  const word={id:'word',m:['hello']};
-  const context=createContext({items:[word],progress:{word:{status:'retry',successes:1,dueSet:10}}});
-  learning(context,'buildSession')();
-  assert.equal(context.order[0].id,'word');
+test('a resumed set preserves the original direction and can be corrected after reload',()=>{
+  const s=app({items:[word],progress:{word:{status:'retry',successes:1,dueAfterSets:0}}});
+  start(s);s.applyOutcome(word,'correct','',{},false);
+  const saved=JSON.parse(JSON.stringify(s.statePayload()));
+  const restored=app({items:[word]});restored.applySavedState(saved);
+  assert.equal(restored.sessionId,s.sessionId);
+  assert.equal(restored.learningDirection(word),'ar-he');
+  restored.applyOutcome(word,'wrong','',{},false);
+  assert.equal(restored.progress.word.successes,0);
+  restored.applyOutcome(word,'correct','',{},false);
+  assert.equal(restored.progress.word.successes,2);
+});
+
+test('legacy progress keeps known words green and carries existing streaks forward',()=>{
+  const s=app({progress:{
+    word:{status:'retry',successes:2,reviewDate:'2099-01-01'},
+    known:{status:'known',successes:3}
+  }});
+  start(s);assert.equal(s.learningDirection(word),'he-ar');
+  assert.equal(s.isReviewDue(s.progress.word),true);
+  s.applyOutcome(word,'correct','',{},false);
+  assert.equal(s.progress.word.successes,3);
+  assert.equal(s.progress.word.status,'retry');
+  assert.equal(s.progress.word.reviewDate,undefined);
+  const known={id:'known',m:['ידוע']};start(s,[known]);
+  s.applyOutcome(known,'correct','',{},false);
+  assert.equal(s.progress.known.status,'known');
+});
+
+test('new, due, and known pools fill practice without selecting words waiting for spacing',()=>{
+  const due=Array.from({length:6},(_,i)=>({id:'due'+i,m:['חזרה']}));
+  const fresh=Array.from({length:12},(_,i)=>({id:'new'+i,m:['חדש']}));
+  const waiting={id:'waiting',m:['המתנה']};
+  const progress=Object.fromEntries(due.map(q=>[q.id,{status:'retry',successes:2,dueAfterSets:0}]));
+  progress.waiting={status:'retry',successes:1,dueAfterSets:2};
+  const s=app({items:[...due,...fresh,waiting],progress});
+  s.buildSession();
+  assert.equal(s.order.length,10);
+  assert.equal(s.order.filter(q=>q.id.startsWith('due')).length,4);
+  assert.equal(s.order.filter(q=>q.id.startsWith('new')).length,6);
+  assert(!s.order.includes(waiting));
+});
+
+test('completed sets merge as a union and never count one set twice',()=>{
+  const s=app();
+  const result=s.mergeProgressStates(
+    {completedSetIds:['a','shared'],progress:{},savedAt:'2026-01-01'},
+    {completedSetIds:['b','shared'],progress:{},savedAt:'2026-01-02'}
+  );
+  assert.deepEqual([...result.completedSetIds].sort(),['a','b','shared']);
+});
+
+test('corner levels map all states from 1 through 5 and distinguish unseen from failed',()=>{
+  const s=app();
+  for(let count=0;count<=4;count++){
+    s.progress.word=count===0?undefined:{status:count===4?'known':'retry',successes:count};
+    const html=s.wordLevelHtml(word);
+    assert(html.includes('>'+Math.min(count+1,5)+'</button>'));
+    assert(html.includes('data-level-state="'+(count===0?'unseen':count===4?'known':'learning')+'"'));
+    assert(!html.includes('/4'));
+  }
+  s.progress.word={status:'retry',successes:0};
+  assert(s.wordLevelHtml(word).includes('data-level-state="needs-review"'));
+  assert(s.wordLevelHtml(word).includes('>1</button>'));
+  s.progress.word={status:'known',successes:3};
+  assert(s.wordLevelHtml(word).includes('>5</button>'),'legacy known stays at level five');
+});
+
+
+function practiceUI(s,swipeMode) {
+  const nodes=new Map();
+  const make=()=>{
+    const flags=new Set(),attrs={};
+    return {hidden:false,disabled:false,textContent:'',innerHTML:'',value:'',
+      querySelectorAll(){return []},dataset:{},style:{},classList:{
+        toggle(name,value){if(value)flags.add(name);else flags.delete(name)},
+        contains(name){return flags.has(name)},add(...names){names.forEach(x=>flags.add(x))},
+        remove(...names){names.forEach(x=>flags.delete(x))}
+      },
+      setAttribute(name,value){attrs[name]=value},
+      getAttribute(name){return attrs[name]},removeAttribute(name){delete attrs[name]}
+    };
+  };
+  s.by=id=>{if(!nodes.has(id))nodes.set(id,make());return nodes.get(id)};
+  Object.assign(s,{
+    swipeMode,swipeCard:s.by('wordCard'),swipeFront:s.by('flipCardFront'),
+    swipeBack:s.by('flipCardBack'),swipeFaces:s.by('flipCardFaces'),
+    form:s.by('form'),feedback:s.by('feedback'),
+    stopAudio(){},wordProgressColor:()=> 'learning',
+    setAudioButton(){},setFavoriteButton(){},renderSessionProgress(){},
+    renderMetaTags(){},highlightHebrew:q=>q.t||'',highlightWord:q=>q.s||'',
+    updateCounts(){},autoPlayCard(){}
+  });
+  vm.runInContext(['flipPracticeCard','renderSwipeCard','renderFeedback','draw'].map(extract).join('\n'),s);
+  s.currentResult=()=>s.sessionResults[s.order[s.index]?.id];
+  return s;
+}
+
+test('both practice modes show Arabic for stages 0/1 and require Arabic answers for stages 2/3',()=>{
+  const q={id:'word',w:'بيت',m:['בית'],tr:'בית',s:'هذا بيت',t:'זה בית'};
+  for(const swipeMode of [false,true])for(let successes=0;successes<4;successes++){
+    const s=practiceUI(app({progress:{word:{status:'retry',successes}}}),swipeMode);
+    start(s,[q]);s.draw();
+    if(swipeMode){
+      assert.equal(s.by('arabicWord').textContent,'بيت');
+      assert.equal(s.by('flipAnswer').textContent,'בית');
+      assert.equal(s.swipeFront.inert,successes>=2);
+      assert.equal(s.swipeBack.inert,successes<2);
+      assert.equal(s.form.hidden,true);
+      s.flipPracticeCard(successes<2);
+      assert.equal(s.swipeFront.inert,successes<2);
+    }else{
+      assert.equal(s.by('arabicWord').textContent,successes>=2?'בית':'بيت');
+      assert.equal(s.by('word').placeholder,successes>=2?'כתבו את המילה בערבית':'תרגום המילה');
+      assert.equal(s.form.hidden,false);
+    }
+  }
+});
+
+test('typing answers are checked in the direction of the word, not a removed setting',async()=>{
+  for(const successes of [0,2]){
+    const s=practiceUI(app({progress:{word:{status:'retry',successes}}}),false);
+    start(s);
+    s.by('word').value=successes===2?'بيت':'בית';
+    let checkedArabic=false,checkedHebrew=false,celebrated=false;
+    Object.assign(s,{
+      matchesArabic(answer,expected){checkedArabic=true;return answer===expected},
+      matchesLocally(answer,meanings){checkedHebrew=true;return meanings.includes(answer)},
+      celebrateAndAdvance(){celebrated=true}
+    });
+    // Include the async prefix when evaluating the existing answer-check handler.
+    vm.runInContext('async '+extract('checkAnswer'),s);
+    await s.checkAnswer({preventDefault(){}});
+    assert.equal(checkedArabic,successes===2);
+    assert.equal(checkedHebrew,successes===0);
+    assert.equal(celebrated,true);
+    assert.equal(s.progress.word.successes,successes+1);
+  }
+});
+
+test('server sync retains completed sets and complete word scheduling records',()=>{
+  const worker=fs.readFileSync(new URL('../api-worker.js',import.meta.url),'utf8');
+  const start=worker.indexOf('function mergeWordProgress(');
+  const end=worker.indexOf('async function signInWithGoogle',start);
+  const context={structuredClone};
+  vm.runInNewContext(worker.slice(start,end),context);
+  const record={status:'retry',successes:3,dueAfterSets:12,updatedAt:'2026-12-24'};
+  const result=context.mergeProgressStates(
+    {progress:{word:record},completedSetIds:['a','shared'],savedAt:'2026-12-24'},
+    {progress:{},completedSetIds:['b','shared'],savedAt:'2026-12-25'}
+  );
+  assert.deepEqual([...result.completedSetIds].sort(),['a','b','shared']);
+  assert.equal(result.progress.word.dueAfterSets,12);
+  assert.equal(result.progress.word.successes,3);
+});
+
+test('removing direction settings preserves automatic audio settings',()=>{
+  const button={classList:{toggle(){}},setAttribute(){}};
+  const context={autoPlayOn:true,by:()=>button,stopAudio(){},saveState(){}};
+  vm.createContext(context);
+  vm.runInContext(['updateAutoPlayControl','setAutoPlay'].map(extract).join('\n'),context);
+  context.setAutoPlay(false);
+  assert.equal(context.autoPlayOn,false);
+  context.setAutoPlay(true);
+  assert.equal(context.autoPlayOn,true);
 });
