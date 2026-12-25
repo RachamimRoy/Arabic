@@ -1,5 +1,5 @@
-const CACHE_NAME='qawaem-v20.81';
-const APP_SHELL=['./','./index.html','./styles.css?v=20.81','./app.js?v=20.81','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/settings.png','./upload/image(43).png','./upload/image(44).png','./fonts/fredoka-hebrew-400-normal.woff2','./fonts/fredoka-hebrew-500-normal.woff2','./fonts/fredoka-hebrew-600-normal.woff2','./fonts/fredoka-latin-400-normal.woff2','./fonts/fredoka-latin-500-normal.woff2','./fonts/fredoka-latin-600-normal.woff2','./fonts/rubik-arabic-400-normal.woff2','./fonts/rubik-arabic-600-normal.woff2'];
+const CACHE_NAME='qawaem-v20.82';
+const APP_SHELL=['./','./index.html','./styles.css?v=20.82','./app.js?v=20.82','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/settings.png','./upload/image(43).png','./upload/image(44).png','./fonts/fredoka-hebrew-400-normal.woff2','./fonts/fredoka-hebrew-500-normal.woff2','./fonts/fredoka-hebrew-600-normal.woff2','./fonts/fredoka-latin-400-normal.woff2','./fonts/fredoka-latin-500-normal.woff2','./fonts/fredoka-latin-600-normal.woff2','./fonts/google-sans-400-arabic.woff2','./fonts/google-sans-600-arabic.woff2','./fonts/google-sans-700-arabic.woff2'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)));
