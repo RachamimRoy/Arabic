@@ -113,6 +113,7 @@ const typeLabels = {
   adv:'תואר הפועל', adverb:'תואר הפועל',
   expression:'ביטוי', phrase:'ביטוי', idiom:'ביטוי',
   participle:'בינוני', 'active participle':'בינוני', 'passive participle':'בינוני',
+  quadriliteral:'מרובעים', 'מרובע':'מרובעים', 'מרובעים':'מרובעים',
   prep:'מילות תפקוד', preposition:'מילות תפקוד', particle:'מילות תפקוד',
   quantifier:'מילות תפקוד', conjunction:'מילות תפקוד', pronoun:'מילות תפקוד',
   'פועל':'פועל', 'ציווי':'פועל', 'שם עצם':'שם עצם', 'שם פרטי':'שם עצם', 'מצדר':'שם עצם',
@@ -136,7 +137,8 @@ function matchesTag(value,tag) {
   return metaValues(tag).some(requested => tags.includes(requested));
 }
 function metaValues(value) {
-  return [...new Set(String(value || '').split(/[·/]/).map(translateMeta).filter(Boolean))];
+  const text = String(value || '').replace(/(בניין\s+\d+)\s+מרובע(?:ים)?(?=\s*(?:[·/]|$))/g,'$1 · מרובעים');
+  return [...new Set(text.split(/[·/]/).map(translateMeta).filter(Boolean))];
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
 function wordLevelHtml(word) {
@@ -169,8 +171,10 @@ function normalizeArabic(value){return String(value||'').normalize('NFKD').repla
 function matchesArabic(answer,word){return normalizeArabic(answer)===normalizeArabic(word)}
 function grammar(type,binyan) {
   const tags = metaValues(type);
-  const b = String(binyan || '').trim();
-  return [...tags,...(b ? ['בניין '+b] : [])].join(' · ');
+  const rawBinyan = String(binyan || '').trim();
+  const quadriliteral = tags.includes('מרובעים') || /מרובע(?:ים)?|quadriliteral/i.test(rawBinyan);
+  const b = rawBinyan.replace(/מרובע(?:ים)?|quadriliteral/gi,'').trim();
+  return [...tags.filter(tag => tag !== 'מרובעים'),...(b ? ['בניין '+b] : []),...(quadriliteral ? ['מרובעים'] : [])].join(' · ');
 }
 function parseCsv(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++}else if(c==='"')quoted=!quoted;else if(c===','&&!quoted){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(v=>v!==''))rows.push(row);row=[];cell=''}else cell+=c}row.push(cell);if(row.some(v=>v!==''))rows.push(row);return rows}
 function fixVocabularyItem(item){if(item.id==='sherif_0009')item.m=['גר'];item.tr=normalizeTransliteration(item.tr);item.f=metaValues(item.f).join(' · ');return item}
