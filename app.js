@@ -177,7 +177,7 @@ function fixVocabularyItem(item){if(item.id==='sherif_0009')item.m=['גר'];item
 function rowsToItems(rows,lesson){if(rows.length<2)return[];const h=rows[0].map(v=>v.trim().toLowerCase()),col=n=>h.indexOf(n.toLowerCase());return rows.slice(1).map((r,i)=>{const active=col('Active')<0?'TRUE':String(r[col('Active')]||'').trim().toUpperCase();return fixVocabularyItem({id:r[col('ID')]||lesson.sheet+'_'+(i+1),lesson:lesson.sheet,w:(r[col('Arabic')]||'').trim(),m:(r[col('Hebrew')]||'').split(/\s*\/\s*/).filter(Boolean),tr:(r[col('Transliteration')]||'').trim(),f:grammar(r[col('Type')],r[col('Binyan')]),s:col('Example')<0?'':(r[col('Example')]||'').trim(),t:col('Example Hebrew')<0?'':(r[col('Example Hebrew')]||'').trim(),active:!['FALSE','0','NO'].includes(active)})}).filter(q=>q.w&&q.m.length&&q.active)}
 function rowsToLessons(rows){if(rows.length<2)return[];const h=rows[0].map(v=>v.trim().toLowerCase()),col=n=>h.indexOf(n.toLowerCase());return rows.slice(1).map(r=>({sheet:String(r[col('Sheet')]||'').trim(),title:String(r[col('Title')]||'').trim(),source:String(r[col('Source')]||'').trim(),active:!['FALSE','0','NO'].includes(String(r[col('Active')]||'').trim().toUpperCase()),order:Number(r[col('Order')])||999})).filter(l=>l.sheet&&l.title&&l.active).sort((a,b)=>a.order-b.order)}
 function loadCachedVocabulary(){try{const cached=JSON.parse(localStorage.getItem(VOCABULARY_CACHE_KEY)||'null');if(!cached?.lessons?.length||!cached?.items?.length)return false;lessons=cached.lessons;items=cached.items.map(fixVocabularyItem);return true}catch{return false}}
-function finishBoot(){document.body.classList.remove('app-booting');by('homeLoading').hidden=true;if(!appBootReady){appBootReady=true;if(reconnectSyncRequested){reconnectSyncRequested=false;loadState()}}}
+function finishBoot(){initializeAppNavigation();document.body.classList.remove('app-booting');by('homeLoading').hidden=true;if(!appBootReady){appBootReady=true;if(reconnectSyncRequested){reconnectSyncRequested=false;loadState()}}}
 async function loadVocabulary(){try{const lessonResponse=await fetch(`${API_URL}?action=lessons`,{cache:'no-store'});if(!lessonResponse.ok)throw new Error('Lessons API '+lessonResponse.status);lessons=rowsToLessons(parseCsv(await lessonResponse.text()));const groups=await Promise.all(lessons.map(async lesson=>{const response=await fetch(`${API_URL}?action=vocabulary&sheet=${encodeURIComponent(lesson.sheet)}`,{cache:'no-store'});if(!response.ok)throw new Error('Vocabulary API '+response.status);return rowsToItems(parseCsv(await response.text()),lesson)}));items=groups.flat();if(!lessons.length||!items.length)throw new Error('לא נמצאו שיעורים פעילים');localStorage.setItem(VOCABULARY_CACHE_KEY,JSON.stringify({lessons,items,savedAt:new Date().toISOString()}));return{cached:false}}catch(error){let cached=null;try{cached=JSON.parse(localStorage.getItem(VOCABULARY_CACHE_KEY)||'null')}catch{}if(!cached?.lessons?.length||!cached?.items?.length)throw error;lessons=cached.lessons;items=cached.items.map(fixVocabularyItem);return{cached:true}}}
 async function api(body){const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await response.json();if(!response.ok){const error=new Error(data.error||'שגיאה בחיבור ל-AI');error.status=response.status;error.retryAfter=response.headers.get('Retry-After');throw error}return data}
 
@@ -230,7 +230,20 @@ function renderFeatured(){stopAudio();const pool=lessonItems();if(!pool.length)r
 function renderHome(){renderLessonList();renderHomeTags();updateCounts()}
 function renderHomeTags(){const tags=[...new Set(items.flatMap(q=>metaValues(q.f)))].sort((a,b)=>a.localeCompare(b,'he'));by('homeTagRows').innerHTML=tags.map(tag=>'<button class="meta-tag" type="button" data-tag="'+escapeHtml(tag)+'" aria-label="הצגת כל המילים עם התג '+escapeHtml(tag)+'">'+escapeHtml(tag)+'</button>').join('')}
 function changeFeatured(delta){const pool=lessonItems();if(activeView!=='lesson'||featuredTransitioning||pool.length<2)return;featuredTransitioning=true;const card=by('featuredCard'),outClass=delta>0?'swipe-out-next':'swipe-out-previous',inClass=delta>0?'swipe-in-next':'swipe-in-previous';card.classList.add(outClass);setTimeout(()=>{card.classList.remove(outClass);featuredIndex=(featuredIndex+delta+pool.length)%pool.length;renderFeatured();card.classList.add(inClass);setTimeout(()=>{card.classList.remove(inClass);featuredTransitioning=false},300)},280)}
-function animatePageBack(navigate){if(pageTransitioning)return;pageTransitioning=true;const wrap=document.querySelector('.wrap');wrap.classList.add('page-back-out');setTimeout(()=>{wrap.classList.remove('page-back-out');navigate();wrap.classList.add('page-back-in');setTimeout(()=>{wrap.classList.remove('page-back-in');pageTransitioning=false},300)},240)}
+function cancelPageBackAnimation(){
+  clearTimeout(animatePageBack.outTimer);clearTimeout(animatePageBack.inTimer);
+  document.querySelector('.wrap').classList.remove('page-back-out','page-back-in');pageTransitioning=false;
+}
+function animatePageBack(navigate){
+  cancelPageBackAnimation();
+  if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){navigate();return}
+  pageTransitioning=true;
+  const wrap=document.querySelector('.wrap');wrap.classList.add('page-back-out');
+  animatePageBack.outTimer=setTimeout(()=>{
+    wrap.classList.remove('page-back-out');navigate();wrap.classList.add('page-back-in');
+    animatePageBack.inTimer=setTimeout(()=>{wrap.classList.remove('page-back-in');pageTransitioning=false},167);
+  },133);
+}
 function resetFeaturedCard(card){card.classList.remove('dragging','drag-dismiss');card.style.transition='';card.style.transform='';card.style.opacity=''}
 function finishFeaturedDrag(dx){const card=by('featuredCard'),pool=lessonItems();if(!pool.length){resetFeaturedCard(card);featuredTransitioning=false;return}featuredTransitioning=true;card.classList.remove('dragging');card.classList.add('drag-dismiss');card.style.transition='transform .22s ease-in,opacity .22s ease-in';card.style.transform=`translateX(${dx<0?'-125%':'125%'}) rotate(${dx<0?-5:5}deg)`;card.style.opacity='0';setTimeout(()=>{featuredIndex=(featuredIndex+(dx<0?1:-1)+pool.length)%pool.length;renderFeatured();card.style.transition='none';card.style.transform=`translateX(${dx<0?'75px':'-75px'})`;card.style.opacity='0';requestAnimationFrame(()=>requestAnimationFrame(()=>{card.style.transition='transform .28s ease-out,opacity .28s ease-out';card.style.transform='translateX(0)';card.style.opacity='1';setTimeout(()=>{resetFeaturedCard(card);featuredTransitioning=false},290)}))},220)}
 function cancelFeaturedDrag(){const card=by('featuredCard');card.classList.remove('dragging');card.style.transition='transform .22s ease-out,opacity .22s ease-out';card.style.transform='translateX(0) rotate(0)';card.style.opacity='1';setTimeout(()=>resetFeaturedCard(card),230)}
@@ -453,8 +466,109 @@ document.querySelectorAll('.meta-tags').forEach(container=>container.addEventLis
 by('wordList').addEventListener('click',e=>{const favoriteButton=e.target.closest('[data-favorite-id]');if(favoriteButton){toggleFavorite(favoriteButton.dataset.favoriteId);return}const audioButton=e.target.closest('[data-audio-id]');if(audioButton){const q=items.find(item=>itemKey(item)===audioButton.dataset.audioId);if(q)playWordAndSentence(q,audioButton);return}const tagButton=e.target.closest('[data-tag]');if(!tagButton)return;e.preventDefault();tagButton.classList.add('is-pressed');setTimeout(()=>tagButton.classList.remove('is-pressed'),160);showList('tag:'+tagButton.dataset.tag)});by('summaryList').addEventListener('click',e=>{const favoriteButton=e.target.closest('[data-favorite-id]');if(favoriteButton){const id=favoriteButton.dataset.favoriteId;toggleFavorite(id);setFavoriteButton(favoriteButton,items.find(item=>itemKey(item)===id));return}const audioButton=e.target.closest('[data-audio-id]');if(audioButton){const q=items.find(item=>itemKey(item)===audioButton.dataset.audioId);if(q)playWordAndSentence(q,audioButton);return}const tagButton=e.target.closest('[data-tag]');if(tagButton){e.preventDefault();tagButton.classList.add('is-pressed');setTimeout(()=>tagButton.classList.remove('is-pressed'),160);showList('tag:'+tagButton.dataset.tag)}});
 by('continueLearningButton').addEventListener('click',continueLearning);
 by('featuredFavorite').addEventListener('click',e=>{e.stopPropagation();toggleFavorite(e.currentTarget.dataset.favoriteId)});by('quizFavorite').addEventListener('click',e=>{e.stopPropagation();toggleFavorite(e.currentTarget.dataset.favoriteId)});by('homeTagRows').addEventListener('click',e=>{const button=e.target.closest('[data-tag]');if(button)showList('tag:'+button.dataset.tag)});
+// Keep native Android/browser Back in the app while there are internal screens.
+let appNavigationReady = false, applyingAppNavigation = false, changingAppPage = false, appNavigationPending = false, appNavigationDepth = 0;
+function appNavigationRoute(overlay = '') {
+  return {view:activeView,lesson:selectedLesson,list:activeListType,returnView:listReturnView,
+    session:sessionId,featured:featuredIndex,overlay,scroll:window.scrollY};
+}
+function appNavigationKey(route) {
+  return JSON.stringify([route.view,route.view==='home'?'':route.lesson,
+    route.view==='list'?route.list:'',
+    ['quiz','summary'].includes(route.view)?route.session:'',route.overlay||'']);
+}
+function rememberAppScroll() {
+  const state=history.state;
+  if(!appNavigationReady||!state?.qawaemNavigation)return;
+  history.replaceState({...state,route:{...state.route,scroll:document.body.classList.contains('menu-open')?menuScrollY:window.scrollY}},'');
+}
+function recordAppNavigation(overlay = '') {
+  if(!appNavigationReady||applyingAppNavigation)return;
+  const previous=history.state,route=appNavigationRoute(overlay);
+  if(previous?.qawaemNavigation&&appNavigationKey(previous.route)===appNavigationKey(route))return;
+  const replace=previous?.route.overlay||(['quiz','summary'].includes(previous?.route.view)&&['quiz','summary'].includes(route.view));
+  const depth=(previous?.depth||0)+(replace?0:1);
+  history[replace?'replaceState':'pushState']({qawaemNavigation:1,depth,route},'');
+  appNavigationDepth=depth;
+}
+function restoreAppNavigation(state) {
+  if(!state?.qawaemNavigation)return;
+  applyingAppNavigation=true;
+  try {
+    // Close overlays synchronously so a second Back cannot race their animation.
+    clearTimeout(drawerCloseTimer);
+    for(const id of ['drawer','settingsDrawer','drawerOverlay']){by(id).hidden=true;by(id).classList.remove('is-open')}
+    clearDrawerDragStyles();unlockPageFromMenu();
+    let route=state.route;
+    const currentPage=appNavigationKey(appNavigationRoute());
+    selectedLesson=lessons.some(l=>l.sheet===route.lesson)?route.lesson:'all';
+    listReturnView=route.returnView||'home';
+    if(['quiz','summary'].includes(route.view)&&(!order.length||route.session!==sessionId)) {
+      route={...route,view:'lesson',overlay:'',scroll:0};
+      history.replaceState({...state,route},'');
+    }
+    if(currentPage!==appNavigationKey({...route,overlay:''})) {
+    if(route.view==='lesson'){showLesson();if(Number.isInteger(route.featured)){featuredIndex=route.featured;renderFeatured()}}
+    else if(route.view==='list'){activeView=listReturnView;showList(route.list||'all')}
+    else if(route.view==='quiz'){showQuiz();draw()}
+    else if(route.view==='summary')showSummary();
+    else showHome();
+    }
+    window.scrollTo(0,route.scroll||0);
+    if(activeView==='list')lastListScroll=listScrollPosition();
+    if(route.overlay==='menu')openMenu();
+    else if(route.overlay==='settings')openSettings();
+  } finally {applyingAppNavigation=false}
+}
+function initializeAppNavigation() {
+  if(appNavigationReady)return;
+  appNavigationReady=true;
+  appNavigationDepth=history.state?.qawaemNavigation?history.state.depth:0;
+  history.scrollRestoration='manual';
+  if(history.state?.qawaemNavigation)restoreAppNavigation(history.state);
+  else history.replaceState({qawaemNavigation:1,depth:0,route:appNavigationRoute()},'');
+}
+function navigateAppBack() {
+  if(appNavigationPending)return;
+  if(history.state?.qawaemNavigation&&history.state.depth>0){appNavigationPending=true;rememberAppScroll();history.back()}
+  else showHome();
+}
+function installAppNavigation() {
+  const home=showHome,lesson=showLesson,list=showList,quiz=showQuiz,summary=showSummary;
+  const page=render=>function(...args){
+    if(!applyingAppNavigation)rememberAppScroll();
+    const previous=changingAppPage;changingAppPage=true;
+    try{return render(...args)}finally{changingAppPage=previous;recordAppNavigation()}
+  };
+  showHome=function(...args){
+    if(appNavigationReady&&!applyingAppNavigation&&history.state?.depth>0){if(!appNavigationPending){appNavigationPending=true;rememberAppScroll();history.go(-history.state.depth)}return}
+    return page(home)(...args);
+  };
+  showLesson=page(lesson);showList=page(list);showQuiz=page(quiz);showSummary=function(...args){if(!applyingAppNavigation&&!['quiz','summary'].includes(activeView))return;return page(summary)(...args)};
+  const menuOpen=openMenu,settingsOpen=openSettings,menuClose=closeMenu,settingsClose=closeSettings;
+  openMenu=function(){rememberAppScroll();menuOpen();recordAppNavigation('menu')};
+  openSettings=function(){rememberAppScroll();settingsOpen();recordAppNavigation('settings')};
+  const close=(name,render)=>function(){
+    if(appNavigationReady&&!applyingAppNavigation&&!changingAppPage&&history.state?.route.overlay===name){navigateAppBack();return}
+    render();
+  };
+  closeMenu=close('menu',menuClose);closeSettings=close('settings',settingsClose);
+  window.addEventListener('popstate',event=>{
+    appNavigationPending=false;
+    if(!appNavigationReady)return;
+    const state=event.state;
+    const isBack=state?.qawaemNavigation&&state.depth<appNavigationDepth;
+    appNavigationDepth=state?.depth||0;
+    const changesPage=state?.qawaemNavigation&&appNavigationKey({...state.route,overlay:''})!==appNavigationKey(appNavigationRoute());
+    if(isBack&&changesPage&&!event.hasUAVisualTransition)animatePageBack(()=>restoreAppNavigation(state));
+    else{cancelPageBackAnimation();restoreAppNavigation(state)}
+  });
+  window.addEventListener('pagehide',rememberAppScroll);
+}
+installAppNavigation();
+
 by('retryMistakesButton').addEventListener('click',buildMistakeReview);
-by('checkButton').addEventListener('pointerdown',e=>{e.preventDefault();if(!by('checkButton').disabled)checkAnswer(e)});by('checkButton').addEventListener('click',e=>{if(!by('checkButton').disabled)checkAnswer(e)});by('word').addEventListener('keydown',e=>{if(e.key==='Enter'&&!by('checkButton').disabled){e.preventDefault();checkAnswer(e)}});by('nextButton').addEventListener('click',nextWord);by('previousButton').addEventListener('click',previousWord);by('continueButton').addEventListener('click',()=>buildSession(sessionFilter));by('practiceButton').addEventListener('click',()=>{if(order.length&&sessionLesson===selectedLesson&&sessionFilter==='all'&&Object.keys(sessionResults).length<order.length){showQuiz();draw()}else buildSession('all')});by('listPractice').addEventListener('click',()=>buildSession(activeListType));by('allLessonsButton').addEventListener('click',()=>showLesson('all'));by('homeButton').addEventListener('click',showHome);by('menuButton').addEventListener('click',openMenu);by('closeMenu').addEventListener('pointerdown',e=>{e.stopPropagation();closeMenu()});by('closeMenu').addEventListener('click',closeMenu);by('drawerOverlay').addEventListener('click',closeMenu);by('resetProgress').addEventListener('click',resetAll);by('listBack').addEventListener('click',()=>animatePageBack(()=>{if(listReturnView==='home')showHome();else if(listReturnView==='lesson')showLesson();else if(listReturnView==='summary')showSummary();else{showQuiz();draw()}}));document.querySelectorAll('[data-list]').forEach(b=>b.addEventListener('click',()=>{selectedLesson='all';showList(b.dataset.list)}));document.querySelectorAll('[data-home-list]').forEach(b=>b.addEventListener('click',()=>showList(b.dataset.homeList)));by('autoPlayButton').addEventListener('click',()=>setAutoPlay(!autoPlayOn));
+by('checkButton').addEventListener('pointerdown',e=>{e.preventDefault();if(!by('checkButton').disabled)checkAnswer(e)});by('checkButton').addEventListener('click',e=>{if(!by('checkButton').disabled)checkAnswer(e)});by('word').addEventListener('keydown',e=>{if(e.key==='Enter'&&!by('checkButton').disabled){e.preventDefault();checkAnswer(e)}});by('nextButton').addEventListener('click',nextWord);by('previousButton').addEventListener('click',previousWord);by('continueButton').addEventListener('click',()=>buildSession(sessionFilter));by('practiceButton').addEventListener('click',()=>{if(order.length&&sessionLesson===selectedLesson&&sessionFilter==='all'&&Object.keys(sessionResults).length<order.length){showQuiz();draw()}else buildSession('all')});by('listPractice').addEventListener('click',()=>buildSession(activeListType));by('allLessonsButton').addEventListener('click',()=>showLesson('all'));by('homeButton').addEventListener('click',showHome);by('menuButton').addEventListener('click',openMenu);by('closeMenu').addEventListener('pointerdown',e=>{e.stopPropagation();closeMenu()});by('closeMenu').addEventListener('click',closeMenu);by('drawerOverlay').addEventListener('click',closeMenu);by('resetProgress').addEventListener('click',resetAll);by('listBack').addEventListener('click',navigateAppBack);document.querySelectorAll('[data-list]').forEach(b=>b.addEventListener('click',()=>{selectedLesson='all';showList(b.dataset.list)}));document.querySelectorAll('[data-home-list]').forEach(b=>b.addEventListener('click',()=>showList(b.dataset.homeList)));by('autoPlayButton').addEventListener('click',()=>setAutoPlay(!autoPlayOn));
 
 by('drawer').addEventListener('pointerdown',e=>{if(!e.isPrimary||e.target.closest('input,a,button'))return;drawerPointerStart={x:e.clientX,y:e.clientY,dx:0,pointerId:e.pointerId,dragging:false,cancelled:false};try{by('drawer').setPointerCapture(e.pointerId)}catch{}});
 by('drawer').addEventListener('pointermove',e=>{const drag=drawerPointerStart;if(!drag||drag.pointerId!==e.pointerId||drag.cancelled)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.dx=Math.max(0,dx);if(!drag.dragging){if(Math.abs(dx)<7&&Math.abs(dy)<7)return;if(Math.abs(dy)>Math.abs(dx)||dx<0){drag.cancelled=true;return}drag.dragging=true;by('drawer').classList.add('dragging')}if(drag.dragging){e.preventDefault();e.stopPropagation();const drawer=by('drawer'),ratio=Math.min(1,drag.dx/drawer.offsetWidth);drawer.style.transform=`translateX(${drag.dx}px)`;by('drawerOverlay').style.opacity=String(1-ratio*.8)}});
@@ -478,7 +592,7 @@ window.addEventListener('resize',()=>scheduleAnswerButtonVisibility());
 window.visualViewport?.addEventListener('resize',()=>scheduleAnswerButtonVisibility());
 by('word').addEventListener('focus',()=>{answerViewportHeight=window.visualViewport?.height??window.innerHeight;scheduleAnswerButtonVisibility(350)});
 by('word').addEventListener('blur',()=>{clearAnswerVisibilityTimer();by('keyboardScrollPadding').style.height='0px';answerViewportHeight=0});
-by('headerHomeButton').addEventListener('click',()=>animatePageBack(showHome));
+by('headerHomeButton').addEventListener('click',showHome);
 by('copyUserCode').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(userCode);setCloudStatus('קוד השחזור הועתק')}catch{prompt('העתק את קוד השחזור:',userCode)}});
 by('restoreUserCode').addEventListener('click',()=>{const code=(prompt('הדבק את קוד השחזור שלך:')||'').trim().toLowerCase();if(!code)return;if(!/^[a-f0-9]{32}$/.test(code)){alert('קוד השחזור אינו תקין');return}if(code===userCode)return;if(!confirm('לטעון את ההתקדמות המשויכת לקוד הזה?'))return;localStorage.setItem(USER_CODE_KEY,code);localStorage.removeItem(STORAGE_KEY);location.reload()});
 by('googleSignOut').addEventListener('click',signOutGoogle);
