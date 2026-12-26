@@ -702,7 +702,8 @@ async function generatePilotSpeech(env, body) {
       model: "gpt-4o-mini-tts",
       voice: "cedar",
       input: text,
-      instructions: "Speak in natural Palestinian Arabic, clearly and conversationally, slightly slower than normal for a language learner. Preserve the exact wording. Do not translate or add words.",
+      speed: 0.90,
+      instructions: "Speak in authentic urban Palestinian colloquial Arabic (اللهجة الفلسطينية المحكية), as spoken in Jerusalem and Ramallah. Use native Palestinian pronunciation, vowels, word stress, rhythm and intonation. Avoid Egyptian, Gulf and Modern Standard Arabic pronunciation. Pronounce ج as /ʒ/, not Egyptian /g/. Follow the supplied diacritics carefully. Speak clearly and naturally, without exaggerated syllable separation. Preserve the exact wording. Do not translate, repeat or add words.",
       response_format: "mp3",
     }),
   });
@@ -751,7 +752,8 @@ async function generateVocabularySpeech(env, body) {
       model: "gpt-4o-mini-tts",
       voice: "cedar",
       input: text,
-      instructions: "Speak in natural Palestinian Arabic, clearly and conversationally, slightly slower than normal for a language learner. Preserve the exact wording. Do not translate or add words.",
+      speed: 0.90,
+      instructions: "Speak in authentic urban Palestinian colloquial Arabic (اللهجة الفلسطينية المحكية), as spoken in Jerusalem and Ramallah. Use native Palestinian pronunciation, vowels, word stress, rhythm and intonation. Avoid Egyptian, Gulf and Modern Standard Arabic pronunciation. Pronounce ج as /ʒ/, not Egyptian /g/. Follow the supplied diacritics carefully. Speak clearly and naturally, without exaggerated syllable separation. Preserve the exact wording. Do not translate, repeat or add words.",
       response_format: "mp3",
     }),
   });
