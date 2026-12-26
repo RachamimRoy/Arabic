@@ -320,8 +320,24 @@ function buildSession(filter = sessionFilter) {
 }
 function buildMistakeReview(){const mistakes=order.filter(q=>sessionResults[itemKey(q)]?.status!=='correct');if(!mistakes.length)return;sessionNumber++;sessionResults={};index=0;furthestIndex=0;sessionStartStats=getStats();sessionStartKnown=sessionStartStats.known;preparePracticeSession(shuffled(mistakes));saveState();showQuiz();draw()}
 function currentResult(){return sessionResults[itemKey(order[index])]}
-function highlightWord(q){if(!q.s)return'';const marks='[\\u064B-\\u065F\\u0670]*',escape=c=>c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+marks,words=q.w.trim().split(/\s+/).map(word=>word.replace(/[\u064B-\u065F\u0670]/g,'')),isVerb=/פועל/.test(q.f||''),parts=words.map((word,i)=>{const ending=isVerb&&i===words.length-1?'(?:وا|ت|نا|تم|ن)?':'';return'(?:[وبفكل]'+marks+')?(?:ا?ل'+marks+')?'+[...word].map(escape).join('')+ending}),token=parts.join('\\s+'),safeSentence=escapeHtml(q.s),boundary='[^\\p{Script=Arabic}\\p{M}]';return safeSentence.replace(new RegExp('(^|'+boundary+')('+token+')(?=$|'+boundary+')','u'),(_,before,match)=>before+'<span class="target">'+match+'</span>')}
-function highlightHebrew(q){if(!q.t)return'';let stem=q.m.find(m=>q.t.includes(m))||q.m.map(m=>m.replace(/ים$/,'')).find(m=>q.t.includes(m))||q.m[0];const safe=stem.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),safeTranslation=escapeHtml(q.t);return safeTranslation.replace(new RegExp('[א-ת״׳]*'+safe+'[א-ת״׳]*','u'),m=>'<span class="target">'+m+'</span>')}
+function stripExampleMarkers(value) {
+  return String(value || '').replace(/\*/g, '');
+}
+function exampleMarkupStatus(value) {
+  const text = String(value || '');
+  const parts = text.split('*');
+  const marked = parts.length > 1;
+  const valid = !marked || (parts.length % 2 === 1 && parts.every((part, i) => i % 2 === 0 || (part.trim().length > 0 && !/[\r\n]/.test(part))));
+  return { valid, marked: marked && valid };
+}
+function renderMarkedExample(value) {
+  const text = String(value || '');
+  const status = exampleMarkupStatus(text);
+  if (!status.valid || !status.marked) return escapeHtml(stripExampleMarkers(text));
+  return text.split('*').map((part, i) => i % 2 ? '<span class="target">' + escapeHtml(part) + '</span>' : escapeHtml(part)).join('');
+}
+function highlightWord(q) { return renderMarkedExample(q.s); }
+function highlightHebrew(q) { return renderMarkedExample(q.t); }
 
 function renderSessionProgress(){const progressEl=by('sessionProgress'),segments=order.map((q,i)=>{const r=sessionResults[itemKey(q)],classes=[];if(r?.status)classes.push(r.status);if(i===furthestIndex&&!r)classes.push('frontier');if(i===index)classes.push('current');return '<span class="progress-item">'+(i===index?'<b id="counter" class="progress-counter">'+(index+1)+'/'+order.length+'</b>':'')+'<i class="progress-segment '+classes.join(' ')+'"></i></span>'}).join('');progressEl.innerHTML=segments}
 function updateAutoPlayControl(){const button=by('autoPlayButton');if(!button)return;button.classList.toggle('active',autoPlayOn);button.setAttribute('aria-pressed',String(autoPlayOn));button.setAttribute('aria-label','ניגון אוטומטי: '+(autoPlayOn?'פעיל':'כבוי'))}

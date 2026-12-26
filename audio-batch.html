@@ -94,6 +94,7 @@ function parseCsv(text){const rows=[];let row=[],cell='',quoted=false;for(let i=
 function columns(rows){const h=(rows[0]||[]).map(v=>v.trim().toLowerCase());return name=>h.indexOf(name.toLowerCase())}
 function active(value){return !['FALSE','0','NO'].includes(String(value||'').trim().toUpperCase())}
 function safeName(id){return String(id).replace(/[^a-zA-Z0-9_-]/g,'_')}
+function stripExampleMarkers(value){return String(value||'').replace(/\*/g,'')}
 function itemFiles(item){return ['word',...(item.sentence?['sentence']:[])].map(kind=>({kind,url:new URL('audio/'+safeName(item.id)+'-'+kind+'.mp3',location.href).href}))}
 function missingKinds(item){return Object.entries(item.audio||{}).filter(([,status])=>status==='missing').map(([kind])=>kind)}
 function hasUnknown(item){return Object.values(item.audio||{}).includes('unknown')}
@@ -158,7 +159,7 @@ async function load(){
   state.lessons=lessonRows.slice(1).map(r=>({sheet:String(r[col('Sheet')]||'').trim(),title:String(r[col('Title')]||'').trim(),enabled:active(r[col('Active')])})).filter(x=>x.sheet&&x.enabled);
   const groups=await Promise.all(state.lessons.map(async(lesson,lessonIndex)=>{
    const rows=await fetchCsv(API_URL+'?action=vocabulary&sheet='+encodeURIComponent(lesson.sheet),'לא הצלחנו לקרוא את '+lesson.title),c=columns(rows);
-   return rows.slice(1).map(r=>({lessonIndex,sheet:lesson.sheet,id:String(r[c('ID')]||'').trim(),word:String(r[c('Arabic')]||'').trim(),sentence:c('Example')<0?'':String(r[c('Example')]||'').trim(),enabled:c('Active')<0||active(r[c('Active')]),audio:{}})).filter(x=>x.id&&x.word&&x.enabled);
+   return rows.slice(1).map(r=>({lessonIndex,sheet:lesson.sheet,id:String(r[c('ID')]||'').trim(),word:String(r[c('Arabic')]||'').trim(),sentence:c('Example')<0?'':stripExampleMarkers(r[c('Example')]).trim(),enabled:c('Active')<0||active(r[c('Active')]),audio:{}})).filter(x=>x.id&&x.word&&x.enabled);
   }));
   state.items=groups.flat();renderLessons();el('adminLogin').hidden=IS_STAGING;el('environmentNote').textContent=IS_STAGING?'סטייג׳ינג: אפשר לבדוק את הרשימות והאודיו החסר. יצירת קבצים זמינה רק בגרסת הפרודקשן.':'';el('scan').disabled=false;el('selectMissing').disabled=true;el('clearSelection').disabled=true;el('status').textContent='נטענו '+state.items.length+' מילים. בדוק את קובצי האודיו כדי לסמן חסרים.';
  }catch(error){el('status').textContent=error.message;el('lessonList').innerHTML='<div class="status">בדוק שה־Worker זמין ושאפשר לקרוא את הגיליון.</div>'}
