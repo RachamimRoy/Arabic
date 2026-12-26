@@ -569,7 +569,7 @@ async function generateExample(env, body) {
 
   return callOpenAI(
     env,
-    "You are a careful Palestinian Arabic tutor. Use natural Palestinian colloquial Arabic, not Egyptian Arabic or formal MSA unless the supplied word itself is formal. Return only the requested structured data. The example must clearly use the supplied target word or a natural inflected form of it.",
+    "You are a careful Palestinian Arabic tutor. Use natural Palestinian colloquial Arabic, not Egyptian Arabic or formal MSA unless the supplied word itself is formal. Return only the requested structured data. The example must clearly use the supplied target word or a natural inflected form of it. In sentence, enclose the exact Arabic target occurrence in one single asterisk on each side, for example: هو *بستحمله*. In translation, mark the corresponding Hebrew word or phrase the same way. Use balanced single asterisks, not double asterisks, and do not mark unrelated words.",
     `Target word: ${word}\nHebrew meaning: ${meaning}\nGrammar: ${grammar || "not supplied"}`,
     "arabic_example",
     {
@@ -632,7 +632,7 @@ function arrayBufferToBase64(buffer) {
 }
 
 async function generatePilotSpeech(env, body) {
-  const text = clean(body.text, 500);
+  const text = clean(stripExampleMarkers(body.text), 500);
   if (!AUDIO_PILOT_TEXTS.has(text)) throw new Error("Text is not part of the audio pilot");
   if (!env.OPENAI_API_KEY) throw new Error("OPENAI_API_KEY is missing");
   const response = await fetch("https://api.openai.com/v1/audio/speech", {
@@ -655,6 +655,10 @@ async function generatePilotSpeech(env, body) {
   return { audioBase64: arrayBufferToBase64(await response.arrayBuffer()), mimeType: "audio/mpeg" };
 }
 
+function stripExampleMarkers(value) {
+  return String(value || '').replace(/\*/g, '');
+}
+
 function sheetRowById(rows, requestedId) {
   if (rows.length < 2) return null;
   const headers = rows[0].map(value => value.trim().toLowerCase());
@@ -669,7 +673,7 @@ function sheetRowById(rows, requestedId) {
   if (["FALSE", "0", "NO"].includes(active)) return null;
   return {
     word: clean(row[arabicColumn], 500),
-    sentence: exampleColumn < 0 ? "" : clean(row[exampleColumn], 500),
+    sentence: exampleColumn < 0 ? "" : clean(stripExampleMarkers(row[exampleColumn]), 500),
   };
 }
 
