@@ -241,8 +241,8 @@ function animatePageBack(navigate){
   const wrap=document.querySelector('.wrap');wrap.classList.add('page-back-out');
   animatePageBack.outTimer=setTimeout(()=>{
     wrap.classList.remove('page-back-out');navigate();wrap.classList.add('page-back-in');
-    animatePageBack.inTimer=setTimeout(()=>{wrap.classList.remove('page-back-in');pageTransitioning=false},200);
-  },160);
+    animatePageBack.inTimer=setTimeout(()=>{wrap.classList.remove('page-back-in');pageTransitioning=false},167);
+  },133);
 }
 function resetFeaturedCard(card){card.classList.remove('dragging','drag-dismiss');card.style.transition='';card.style.transform='';card.style.opacity=''}
 function finishFeaturedDrag(dx){const card=by('featuredCard'),pool=lessonItems();if(!pool.length){resetFeaturedCard(card);featuredTransitioning=false;return}featuredTransitioning=true;card.classList.remove('dragging');card.classList.add('drag-dismiss');card.style.transition='transform .22s ease-in,opacity .22s ease-in';card.style.transform=`translateX(${dx<0?'-125%':'125%'}) rotate(${dx<0?-5:5}deg)`;card.style.opacity='0';setTimeout(()=>{featuredIndex=(featuredIndex+(dx<0?1:-1)+pool.length)%pool.length;renderFeatured();card.style.transition='none';card.style.transform=`translateX(${dx<0?'75px':'-75px'})`;card.style.opacity='0';requestAnimationFrame(()=>requestAnimationFrame(()=>{card.style.transition='transform .28s ease-out,opacity .28s ease-out';card.style.transform='translateX(0)';card.style.opacity='1';setTimeout(()=>{resetFeaturedCard(card);featuredTransitioning=false},290)}))},220)}

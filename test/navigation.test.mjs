@@ -43,11 +43,11 @@ test('reload restores a saved list and stale practice history falls back safely'
 });
 test('swipe animation uses existing classes, cancels stale Back and respects reduced motion',()=>{
  const code=source.slice(source.indexOf('function cancelPageBackAnimation('),source.indexOf('\nfunction ',source.indexOf('function animatePageBack(')+1));
- const jobs=new Map(),classes=new Set();let next=0,navigated='';
- const s={pageTransitioning:false,window:{matchMedia:()=>({matches:false})},document:{querySelector:()=>({classList:{add:x=>classes.add(x),remove:(...xs)=>xs.forEach(x=>classes.delete(x))}})},setTimeout:fn=>{jobs.set(++next,fn);return next},clearTimeout:id=>jobs.delete(id)};
+ const jobs=new Map(),classes=new Set();let next=0,navigated='';const durations=[];
+ const s={pageTransitioning:false,window:{matchMedia:()=>({matches:false})},document:{querySelector:()=>({classList:{add:x=>classes.add(x),remove:(...xs)=>xs.forEach(x=>classes.delete(x))}})},setTimeout:(fn,delay)=>{durations.push(delay);jobs.set(++next,fn);return next},clearTimeout:id=>jobs.delete(id)};
  vm.createContext(s);vm.runInContext(code,s);
  s.animatePageBack(()=>navigated='first');assert(classes.has('page-back-out'));assert.equal(navigated,'');
  s.animatePageBack(()=>navigated='latest');assert.equal(jobs.size,1);
- const [id,fn]=jobs.entries().next().value;jobs.delete(id);fn();assert.equal(navigated,'latest');assert(classes.has('page-back-in'));
+ const [id,fn]=jobs.entries().next().value;jobs.delete(id);fn();assert.equal(navigated,'latest');assert(classes.has('page-back-in'));assert.deepEqual(durations,[133,133,167]);
  s.window.matchMedia=()=>({matches:true});s.animatePageBack(()=>navigated='instant');assert.equal(navigated,'instant');assert.equal(classes.size,0);assert.equal(jobs.size,0);
 });
