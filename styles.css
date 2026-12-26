@@ -63,7 +63,7 @@ input{background:#fff;border:2px solid var(--line);border-radius:9px;box-shadow:
 .user-box{background:var(--soft);border-radius:11px}.menu-row{border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 0 var(--shadow)}.menu-row.active .menu-icon{color:var(--green)}
 .cloud-tools button{border-color:var(--line);border-radius:8px;box-shadow:0 2px 0 var(--shadow)}
 .empty{background:var(--soft);border-radius:10px}.success-pop{background:rgba(255,255,255,.92);border-radius:9px}.success-check{background:var(--green)}
-.wrap.page-back-out{animation:pageBackOut .24s cubic-bezier(.4,0,1,1) both}.wrap.page-back-in{animation:pageBackIn .3s cubic-bezier(0,0,.2,1) both}
+.wrap.page-back-out{animation:pageBackOut .16s cubic-bezier(.4,0,1,1) both}.wrap.page-back-in{animation:pageBackIn .2s cubic-bezier(0,0,.2,1) both}
 @keyframes pageBackOut{to{opacity:0;transform:translateX(32%)}}@keyframes pageBackIn{from{opacity:0;transform:translateX(-22%)}to{opacity:1;transform:translateX(0)}}
 .home-feature{will-change:transform,opacity;transition:transform .22s ease-out,opacity .22s ease-out}.home-feature.dragging{transition:none;cursor:grabbing}.home-feature.drag-dismiss{pointer-events:none}
 .drawer{display:block;transform:translateX(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);will-change:transform}.drawer.is-open{transform:translateX(0)}
