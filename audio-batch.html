@@ -43,7 +43,7 @@ button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-al
 <body>
 <main>
 <h1>יצירת אודיו חסר</h1>
-<p class="note">גרסת כלי 3</p>
+<p class="note">גרסת כלי 4</p>
 <p class="intro">סמן מילה אחת או כמה מילים וצור את האודיו בלחיצה אחת. אפשר לבדוק קבצים חסרים לפני היצירה.</p>
 <section class="panel">
 <div class="stats">
@@ -68,21 +68,23 @@ button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-al
 <details class="panel" style="margin-top:16px;box-shadow:none"><summary>הגדרות הקראה</summary><div class="admin-token"><label for="ttsModel">מודל</label><select id="ttsModel"><option value="gpt-4o-mini-tts">GPT-4o-mini-TTS</option></select><label for="ttsSpeed">מהירות (1 = רגילה)</label><input id="ttsSpeed" type="number" min="0.25" max="4" step="0.05" value="0.90"><label for="ttsInstructions">הנחיות הגייה</label><textarea id="ttsInstructions" dir="ltr" rows="7" maxlength="2000" style="width:100%;font:inherit"></textarea><button id="ttsReset" type="button" class="secondary">שחזור ברירת מחדל</button></div></details>
 <div class="generation-options">
 <label><input id="includeSentence" type="checkbox" checked> כלול משפט לדוגמה</label>
+<label><input id="autoUpload" type="checkbox" checked> העלאה אוטומטית ל־GitHub</label>
 <label><input id="onlyMissing" type="checkbox"> רק קבצים חסרים</label>
 </div>
 <div class="toolbar">
 <button id="start" disabled>יצירת הקבצים המסומנים</button>
 <button id="pause" class="secondary" disabled>השהיה</button>
+<button id="stop" class="secondary" disabled>עצירה</button>
 <button id="download" class="green" disabled>הורדת ZIP</button>
 </div>
 <p id="generationHint" class="status" role="status" aria-live="polite"></p>
-<p class="note">לפני היצירה יופיע מספר הקבצים לאישור. כש״רק קבצים חסרים״ כבוי, אפשר ליצור מחדש גם הקלטות קיימות. הקבצים זמינים להורדה בנפרד או ב־ZIP.</p>
+<p class="note">לפני היצירה יופיע מספר הקבצים לאישור. כש״רק קבצים חסרים״ כבוי, אפשר ליצור מחדש גם הקלטות קיימות. אפשר להוריד ZIP בכל שלב.</p>
 </section>
 <section class="panel">
 <div class="progress"><div id="bar" class="bar"></div></div>
 <div id="status" class="status">ממתין לטעינת המאגר</div>
 <div id="current" class="current"></div>
-<div id="fileDownloads" class="file-downloads"></div>
+<div id="fileDownloads" class="status"></div>
 <div id="errors" class="errors"></div>
 </section>
 </main>
@@ -206,36 +208,54 @@ async function requestAudio(job){
  const data=await response.json();if(!response.ok){const error=new Error(data.error||'יצירת האודיו נכשלה');error.status=response.status;error.retryAfter=response.headers.get('Retry-After');throw error}
  const bytes=Uint8Array.from(atob(data.audioBase64),c=>c.charCodeAt(0));
  const name='audio/'+safeName(job.id)+'-'+job.kind+'.mp3';state.files.set(name,bytes);
- state.fileLabels.set(name,(job.kind==='word'?'מילה':'משפט')+' · '+job.text);renderFileDownloads();
+ state.pending.set(name,data.audioBase64);renderFileDownloads();
 }
-async function run(queue){
- state.running=true;state.paused=false;updateCounts();el('start').disabled=true;el('pause').disabled=false;el('download').disabled=true;const total=queue.length;
- try{
-  while(queue.length&&state.running){
-   if(state.paused){await new Promise(resolve=>setTimeout(resolve,250));continue}
-   const job=queue.shift();el('current').textContent=job.text;el('status').textContent='מייצר '+(job.kind==='word'?'מילה':'משפט')+' · '+(state.processed+1)+' מתוך '+total;
-   try{await requestAudio(job)}catch(error){
-    if(error.status===401||error.status===403||error.status===503){state.running=false;queue.length=0;if(error.status===401)clearAdminLogin();state.stopMessage=error.status===401?'הכניסה פגה. התחבר שוב עם Google.':'יצירת אודיו אינה זמינה כרגע.';break}
-    if(error.status===429){queue.unshift(job);const wait=Number(error.retryAfter)||60;el('status').textContent='ממתין למגבלת הקצב · '+wait+' שניות';await new Promise(resolve=>setTimeout(resolve,wait*1000+250));continue}
-    state.failures.push({id:job.id,kind:job.kind,error:error.message});
-   }
-   state.processed++;setProgress(total);if(queue.length)await new Promise(resolve=>setTimeout(resolve,3200));
-  }
- }finally{
-  state.running=false;state.paused=false;el('pause').disabled=true;el('download').disabled=!state.files.size;el('current').textContent='';
-  el('status').textContent=state.stopMessage|| (state.failures.length?'נוצרו '+state.files.size+' קבצים · '+state.failures.length+' נכשלו.':'נוצרו '+state.files.size+' קבצים. אפשר להוריד ZIP.');
-  updateCounts();
+state.pending=new Map();state.uploaded=0;state.queue=[];state.total=0;state.auto=false;state.stopping=false;
+async function uploadPending(force=false){
+ if(!state.auto)return;
+ while(state.pending.size>=30||(force&&state.pending.size)){
+  const files=[];let size=0;
+  for(const [path,content] of state.pending){if(files.length>=30||size+content.length>7000000)break;files.push({path,content});size+=content.length}
+  if(!files.length)throw new Error('Audio batch too large');
+  await uploadRequest(files);
+  for(const f of files)state.pending.delete(f.path);
+  state.uploaded+=files.length;renderFileDownloads();
  }
 }
-function renderFileDownloads(){
- el('fileDownloads').innerHTML=[...state.files.keys()].map(name=>'<button type="button" class="green" data-download-file="'+escapeHtml(name)+'">הורדת '+escapeHtml(state.fileLabels.get(name)||name)+'</button>').join('');
+async function uploadRequest(files){
+ const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+state.adminSession},body:JSON.stringify({action:'audio-upload',files})});
+ const data=await res.json();if(!res.ok){const e=new Error(data.error||'Upload failed');e.status=res.status;throw e}return data;
 }
-el('fileDownloads').addEventListener('click',event=>{
- const button=event.target.closest('button[data-download-file]');if(!button)return;
- const name=button.dataset.downloadFile,bytes=state.files.get(name);if(!bytes)return;
- const url=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'})),a=document.createElement('a');
- a.href=url;a.download=name.split('/').pop();a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
-});
+function renderFileDownloads(){
+ el('fileDownloads').textContent='נוצרו: '+state.files.size+' · הועלו: '+state.uploaded+' · נכשלו: '+state.failures.length;
+ el('download').disabled=!state.files.size||state.zipping;
+}
+async function run(queue){
+ state.running=true;state.paused=false;state.stopping=false;state.stopMessage='';updateCounts();el('pause').disabled=false;el('stop').disabled=false;el('pause').textContent='השהיה';
+ try{
+  if(state.auto){await uploadRequest([]);await uploadPending()}
+  while(queue.length&&!state.stopping){
+   if(state.paused){await new Promise(r=>setTimeout(r,250));continue}
+   if(!hasAdminSession()){state.stopMessage='התחבר שוב עם Google ולחץ המשך';break}
+   const job=queue[0];el('current').textContent=job.text;el('status').textContent='מייצר '+(state.processed+1)+' מתוך '+state.total;
+   try{await requestAudio(job)}catch(error){
+    if([401,402,403,502,503].includes(error.status)){if(error.status===401)clearAdminLogin();state.stopMessage=error.status===402?'הקרדיטים נגמרו. הטען קרדיט ולחץ המשך.':error.message;break}
+    if(error.status===429){const until=Date.now()+(Number(error.retryAfter)||60)*1000;while(Date.now()<until&&!state.stopping)await new Promise(r=>setTimeout(r,250));continue}
+    state.failures.push({id:job.id,kind:job.kind,error:error.message});renderFileDownloads();
+   }
+   queue.shift();state.processed++;setProgress(state.total);
+   await uploadPending();
+   if(queue.length&&!state.stopping)await new Promise(r=>setTimeout(r,3200));
+  }
+  if(state.auto&&state.pending.size&&hasAdminSession())await uploadPending(true);
+ }catch(error){state.stopMessage=error.message}
+ finally{
+  state.running=false;state.paused=false;el('pause').disabled=!(queue.length||(state.auto&&state.pending.size));el('pause').textContent='המשך';el('stop').disabled=true;el('current').textContent='';
+  el('status').textContent=state.stopMessage|| (queue.length?'נעצר. אפשר להמשיך או להוריד ZIP.':'היצירה הסתיימה.');
+  renderFileDownloads();updateCounts();
+ }
+}
+el('stop').addEventListener('click',()=>{state.stopping=true;state.paused=false;el('status').textContent='עוצר לאחר הבקשה הפעילה…'});
 el('includeSentence').addEventListener('change',updateCounts);
 el('onlyMissing').addEventListener('change',async()=>{
  if(el('onlyMissing').checked&&!state.scanDone)await scanAudio();
@@ -257,14 +277,14 @@ el('start').addEventListener('click',async()=>{
  const tts=readTts();if(!el('ttsSpeed').checkValidity()||!Number.isFinite(tts.speed)||tts.speed<0.25||tts.speed>4||!tts.instructions){el('status').textContent='בדוק את הגדרות ההקראה';return}queue.forEach(job=>job.tts=tts);saveTts();
  const ok=confirm('ליצור '+queue.length+' קובצי אודיו עבור '+selected.length+' מילים? היצירה תשתמש בקרדיט API.'+(el('onlyMissing').checked?'':' ייתכן שייווצרו מחדש קבצים קיימים.'));
  if(!ok)return;
- state.stopMessage='';state.files.clear();state.fileLabels.clear();renderFileDownloads();state.failures=[];state.processed=0;el('errors').textContent='';await run(queue);
+ if(state.queue.length||state.pending.size&&state.auto){if(!confirm('להתחיל עבודה חדשה במקום העבודה הקודמת?'))return;} state.files.clear();state.pending.clear();state.uploaded=0;state.failures=[];state.processed=0;state.queue=queue;state.total=queue.length;state.auto=el('autoUpload').checked;renderFileDownloads();el('errors').textContent='';await run(queue);
 });
-el('pause').addEventListener('click',()=>{state.paused=!state.paused;el('pause').textContent=state.paused?'המשך':'השהיה';el('status').textContent=state.paused?'היצירה מושהית':el('status').textContent});
+el('pause').addEventListener('click',()=>{if(!state.running){if(!hasAdminSession()){el('status').textContent='התחבר שוב עם Google';return}run(state.queue);return}state.paused=!state.paused;el('pause').textContent=state.paused?'המשך':'השהיה';el('status').textContent=state.paused?'היצירה מושהית':el('status').textContent});
 el('download').addEventListener('click',async()=>{
  if(!window.JSZip){el('status').textContent='לא הצלחנו לטעון את ספריית ZIP';return}
- el('download').disabled=true;el('status').textContent='אורז את קובצי האודיו…';
- const zip=new JSZip();for(const [name,bytes] of state.files)zip.file(name,bytes);zip.file('audio/manifest.json',JSON.stringify({createdAt:new Date().toISOString(),files:[...state.files.keys()],failures:state.failures},null,2));
- const blob=await zip.generateAsync({type:'blob',compression:'STORE'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='qawaem-audio-missing.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);el('status').textContent='ה־ZIP הורד. הוסף את הקבצים לתיקיית audio בפרויקט.';el('download').disabled=false;
+ state.zipping=true;el('download').disabled=true;const snapshot=new Map(state.files);try{
+ const zip=new JSZip();for(const [name,bytes] of snapshot)zip.file(name,bytes);zip.file('audio/manifest.json',JSON.stringify({createdAt:new Date().toISOString(),files:[...snapshot.keys()],failures:state.failures},null,2));
+ const blob=await zip.generateAsync({type:'blob',compression:'STORE'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='qawaem-audio-missing.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}catch(error){el('errors').textContent=error.message}finally{state.zipping=false;renderFileDownloads()}
 });
 const GOOGLE_CLIENT_ID='174097869132-96j8tu8po9hot556h35d92267gb52mc2.apps.googleusercontent.com';
 let googleReady=false;
