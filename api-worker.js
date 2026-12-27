@@ -146,7 +146,10 @@ function validateBody(body) {
       if (!AUDIO_PILOT_TEXTS.has(body.text.trim())) throw new HttpError(400, "Invalid pilot text");
       break;
     case "vocabulary-speech":
-      requireKeys(body, ["sheet", "id", "kind"]);
+      requireKeys(body, ["sheet", "id", "kind"], ["model", "speed", "instructions"]);
+      if (body.model !== undefined && !["gpt-4o-mini-tts"].includes(body.model)) throw new HttpError(400, "Unsupported speech model");
+      if (body.speed !== undefined && (typeof body.speed !== "number" || !Number.isFinite(body.speed) || body.speed < 0.25 || body.speed > 4)) throw new HttpError(400, "Invalid speech speed");
+      if (body.instructions !== undefined) stringField(body.instructions, "instructions", 2000);
       stringField(body.sheet, "sheet", 120);
       stringField(body.id, "id", 160);
       if (!["word", "sentence"].includes(body.kind)) throw new HttpError(400, "Invalid kind");
@@ -753,11 +756,11 @@ async function generateVocabularySpeech(env, body) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "gpt-4o-mini-tts",
+      model: body.model ?? "gpt-4o-mini-tts",
       voice: "cedar",
       input: text,
-      speed: 0.90,
-      instructions: "Speak in authentic urban Palestinian colloquial Arabic (اللهجة الفلسطينية المحكية), as spoken in Jerusalem and Ramallah. Use native Palestinian pronunciation, vowels, word stress, rhythm and intonation. Avoid Egyptian, Gulf and Modern Standard Arabic pronunciation. Pronounce ج as /ʒ/, not Egyptian /g/. Follow the supplied diacritics carefully. Speak clearly and naturally, without exaggerated syllable separation. Preserve the exact wording. Do not translate, repeat or add words.",
+      speed: body.speed ?? 0.90,
+      instructions: body.instructions ?? "Speak in authentic urban Palestinian colloquial Arabic (اللهجة الفلسطينية المحكية), as spoken in Jerusalem and Ramallah. Use native Palestinian pronunciation, vowels, word stress, rhythm and intonation. Avoid Egyptian, Gulf and Modern Standard Arabic pronunciation. Pronounce ج as /ʒ/, not Egyptian /g/. Follow the supplied diacritics carefully. Speak clearly and naturally, without exaggerated syllable separation. Preserve the exact wording. Do not translate, repeat or add words.",
       response_format: "mp3",
     }),
   });
