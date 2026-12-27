@@ -1,3 +1,4 @@
+# Production Worker; preserve dashboard-managed variables and existing D1 database.
 name = "arabicapptest"
 main = "api-worker.js"
 compatibility_date = "2026-12-08"
