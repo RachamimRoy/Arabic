@@ -43,7 +43,7 @@ button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-al
 <body>
 <main>
 <h1>יצירת אודיו חסר</h1>
-<p class="note">גרסת כלי 2</p>
+<p class="note">גרסת כלי 3</p>
 <p class="intro">סמן מילה אחת או כמה מילים וצור את האודיו בלחיצה אחת. אפשר לבדוק קבצים חסרים לפני היצירה.</p>
 <section class="panel">
 <div class="stats">
@@ -65,6 +65,7 @@ button:disabled{background:#ccc;box-shadow:0 4px 0 #aaa;color:#666;cursor:not-al
 <div id="adminStatus" class="status" role="status">ממתין לכניסה</div>
 <button id="adminSignOut" class="secondary" hidden>יציאה</button>
 </div>
+<details class="panel" style="margin-top:16px;box-shadow:none"><summary>הגדרות הקראה</summary><div class="admin-token"><label for="ttsModel">מודל</label><select id="ttsModel"><option value="gpt-4o-mini-tts">GPT-4o-mini-TTS</option></select><label for="ttsSpeed">מהירות (1 = רגילה)</label><input id="ttsSpeed" type="number" min="0.25" max="4" step="0.05" value="0.90"><label for="ttsInstructions">הנחיות הגייה</label><textarea id="ttsInstructions" dir="ltr" rows="7" maxlength="2000" style="width:100%;font:inherit"></textarea><button id="ttsReset" type="button" class="secondary">שחזור ברירת מחדל</button></div></details>
 <div class="generation-options">
 <label><input id="includeSentence" type="checkbox" checked> כלול משפט לדוגמה</label>
 <label><input id="onlyMissing" type="checkbox"> רק קבצים חסרים</label>
@@ -90,6 +91,14 @@ const IS_STAGING=location.hostname==="arabic-test-5t1.pages.dev";
 const API_URL=IS_STAGING?'https://arabic-staging-api.roy-rachamim.workers.dev':'https://arabicapptest.roy-rachamim.workers.dev';
 const state={lessons:[],items:[],selected:new Set(),files:new Map(),fileLabels:new Map(),failures:[],running:false,paused:false,processed:0,adminSession:'',adminExpires:0,scanDone:false,scanRunning:false,openLessons:new Set(),stopMessage:''};
 const el=id=>document.getElementById(id);
+const TTS_DEFAULTS={"model":"gpt-4o-mini-tts","speed":0.9,"instructions":"Speak in authentic urban Palestinian colloquial Arabic (اللهجة الفلسطينية المحكية), as spoken in Jerusalem and Ramallah. Use native Palestinian pronunciation, vowels, word stress, rhythm and intonation. Avoid Egyptian, Gulf and Modern Standard Arabic pronunciation. Pronounce ج as /ʒ/, not Egyptian /g/. Follow the supplied diacritics carefully. Speak clearly and naturally, without exaggerated syllable separation. Preserve the exact wording. Do not translate, repeat or add words."};
+function readTts(){return {model:el("ttsModel").value,speed:Number(el("ttsSpeed").value),instructions:el("ttsInstructions").value.trim()}}
+function showTts(s){el("ttsModel").value=s.model;el("ttsSpeed").value=s.speed;el("ttsInstructions").value=s.instructions}
+function saveTts(){try{localStorage.setItem("qawaem-tts-settings",JSON.stringify(readTts()))}catch{}}
+let savedTts={};try{savedTts=JSON.parse(localStorage.getItem("qawaem-tts-settings")||"{}")||{}}catch{}
+showTts({...TTS_DEFAULTS,...savedTts,model:TTS_DEFAULTS.model});
+for(const id of ["ttsModel","ttsSpeed","ttsInstructions"])el(id).addEventListener("change",saveTts);
+el("ttsReset").addEventListener("click",()=>{showTts(TTS_DEFAULTS);saveTts()});
 function parseCsv(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++}else if(c==='"')quoted=!quoted;else if(c===','&&!quoted){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(v=>v!==''))rows.push(row);row=[];cell=''}else cell+=c}row.push(cell);if(row.some(v=>v!==''))rows.push(row);return rows}
 function columns(rows){const h=(rows[0]||[]).map(v=>v.trim().toLowerCase());return name=>h.indexOf(name.toLowerCase())}
 function active(value){return !['FALSE','0','NO'].includes(String(value||'').trim().toUpperCase())}
@@ -193,7 +202,7 @@ async function selectAllMissing(){
 }
 function setProgress(total){el('bar').style.width=total?Math.round(state.processed/total*100)+'%':'0%'}
 async function requestAudio(job){
- const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+state.adminSession},body:JSON.stringify({action:'vocabulary-speech',sheet:job.sheet,id:job.id,kind:job.kind})});
+ const response=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+state.adminSession},body:JSON.stringify({action:'vocabulary-speech',sheet:job.sheet,id:job.id,kind:job.kind,...job.tts})});
  const data=await response.json();if(!response.ok){const error=new Error(data.error||'יצירת האודיו נכשלה');error.status=response.status;error.retryAfter=response.headers.get('Retry-After');throw error}
  const bytes=Uint8Array.from(atob(data.audioBase64),c=>c.charCodeAt(0));
  const name='audio/'+safeName(job.id)+'-'+job.kind+'.mp3';state.files.set(name,bytes);
@@ -245,6 +254,7 @@ el('start').addEventListener('click',async()=>{
   el('status').textContent='יש להתחבר עם Google כדי ליצור אודיו';
   el('adminLogin').scrollIntoView({block:'center',behavior:'smooth'});return;
  }
+ const tts=readTts();if(!el('ttsSpeed').checkValidity()||!Number.isFinite(tts.speed)||tts.speed<0.25||tts.speed>4||!tts.instructions){el('status').textContent='בדוק את הגדרות ההקראה';return}queue.forEach(job=>job.tts=tts);saveTts();
  const ok=confirm('ליצור '+queue.length+' קובצי אודיו עבור '+selected.length+' מילים? היצירה תשתמש בקרדיט API.'+(el('onlyMissing').checked?'':' ייתכן שייווצרו מחדש קבצים קיימים.'));
  if(!ok)return;
  state.stopMessage='';state.files.clear();state.fileLabels.clear();renderFileDownloads();state.failures=[];state.processed=0;el('errors').textContent='';await run(queue);
