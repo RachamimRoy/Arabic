@@ -6,6 +6,7 @@ const RATE_LIMITS = Object.freeze({
   "generate": { limit: 5, windowMs: 60_000 },
   "evaluate": { limit: 30, windowMs: 60_000 },
   "pilot-speech": { limit: 10, windowMs: 60_000 },
+  "audio-upload": { limit: 12, windowMs: 60_000 },
   "vocabulary-speech": { limit: 20, windowMs: 60_000 },
   "google-login": { limit: 5, windowMs: 60_000 },
   "admin-google-login": { limit: 5, windowMs: 60_000 },
@@ -153,6 +154,11 @@ function validateBody(body) {
       stringField(body.sheet, "sheet", 120);
       stringField(body.id, "id", 160);
       if (!["word", "sentence"].includes(body.kind)) throw new HttpError(400, "Invalid kind");
+      break;
+    case "audio-upload":
+      requireKeys(body, ["files"]);
+      if (!Array.isArray(body.files) || body.files.length > 30) throw new HttpError(400, "Invalid audio batch");
+      for (const f of body.files) if (!isRecord(f) || !/^audio\/[a-zA-Z0-9_-]+-(word|sentence)\.mp3$/.test(f.path) || typeof f.content !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(f.content) || f.content.length > 500000) throw new HttpError(400, "Invalid audio file");
       break;
     case "admin-google-login":
       requireKeys(body, ["credential"]);
@@ -765,9 +771,36 @@ async function generateVocabularySpeech(env, body) {
     }),
   });
   if (!response.ok) {
+    const data = await response.json().catch(()=>({}));
+    if (data.error?.code === "insufficient_quota" || response.status === 402) throw new HttpError(402, "OpenAI credit exhausted");
     throw new HttpError(502, "Upstream service unavailable");
   }
   return { id, kind, audioBase64: arrayBufferToBase64(await response.arrayBuffer()), mimeType: "audio/mpeg" };
+}
+
+async function uploadAudio(env, files) {
+  if (!env.GITHUB_AUDIO_TOKEN) throw new HttpError(503, "GitHub audio token is not configured");
+  if (!files.length) return {ready:true};
+  const api = async (path, body) => {
+    const res = await fetch("https://api.github.com/repos/RachamimRoy/Arabic/git/"+path, {
+      method: body ? (path.startsWith("refs/") ? "PATCH" : "POST") : "GET",
+      headers: {Authorization:"Bearer "+env.GITHUB_AUDIO_TOKEN,"User-Agent":"Qawaem-audio","Accept":"application/vnd.github+json","Content-Type":"application/json"},
+      ...(body ? {body:JSON.stringify(body)} : {})
+    });
+    if (!res.ok) throw new HttpError(502,"GitHub upload failed ("+res.status+")");
+    return res.json();
+  };
+  const head = await api("ref/heads/main");
+  const parent = await api("commits/"+head.object.sha);
+  const tree = [];
+  for (const f of files) {
+    const blob = await api("blobs",{content:f.content,encoding:"base64"});
+    tree.push({path:f.path,mode:"100644",type:"blob",sha:blob.sha});
+  }
+  const next = await api("trees",{base_tree:parent.tree.sha,tree});
+  const commit = await api("commits",{message:"Update vocabulary audio ("+files.length+" files)",tree:next.sha,parents:[head.object.sha]});
+  await api("refs/heads/main",{sha:commit.sha,force:false});
+  return {uploaded:files.length,commit:commit.sha};
 }
 
 export default {
@@ -803,9 +836,9 @@ export default {
       }
 
       if (request.method !== "POST") throw new HttpError(405, "Method not allowed");
-      const body = validateBody(await readJsonBody(request));
+      const body = validateBody(await readJsonBody(request, 8 * 1024 * 1024));
       const action = body.action;
-      if (action === "pilot-speech" || action === "vocabulary-speech") await requireAdmin(request, env);
+      if (action === "pilot-speech" || action === "vocabulary-speech" || action === "audio-upload") await requireAdmin(request, env);
       await enforceRateLimit(env, action, request);
 
       let result;
@@ -813,6 +846,7 @@ export default {
       else if (action === "evaluate") result = env.DISABLE_OPENAI === "true" ? evaluateAnswerWithoutAI(body) : await evaluateAnswer(env, body);
       else if (action === "pilot-speech") result = await generatePilotSpeech(env, body);
       else if (action === "vocabulary-speech") result = await generateVocabularySpeech(env, body);
+      else if (action === "audio-upload") result = await uploadAudio(env, body.files);
       else if (action === "admin-google-login") result = await adminGoogleLogin(env, body.credential);
       else if (action === "google-login") result = await signInWithGoogle(env, body.credential, body.anonymousUserId);
       else if (action === "progress-read") {
