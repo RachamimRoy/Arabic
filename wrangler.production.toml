@@ -1,0 +1,15 @@
+name = "arabicapptest"
+main = "api-worker.js"
+compatibility_date = "2026-12-08"
+workers_dev = true
+preview_urls = false
+keep_vars = true
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "arabic-app-progress"
+database_id = "9034a316-80e3-41f6-beb8-98bafba8894f"
