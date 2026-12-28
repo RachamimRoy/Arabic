@@ -528,28 +528,31 @@ async function animateSummaryJourney(entry,current) {
 
 function hideSummaryLevelUp() {
   const overlay=by('summaryLevelUp');if(!overlay)return;
-  overlay.hidden=true;overlay.classList.remove('is-entered','is-closing');by('summaryLevelStar').classList.remove('is-swapping');
-  by('summaryLevelBurst').replaceChildren();
+  overlay.hidden=true;overlay.classList.remove('is-entered','is-closing','has-arrived');by('summaryLevelStar').classList.remove('is-swapping');
+  by('summaryLevelBurst').replaceChildren();by('summaryLevelBurst').classList.remove('is-bursting');
 }
 async function showSummaryLevelUp(before,after,current) {
   if(!current())return;
   const overlay=by('summaryLevelUp'),star=by('summaryLevelStar'),source=by('summaryJourneyStar').getBoundingClientRect();
   star.innerHTML=STAR_ICON+'<strong>'+before+'</strong>';
-  star.style.left=source.left+source.width/2+'px';star.style.top=source.top+source.height/2+'px';
+  star.style.setProperty('--level-origin-x',source.left+source.width/2-window.innerWidth/2+'px');star.style.setProperty('--level-origin-y',source.top+source.height/2-window.innerHeight/2+'px');
   overlay.hidden=false;overlay.getBoundingClientRect();overlay.classList.add('is-entered');star.getBoundingClientRect();
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   await wait(400);if(!current())return;
+  overlay.classList.add('has-arrived');
   star.querySelector('strong').textContent=after;
   star.classList.add('is-swapping');
   by('summaryJourneySegment').textContent=after;
+  await wait(180);if(!current())return;
   const burst=by('summaryLevelBurst');
-  for(let i=0;i<44;i++){
-    const dot=document.createElement('i'),angle=i/44*Math.PI*2,radius=85+Math.random()*90;
+  for(let i=0;i<52;i++){
+    const dot=document.createElement('i'),angle=i/52*Math.PI*2,radius=170+Math.random()*125;
     dot.style.setProperty('--burst-x',Math.cos(angle)*radius+'px');dot.style.setProperty('--burst-y',Math.sin(angle)*radius+'px');
-    dot.style.background=['var(--yellow)','var(--blue)','var(--green)'][i%3];
+    dot.style.background=['var(--yellow)','var(--blue)','var(--green)'][i%3];dot.style.width=dot.style.height=(8+Math.random()*6)+'px';
     dot.style.setProperty('--burst-delay',Math.random()*90+'ms');burst.append(dot);
   }
-  await wait(800);if(!current())return;
+  burst.getBoundingClientRect();burst.classList.add('is-bursting');
+  await wait(1200);if(!current())return;
   overlay.classList.add('is-closing');
   await wait(220);if(!current())return;
   star.classList.remove('is-swapping');hideSummaryLevelUp();
