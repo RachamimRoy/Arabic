@@ -454,6 +454,53 @@ function summarySessionModel(words,results,records) {
     advanced:entries.filter(e=>e.advanced).length,newKnown:entries.filter(e=>e.newKnown).length,
     mistakes:entries.filter(e=>e.failed).length,correct:entries.filter(e=>!e.failed).length};
 }
+// Derived from current vocabulary progress; replaying a summary never earns points.
+function learningPointTotal(words,records) {
+  return [...new Set(words.map(itemKey))].reduce((sum,id)=>sum+summaryRecordState(records[id]).level-1,0);
+}
+function summaryJourneyModel(entries,words,records) {
+  const end=learningPointTotal(words,records);
+  const delta=entries.reduce((sum,e)=>sum+e.after.level-e.before.level,0);
+  return {start:Math.max(0,end-delta),end};
+}
+function journeyFrame(points) {
+  const total=Math.max(0,Math.floor(Number(points)||0));
+  const segment=total?Math.floor((total-1)/20):0;
+  return {total,segment,filled:total-segment*20};
+}
+let summaryJourneyPoints=0;
+function renderSummaryJourney(points) {
+  const frame=journeyFrame(points),bar=by('summaryJourney'),slots=by('summaryJourneySlots');
+  if(!slots.children.length)slots.innerHTML=Array.from({length:20},()=>'<span class="journey-slot" aria-hidden="true"></span>').join('');
+  summaryJourneyPoints=frame.total;
+  by('summaryJourneySegment').textContent='מקטע '+(frame.segment+1);
+  by('summaryJourneyCount').textContent=frame.filled+'/20';
+  bar.setAttribute('aria-valuenow',frame.filled);
+  bar.setAttribute('aria-valuetext',frame.total+' צעדי למידה, מקטע '+(frame.segment+1)+', '+frame.filled+' מתוך 20');
+  [...slots.children].forEach((slot,i)=>{slot.className='journey-slot'+(i<frame.filled?' is-filled':'')});
+}
+async function animateSummaryJourney(entry,current) {
+  const delta=entry.after.level-entry.before.level;
+  if(!delta)return;
+  const direction=Math.sign(delta),slots=by('summaryJourneySlots'),bar=by('summaryJourney');
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  for(let step=0;step<Math.abs(delta);step++){
+    if(!current())return;
+    const before=journeyFrame(summaryJourneyPoints),after=journeyFrame(summaryJourneyPoints+direction);
+    if(before.segment!==after.segment){
+      bar.dataset.crossing=direction>0?'forward':'back';
+      await wait(100);if(!current())return;
+    }
+    renderSummaryJourney(after.total);
+    if(before.segment!==after.segment){bar.dataset.crossing='arriving'}
+    const slot=slots.children[direction>0?after.filled-1:before.segment===after.segment?before.filled-1:19];
+    slot?.classList.add(direction<0?'is-losing':entry.newKnown?'is-known-gain':'is-gaining');
+    await wait(170);if(!current())return;
+    slot?.classList.remove('is-losing','is-known-gain','is-gaining');
+    delete bar.dataset.crossing;
+  }
+}
+
 function summaryMiniCard(entry,next=false) {
   return '<article class="summary-mini '+(next?'is-next':'is-front')+'" data-word-progress="'+entry.before.state+'"'
     +(next?' aria-hidden="true"':' aria-label="'+escapeHtml(entry.word.w+' — '+entry.word.m.join(' / ')+', רמה '+entry.before.level)+'"')+'>'
@@ -495,10 +542,12 @@ function renderSummaryGains(model) {
 function cancelSummaryReveal() {
   summaryRevealRun++;
   by('summaryConfetti')?.replaceChildren();
+  if(by('summaryJourney'))delete by('summaryJourney').dataset.crossing;
 }
 function finishSummaryReveal() {
   cancelSummaryReveal();
   by('summaryDeck').replaceChildren();
+  if(summaryRevealModel?.journey)renderSummaryJourney(summaryRevealModel.journey.end);
   by('summaryReveal').classList.add('is-finished');
   by('summaryGainsPanel').setAttribute('aria-hidden','false');
   by('summaryDetails').hidden=false;
@@ -527,7 +576,9 @@ async function runSummaryReveal(model=summaryRevealModel,replay=false) {
   cancelSummaryReveal();
   if(!model)return;
   summaryRevealModel=model;summaryRevealIndex=0;
+  model.journey=summaryJourneyModel(model.entries,items,progress);
   renderSummaryGains(model);
+  renderSummaryJourney(model.journey.start);
   if(!model.queue.length||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||(!replay&&completedSummaryReveals.has(sessionId))){finishSummaryReveal();return}
   const run=summaryRevealRun;
   const wait=duration=>new Promise(resolve=>setTimeout(resolve,duration/1.35));
@@ -548,7 +599,7 @@ async function runSummaryReveal(model=summaryRevealModel,replay=false) {
     front.setAttribute('aria-label',entry.word.w+' — '+entry.word.m.join(' / ')+', רמה '+entry.after.level);
     by('summaryLive').textContent=entry.word.m.join(' / ')+(entry.failed?' — לחזרה, רמה '+entry.after.level:' — עלתה לרמה '+entry.after.level);
     if(entry.newKnown)summaryCelebration();
-    await wait(entry.newKnown?1320:770);if(!current())return;
+    await Promise.all([wait(entry.newKnown?1320:770),animateSummaryJourney(entry,current)]);if(!current())return;
     // Promote the next DOM card explicitly; don't retain hidden animation layers on mobile.
     front.getBoundingClientRect();advanceSummaryDeck(model,summaryRevealIndex,front);front.classList.add(entry.failed?'leaving-right':'leaving-left');
     await wait(450);if(!current())return;

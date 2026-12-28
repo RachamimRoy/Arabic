@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const source=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 function extract(name){const start=source.indexOf('function '+name+'('),signature=/\)\s*\{/.exec(source.slice(start));let depth=0;for(let i=start+signature.index+signature[0].length-1;i<source.length;i++){if(source[i]==='{')depth++;if(source[i]==='}'&&--depth===0)return source.slice(start,i+1)}throw Error(name)}
-function harness(extra={}){const s={itemKey:w=>w.id,escapeHtml:v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),progress:{},sessionResults:{},sessionDirections:{},completedSetIds:['set0','set1','set2'],saveState(){},draw(){},...extra};vm.createContext(s);vm.runInContext(['summaryRecordState','summarySessionModel','summaryMiniCard','learningDirection','applyOutcome'].map(extract).join('\n'),s);return s}
+function harness(extra={}){const s={itemKey:w=>w.id,escapeHtml:v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),progress:{},sessionResults:{},sessionDirections:{},completedSetIds:['set0','set1','set2'],saveState(){},draw(){},...extra};vm.createContext(s);vm.runInContext(['learningPointTotal','summaryJourneyModel','journeyFrame','summaryRecordState','summarySessionModel','summaryMiniCard','learningDirection','applyOutcome'].map(extract).join('\n'),s);return s}
 const word=id=>({id,w:'كلمة',m:[id]});
 test('summary counts actual rises, new known words and failures in set order',()=>{
  const s=harness(),words=['new','drop','step','known','waiting','already'].map(word);
@@ -31,4 +31,29 @@ test('saved results retain their before snapshot; old results without it are con
 test('compact cards escape both languages and contain no sentence, tags or actions',()=>{
  const s=harness(),html=s.summaryMiniCard({word:{w:'<img src=x>',m:['<script>bad</script>'],s:'sentence',f:'tag'},before:{state:'learning',level:3}});
  assert(html.includes('&lt;img src=x&gt;'));assert(html.includes('&lt;script&gt;'));assert(!html.includes('<img'));assert(!html.includes('sentence'));assert(!html.includes('meta-tag'));assert(!html.includes('favorite-toggle'));
+});
+
+test('journey counts each active word once across lessons and ignores deleted progress',()=>{
+ const s=harness(),words=[word('a'),word('b'),word('a'),word('new')];
+ const records={a:{status:'known',successes:4},b:{status:'retry',successes:2},removed:{status:'known',successes:4}};
+ assert.equal(s.learningPointTotal(words,records),6);
+});
+test('journey rewinds actual level losses and retains the same end on replay or reload',()=>{
+ const s=harness(),words=['two','five','one','up','other'].map(word);
+ const results={two:{status:'wrong',progressBefore:{status:'retry',successes:1}},five:{status:'wrong',progressBefore:{status:'known',successes:4}},one:{status:'wrong',progressBefore:{status:'retry',successes:0}},up:{status:'correct',progressBefore:{status:'retry',successes:2}}};
+ const records={two:{status:'retry',successes:0},five:{status:'retry',successes:0},one:{status:'retry',successes:0},up:{status:'retry',successes:3},other:{status:'known',successes:4}};
+ const entries=s.summarySessionModel(words.slice(0,4),results,records).entries;
+ const before=JSON.stringify(records),journey=s.summaryJourneyModel(entries,words,records);
+ assert.equal(journey.start,11);assert.equal(journey.end,7);
+ assert.equal(entries[0].after.level-entries[0].before.level,-1);
+ assert.equal(entries[1].after.level-entries[1].before.level,-4);
+ assert.equal(entries[2].after.level-entries[2].before.level,0);
+ assert.equal(s.summaryJourneyModel(entries,words,JSON.parse(before)).end,7);
+ assert.equal(s.summaryJourneyModel(entries,words,records).end,7);assert.equal(JSON.stringify(records),before);
+});
+test('twenty-slot segments keep a completed bar full and support reverse crossings',()=>{
+ const s=harness();
+ for(const [points,segment,filled] of [[0,0,0],[19,0,19],[20,0,20],[21,1,1],[40,1,20],[41,2,1],[20,0,20],[17,0,17],[-4,0,0]]){
+  const f=s.journeyFrame(points);assert.equal(f.segment,segment);assert.equal(f.filled,filled);
+ }
 });

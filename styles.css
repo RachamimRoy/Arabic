@@ -677,3 +677,23 @@ button{touch-action:manipulation}
 .summary-gain .summary-gain-card{position:relative;isolation:isolate;display:grid;place-items:center;width:57px;height:67px;border:2px solid var(--gain-color);border-radius:9px;background:#fff;color:var(--gain-color);font-size:32px;line-height:1}
 .summary-gain-card::before{content:"";position:absolute;inset:3px -5px -5px 3px;border:2px solid var(--gain-color);border-radius:9px;z-index:-2;transform:rotate(7deg);background:#fff}
 .summary-gain-card::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:7px;background:#fff}
+
+/* A twenty-step window onto progress across every lesson and list. */
+.summary-journey{margin:16px 8px 0}
+.journey-labels{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:14px;margin-bottom:7px}
+.journey-window{overflow:hidden;border-radius:7px;padding:3px 0}
+.journey-slots{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;direction:rtl;transition:transform .15s ease,opacity .15s ease}
+.journey-slot{height:19px;border-radius:4px;background:var(--line);transition:background .15s,box-shadow .15s,transform .15s}
+.journey-slot.is-filled{background:var(--blue)}
+.journey-slot.is-gaining{background:var(--yellow);box-shadow:0 0 9px #ffb80066;transform:scaleY(1.18)}
+.journey-slot.is-known-gain{background:var(--green);box-shadow:0 0 12px #14bd7877;transform:scaleY(1.25)}
+.journey-slot.is-losing{background:var(--red);transform:scaleY(.8)}
+.summary-journey[data-crossing="forward"] .journey-slots{transform:translateX(-28px);opacity:0}
+.summary-journey[data-crossing="back"] .journey-slots{transform:translateX(28px);opacity:0}
+.summary-journey[data-crossing="arriving"] .journey-slots{animation:journeySegmentIn .16s ease both}
+@keyframes journeySegmentIn{from{opacity:.25;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.summary-gain .summary-gain-card{border-width:3px;border-radius:10px;box-shadow:0 3px 0 var(--gain-color)}
+.summary-gain-card::before{display:none}
+.summary-gain-card::after{inset:auto;right:-1px;top:-1px;width:16px;height:16px;z-index:0;border-radius:0 6px 0 7px;background:var(--gain-color)}
+@media(max-width:360px){.journey-slots{gap:3px}.journey-slot{height:17px}}
+@media(prefers-reduced-motion:reduce){.journey-slots,.journey-slot{transition:none!important;animation:none!important}}
