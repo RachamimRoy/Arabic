@@ -661,3 +661,19 @@ button{touch-action:manipulation}
 .summary-mini.is-departing{z-index:5}
 .summary-mini.is-departing.leaving-left{transform:translate(-125%,-6px) rotate(-8deg);opacity:0}
 .summary-mini.is-departing.leaving-right{transform:translate(125%,-6px) rotate(8deg);opacity:0}
+
+/* Summary actions use explicit colors, independent of their sibling order. */
+.summary-page .nav-button.summary-continue{background:var(--blue);color:#fff;border:2px solid var(--blue);box-shadow:0 4px 0 var(--blue-shadow)}
+.summary-page .nav-button.summary-retry{background:#fff;color:var(--text);border:2px solid var(--line);box-shadow:0 4px 0 var(--shadow)}
+.summary-heading-row .summary-title{text-align:center;width:100%}
+.summary-mini-result{position:absolute;bottom:12px;left:14px}
+.summary-mini-result[hidden]{display:none!important}
+.summary-mini-result .result-icon{width:36px;height:36px;box-shadow:none;border-radius:50%;animation:summaryCheckIn .25s both}
+.summary-mini-result .result-icon svg{width:23px;height:23px}
+.summary-gain{--gain-color:var(--blue);gap:13px}
+.summary-gain.is-learning{--gain-color:var(--orange)}
+.summary-gain.is-known{--gain-color:var(--green)}
+.summary-gain.is-retry{--gain-color:var(--red)}
+.summary-gain .summary-gain-card{position:relative;isolation:isolate;display:grid;place-items:center;width:57px;height:67px;border:2px solid var(--gain-color);border-radius:9px;background:#fff;color:var(--gain-color);font-size:32px;line-height:1}
+.summary-gain-card::before{content:"";position:absolute;inset:3px -5px -5px 3px;border:2px solid var(--gain-color);border-radius:9px;z-index:-2;transform:rotate(7deg);background:#fff}
+.summary-gain-card::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:7px;background:#fff}

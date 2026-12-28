@@ -459,7 +459,7 @@ function summaryMiniCard(entry,next=false) {
     +(next?' aria-hidden="true"':' aria-label="'+escapeHtml(entry.word.w+' — '+entry.word.m.join(' / ')+', רמה '+entry.before.level)+'"')+'>'
     +'<span class="summary-mini-level"><span>'+entry.before.level+'</span></span>'
     +'<h3 class="summary-mini-ar" lang="ar" dir="rtl">'+escapeHtml(entry.word.w)+'</h3>'
-    +'<div class="summary-mini-he" dir="rtl">'+entry.word.m.map(escapeHtml).join(' / ')+'</div></article>';
+    +'<div class="summary-mini-he" dir="rtl">'+entry.word.m.map(escapeHtml).join(' / ')+'</div><span class="summary-mini-result" hidden></span></article>';
 }
 function renderSummaryDeck(model,index) {
   by('summaryDeck').innerHTML=model.queue.slice(index,index+3).map((entry,slot)=>
@@ -483,10 +483,9 @@ function advanceSummaryDeck(model,index,front) {
   front.classList.add('is-departing');
 }
 function summaryMetric(value,label,color) {
-  return '<div class="summary-gain is-'+color+'"><strong>'+value+'</strong><span>'+label+'</span></div>';
+  return '<div class="summary-gain is-'+color+'"><strong class="summary-gain-card">'+value+'</strong><span>'+label+'</span></div>';
 }
 function renderSummaryGains(model) {
-  by('summaryGainsPanel').querySelector('.summary-reveal-check').hidden=model.correct===0;
   let metrics=model.advanced?summaryMetric(model.advanced,'התקדמו','learning'):
     model.correct?summaryMetric(model.correct,'תשובות נכונות','correct'):'';
   if(model.newKnown)metrics+=summaryMetric(model.newKnown,'ידועות חדשות','known');
@@ -541,6 +540,9 @@ async function runSummaryReveal(model=summaryRevealModel,replay=false) {
     const entry=model.queue[summaryRevealIndex],front=by('summaryDeck').querySelector('.is-front');
     await wait(summaryRevealIndex?370:540);if(!current())return;
     front.dataset.wordProgress=entry.after.state;
+    const resultIcon=front.querySelector('.summary-mini-result');
+    resultIcon.innerHTML='<span class="result-icon '+(entry.failed?'is-wrong':'is-correct')+'" role="img" aria-label="'+(entry.failed?'תשובה שגויה או דילוג':'תשובה נכונה')+'">'+(entry.failed?CROSS_ICON:CHECK_ICON)+'</span>';
+    resultIcon.hidden=false;
     front.querySelector('.summary-mini-level span').textContent=entry.after.level;
     front.querySelector('.summary-mini-level').classList.add('is-changing');
     front.setAttribute('aria-label',entry.word.w+' — '+entry.word.m.join(' / ')+', רמה '+entry.after.level);
