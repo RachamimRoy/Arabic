@@ -227,7 +227,7 @@ function wordProgressColor(word) {
 }
 function renderLessonList(){by('lessonList').innerHTML=lessons.map(lesson=>{const list=lessonItems(lesson.sheet),s=getStats(list),pct=count=>s.all?count/s.all*100:0;return '<button class="lesson-card" type="button" data-lesson="'+escapeHtml(lesson.sheet)+'"><span class="lesson-copy"><strong>'+escapeHtml(lesson.title)+'</strong><span class="lesson-progress"><i class="known" style="width:'+pct(s.known)+'%"></i><i style="width:'+pct(s.orange)+'%;background:var(--orange)"></i><i class="retry" style="width:'+pct(s.red)+'%"></i><i class="unseen" style="width:'+pct(s.unseen)+'%"></i></span><span class="lesson-meta">'+lessonStatsHtml(s)+'</span></span><span class="lesson-arrow" aria-hidden="true">›</span></button>'}).join('');by('lessonList').querySelectorAll('[data-lesson]').forEach(button=>button.addEventListener('click',()=>showLesson(button.dataset.lesson)))}
 function renderFeatured(){stopAudio();const pool=lessonItems();if(!pool.length)return;if(featuredIndex===null||featuredIndex>=pool.length)featuredIndex=Math.floor(Math.random()*pool.length);const q=pool[featuredIndex];by('featuredCard').dataset.wordProgress=wordProgressColor(q);renderWordLevel(by('featuredCard'),q);setFavoriteButton(by('featuredFavorite'),q);by('featuredWord').textContent=q.w;by('featuredTranslit').textContent='('+q.tr+')';by('featuredMeaning').textContent=q.m.join(' / ');renderMetaTags(by('featuredMeta'), q.f, q);by('featuredSentence').innerHTML=q.s?highlightWord(q):'למילה הזאת עדיין לא נוסף משפט לדוגמה בגיליון.';setAudioButton(q,'featured')}
-function renderHome(){renderLessonList();renderHomeTags();updateCounts()}
+function renderHome(){renderLessonList();renderHomeTags();updateCounts();renderHomeJourney()}
 function renderHomeTags(){const tags=[...new Set(items.flatMap(q=>metaValues(q.f)))].sort((a,b)=>a.localeCompare(b,'he'));by('homeTagRows').innerHTML=tags.map(tag=>'<button class="meta-tag" type="button" data-tag="'+escapeHtml(tag)+'" aria-label="הצגת כל המילים עם התג '+escapeHtml(tag)+'">'+escapeHtml(tag)+'</button>').join('')}
 function changeFeatured(delta){const pool=lessonItems();if(activeView!=='lesson'||featuredTransitioning||pool.length<2)return;featuredTransitioning=true;const card=by('featuredCard'),outClass=delta>0?'swipe-out-next':'swipe-out-previous',inClass=delta>0?'swipe-in-next':'swipe-in-previous';card.classList.add(outClass);setTimeout(()=>{card.classList.remove(outClass);featuredIndex=(featuredIndex+delta+pool.length)%pool.length;renderFeatured();card.classList.add(inClass);setTimeout(()=>{card.classList.remove(inClass);featuredTransitioning=false},300)},280)}
 function cancelPageBackAnimation(){
@@ -247,7 +247,7 @@ function animatePageBack(navigate){
 function resetFeaturedCard(card){card.classList.remove('dragging','drag-dismiss');card.style.transition='';card.style.transform='';card.style.opacity=''}
 function finishFeaturedDrag(dx){const card=by('featuredCard'),pool=lessonItems();if(!pool.length){resetFeaturedCard(card);featuredTransitioning=false;return}featuredTransitioning=true;card.classList.remove('dragging');card.classList.add('drag-dismiss');card.style.transition='transform .22s ease-in,opacity .22s ease-in';card.style.transform=`translateX(${dx<0?'-125%':'125%'}) rotate(${dx<0?-5:5}deg)`;card.style.opacity='0';setTimeout(()=>{featuredIndex=(featuredIndex+(dx<0?1:-1)+pool.length)%pool.length;renderFeatured();card.style.transition='none';card.style.transform=`translateX(${dx<0?'75px':'-75px'})`;card.style.opacity='0';requestAnimationFrame(()=>requestAnimationFrame(()=>{card.style.transition='transform .28s ease-out,opacity .28s ease-out';card.style.transform='translateX(0)';card.style.opacity='1';setTimeout(()=>{resetFeaturedCard(card);featuredTransitioning=false},290)}))},220)}
 function cancelFeaturedDrag(){const card=by('featuredCard');card.classList.remove('dragging');card.style.transition='transform .22s ease-out,opacity .22s ease-out';card.style.transform='translateX(0) rotate(0)';card.style.opacity='1';setTimeout(()=>resetFeaturedCard(card),230)}
-function hidePages(){if(activeView!=='list')restorePageHeader();by('settingsButton').hidden=true;by('listBack').hidden=true;by('homePage').hidden=true;by('lessonPage').hidden=true;by('quizPage').hidden=true;by('summaryPage').hidden=true;by('listPage').hidden=true}
+function hidePages(){if(activeView!=='summary')cancelSummaryReveal();if(activeView!=='list')restorePageHeader();by('settingsButton').hidden=true;by('listBack').hidden=true;by('homePage').hidden=true;by('lessonPage').hidden=true;by('quizPage').hidden=true;by('summaryPage').hidden=true;by('listPage').hidden=true}
 function showHome(){closeAllDrawers();activeView='home';by('headerHomeButton').hidden=true;hidePages();by('settingsButton').hidden=false;by('homePage').hidden=false;renderHome()}
 function showLesson(key=selectedLesson){closeAllDrawers();selectedLesson=key;featuredIndex=null;activeView='lesson';by('headerHomeButton').hidden=false;by('settingsButton').hidden=true;hidePages();by('lessonPage').hidden=false;by('lessonTitle').textContent=lessonTitle();by('practiceButton').textContent=selectedLesson==='all'?'תרגול מכל המילים':'תרגול השיעור';updateCounts();renderFeatured();saveState()}
 function localDateKey(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d}
@@ -427,9 +427,286 @@ function summaryCopy(correct,total){
   if(correct>0)return{title:'כל תשובה נכונה היא צעד קדימה',message:'זה היה סט מאתגר, וזה בסדר. נעבור שוב על מה שעוד לא התיישב.'};
   return{title:'הסט הזה היה קשוח — ממשיכים מכאן',message:'גם ניסיון הוא חלק מהלמידה. עכשיו כבר ברור בדיוק על מה כדאי לחזור.'};
 }
-function animateSummaryNumber(element,from,to,duration=950){const start=performance.now(),change=to-from;function frame(now){const t=Math.min(1,(now-start)/duration),ease=1-Math.pow(1-t,3);element.textContent=Math.round(from+change*ease);if(t<1)requestAnimationFrame(frame)}requestAnimationFrame(frame)}
-function setSummaryProgress(start,current){const total=Math.max(1,current.all),parts=[['summaryProgressUnseen','unseen'],['summaryProgressRed','red'],['summaryProgressOrange','orange'],['summaryProgressKnown','known']];for(const [id,key] of parts){const segment=by(id),label=segment.querySelector('b'),from=Math.max(0,start[key]||0),to=Math.max(0,current[key]||0);segment.style.flexBasis=(from/total*100)+'%';segment.classList.toggle('is-empty',from===0);label.textContent=from;requestAnimationFrame(()=>requestAnimationFrame(()=>{segment.style.flexBasis=(to/total*100)+'%';segment.classList.toggle('is-empty',to===0);animateSummaryNumber(label,from,to)}))}}
-function showSummary(){completePracticeSession();saveState();activeView='summary';by('headerHomeButton').hidden=false;hidePages();by('summaryPage').hidden=false;const results=order.map(q=>sessionResults[itemKey(q)]||{status:'skipped'}),correct=results.filter(r=>r.status==='correct').length,mistakes=results.filter(r=>r.status!=='correct').length,copy=summaryCopy(correct,order.length),stats=getStats(),fallback={...stats,known:Math.min(sessionStartKnown,stats.known)},start=sessionStartStats||fallback;by('summaryTitle').textContent=copy.title;by('summaryMessage').textContent=copy.message;by('summaryStats').textContent=correct+' תשובות נכונות מתוך '+order.length;setSummaryProgress(start,stats);by('summaryList').innerHTML=order.map(q=>{const r=sessionResults[itemKey(q)]||{status:'skipped'},ok=r.status==='correct',icon=ok?CHECK_ICON:CROSS_ICON,key=escapeHtml(itemKey(q)),favorite=favorites.has(itemKey(q)),arabic=q.s?'<div class="list-sentence">'+highlightWord(q)+'</div>':'',hebrew=q.t?'<div class="muted list-translation">'+highlightHebrew(q)+'</div>':'',examples=arabic||hebrew?'<div class="list-row-examples">'+arabic+hebrew+'</div>':'';return '<div class="summary-row" data-word-progress="'+wordProgressColor(q)+'">'+wordLevelHtml(q)+'<div class="list-row-head"><div class="word-action-group card-action-group"><button class="favorite-toggle'+(favorite?' is-favorite':'')+'" type="button" data-favorite-id="'+key+'" aria-pressed="'+favorite+'" aria-label="'+(favorite?'הסרה מהמועדפים':'הוספה למועדפים')+'">'+STAR_ICON+'</button><button class="audio-button list-audio" type="button" hidden data-audio-id="'+key+'" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button></div><div class="list-row-top-content"><div class="list-line"><span class="list-word">'+escapeHtml(q.w)+'</span><span class="muted">('+escapeHtml(q.tr)+') — '+q.m.map(escapeHtml).join(' / ')+'</span></div>'+metaTagsHtml(q.f, q)+'</div></div>'+examples+'<div class="summary-row-result"><span class="result-icon '+(ok?'is-correct':'is-wrong')+'" role="img" aria-label="'+(ok?'תשובה נכונה':'תשובה שגויה או דילוג')+'">'+icon+'</span></div></div>'}).join('');loadListAudio(by('summaryList'),order);by('retryMistakesButton').textContent='חזרה על הטעויות ('+mistakes+')';by('summaryActions').classList.toggle('single',mistakes===0)}
+// Summary animation reads learning results; it never advances learning itself.
+let summaryRevealRun=0,summaryRevealModel=null,summaryRevealIndex=0;
+const completedSummaryReveals=new Set();
+function summaryRecordState(record) {
+  const count=Math.min(3,Math.max(0,Number(record?.successes)||0));
+  const state=record?.status==='known'?'known':!record||record.status==='unseen'?'unseen':count>0?'learning':'needs-review';
+  return {level:state==='known'?5:state==='unseen'?1:count+1,state};
+}
+function summarySessionModel(words,results,records) {
+  const entries=words.map(word=>{
+    const id=itemKey(word),result=results[id]||{status:'skipped'};
+    const after=summaryRecordState(records[id]);
+    const hasBefore=Object.hasOwn(result,'progressBefore');
+    // Older saved sessions without a snapshot cannot prove an increase.
+    const before=hasBefore?summaryRecordState(result.progressBefore):after;
+    const failed=result.status!=='correct';
+    return {word,id,before,after,failed,advanced:!failed&&hasBefore&&after.level>before.level,
+      newKnown:!failed&&hasBefore&&before.level<5&&after.level===5};
+  });
+  return {entries,queue:entries.filter(e=>e.advanced||e.failed),
+    advanced:entries.filter(e=>e.advanced).length,newKnown:entries.filter(e=>e.newKnown).length,
+    mistakes:entries.filter(e=>e.failed).length,correct:entries.filter(e=>!e.failed).length};
+}
+// Derived from current vocabulary progress; replaying a summary never earns points.
+function learningPointTotal(words,records) {
+  return [...new Set(words.map(itemKey))].reduce((sum,id)=>sum+summaryRecordState(records[id]).level-1,0);
+}
+function summaryJourneyModel(entries,words,records) {
+  const end=learningPointTotal(words,records);
+  const delta=entries.reduce((sum,e)=>sum+e.after.level-e.before.level,0);
+  return {start:Math.max(0,end-delta),end};
+}
+function journeyFrame(points) {
+  const total=Math.max(0,Math.floor(Number(points)||0));
+  return {total,segment:Math.floor(total/20),filled:total%20};
+}
+function renderHomeJourney() {
+  const frame=journeyFrame(learningPointTotal(items,progress)),bar=by('homeJourney'),star=by('homeJourneyStar');
+  if(!bar)return;
+  if(!star.querySelector('svg'))star.insertAdjacentHTML('afterbegin',STAR_ICON);
+  by('homeJourneyLevel').textContent=frame.segment+1;
+  by('homeJourneyFill').style.clipPath='inset(0 '+(100-frame.filled*5)+'% 0 0 round 10px)';
+  bar.setAttribute('aria-valuenow',frame.filled);
+  bar.setAttribute('aria-valuetext',frame.total+' צעדי למידה, לבל '+(frame.segment+1)+', '+frame.filled+' מתוך 20');
+}
+let summaryJourneyPoints=0,summaryJourneyColors=Array(20).fill('var(--blue)');
+function renderSummaryJourney(points,{reset=false,settled=false,frame=null}={}) {
+  frame=frame||journeyFrame(points);
+  if(reset||settled)summaryJourneyColors=Array(20).fill('var(--blue)');
+  summaryJourneyPoints=frame.total;
+  by('summaryJourneySegment').textContent=frame.segment+1;
+  const bar=by('summaryJourney'),fill=by('summaryJourneyFill'),losses=by('summaryJourneyLosses');
+  bar.setAttribute('aria-valuenow',frame.filled);
+  bar.setAttribute('aria-valuetext',frame.total+' צעדי למידה, לבל '+(frame.segment+1)+', '+frame.filled+' מתוך 20');
+  fill.style.clipPath='inset(0 '+(100-frame.filled*5)+'% 0 0 round 10px)';
+  fill.style.background='linear-gradient(to right,'+summaryJourneyColors.map((color,i)=>color+' '+i*5+'% '+(i+1)*5+'%').join(',')+')';
+  losses.style.background='linear-gradient(to right,'+summaryJourneyColors.map((color,i)=>(i>=frame.filled&&color==='var(--red)'?'var(--red)':'transparent')+' '+i*5+'% '+(i+1)*5+'%').join(',')+')';
+}
+async function animateSummaryJourney(entry,current) {
+  const delta=entry.after.level-entry.before.level;
+  if(!delta){
+    if(entry.failed){by('summaryJourney').classList.remove('is-error');by('summaryJourney').getBoundingClientRect();by('summaryJourney').classList.add('is-error')}
+    return;
+  }
+  const direction=Math.sign(delta),bar=by('summaryJourney'),star=by('summaryJourneyStar');
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  for(let step=0;step<Math.abs(delta);step++){
+    if(!current())return;
+    const before=journeyFrame(summaryJourneyPoints),after=journeyFrame(summaryJourneyPoints+direction);
+    if(direction>0&&after.segment>before.segment){
+      summaryJourneyColors[19]=entry.newKnown?'var(--green)':'var(--yellow)';
+      renderSummaryJourney(after.total,{frame:{...after,segment:before.segment,filled:20}});
+      await wait(230);if(!current())return;
+      await showSummaryLevelUp(before.segment+1,after.segment+1,current);if(!current())return;
+      bar.dataset.crossing='forward';
+      await wait(120);if(!current())return;
+      renderSummaryJourney(after.total,{reset:true});
+      bar.dataset.crossing='arriving';star.classList.remove('is-celebrating');
+      await wait(140);if(!current())return;
+      delete bar.dataset.crossing;
+    }else if(after.segment<before.segment){
+      bar.dataset.crossing='back';
+      await wait(120);if(!current())return;
+      summaryJourneyColors=Array(20).fill('var(--blue)');summaryJourneyColors[19]='var(--red)';
+      renderSummaryJourney(after.total);bar.dataset.crossing='arriving';
+      await wait(140);if(!current())return;
+      delete bar.dataset.crossing;
+    }else{
+      summaryJourneyColors[direction>0?after.filled-1:before.filled-1]=direction<0?'var(--red)':entry.newKnown?'var(--green)':'var(--yellow)';
+      renderSummaryJourney(after.total);
+      await wait(direction<0?90:180);if(!current())return;
+    }
+  }
+}
+
+function hideSummaryLevelUp() {
+  const overlay=by('summaryLevelUp');if(!overlay)return;
+  overlay.hidden=true;overlay.classList.remove('is-entered','is-closing','has-arrived');by('summaryLevelStar').classList.remove('is-swapping');
+  by('summaryLevelBurst').replaceChildren();by('summaryLevelBurst').classList.remove('is-bursting');
+}
+async function showSummaryLevelUp(before,after,current) {
+  if(!current())return;
+  const overlay=by('summaryLevelUp'),star=by('summaryLevelStar'),source=by('summaryJourneyStar').getBoundingClientRect();
+  star.innerHTML=STAR_ICON+'<strong>'+before+'</strong>';
+  star.style.setProperty('--level-origin-x',source.left+source.width/2-window.innerWidth/2+'px');star.style.setProperty('--level-origin-y',source.top+source.height/2-window.innerHeight/2+'px');
+  overlay.hidden=false;overlay.getBoundingClientRect();overlay.classList.add('is-entered');star.getBoundingClientRect();
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  await wait(400);if(!current())return;
+  overlay.classList.add('has-arrived');
+  star.querySelector('strong').textContent=after;
+  star.classList.add('is-swapping');
+  by('summaryJourneySegment').textContent=after;
+  await wait(180);if(!current())return;
+  const burst=by('summaryLevelBurst');
+  for(let i=0;i<52;i++){
+    const dot=document.createElement('i'),angle=i/52*Math.PI*2,radius=170+Math.random()*125;
+    dot.style.setProperty('--burst-x',Math.cos(angle)*radius+'px');dot.style.setProperty('--burst-y',Math.sin(angle)*radius+'px');
+    dot.style.background=['var(--yellow)','var(--blue)','var(--green)'][i%3];dot.style.width=dot.style.height=(8+Math.random()*6)+'px';
+    dot.style.setProperty('--burst-delay',Math.random()*90+'ms');burst.append(dot);
+  }
+  burst.getBoundingClientRect();burst.classList.add('is-bursting');
+  await wait(1200);if(!current())return;
+  overlay.classList.add('is-closing');
+  await wait(220);if(!current())return;
+  star.classList.remove('is-swapping');hideSummaryLevelUp();
+}
+async function flySummaryCharge(front,entry,current) {
+  if(!current())return;
+  const source=front.querySelector('.summary-mini-level').getBoundingClientRect();
+  const track=by('summaryJourneyFill').getBoundingClientRect();
+  const layer=by('summaryChargeLayer'),base=layer.getBoundingClientRect();
+  const filled=journeyFrame(summaryJourneyPoints).filled;
+  const particle=document.createElement('span');particle.className='summary-charge';
+  particle.style.background=entry.failed?'var(--red)':entry.newKnown?'var(--green)':'var(--yellow)';
+  particle.style.left=source.left+source.width/2-base.left+'px';particle.style.top=source.top+source.height/2-base.top+'px';
+  particle.style.setProperty('--charge-x',track.left+track.width*Math.min(1,(filled+(entry.failed?0:1))/20)-(source.left+source.width/2)+'px');
+  particle.style.setProperty('--charge-y',track.top+track.height/2-(source.top+source.height/2)+'px');
+  layer.append(particle);
+  await new Promise(resolve=>setTimeout(resolve,170));particle.remove();
+}
+function summaryMiniCard(entry,next=false) {
+  return '<article class="summary-mini '+(next?'is-next':'is-front')+'" data-word-progress="'+entry.before.state+'"'
+    +(next?' aria-hidden="true"':' aria-label="'+escapeHtml(entry.word.w+' — '+entry.word.m.join(' / ')+', רמה '+entry.before.level)+'"')+'>'
+    +'<span class="summary-mini-level"><span>'+entry.before.level+'</span></span>'
+    +'<h3 class="summary-mini-ar" lang="ar" dir="rtl">'+escapeHtml(entry.word.w)+'</h3>'
+    +'<div class="summary-mini-he" dir="rtl">'+entry.word.m.map(escapeHtml).join(' / ')+'</div><span class="summary-mini-result" hidden></span></article>';
+}
+function renderSummaryDeck(model,index) {
+  by('summaryCardCount').hidden=false;by('summaryCardCount').textContent=(index+1)+'/'+model.queue.length;
+  by('summaryDeck').innerHTML=model.queue.slice(index,index+3).map((entry,slot)=>
+    summaryMiniCard(entry,slot>0).replace('class="summary-mini ', 'data-summary-slot="'+slot+'" class="summary-mini ')).reverse().join('');
+}
+function advanceSummaryDeck(model,index,front) {
+  const deck=by('summaryDeck'),cards=[...deck.querySelectorAll('.summary-mini')];
+  const incoming=model.queue[index+3];
+  if(incoming){
+    deck.insertAdjacentHTML('afterbegin',summaryMiniCard(incoming,true).replace('class="summary-mini ', 'data-summary-slot="3" class="summary-mini '));
+    deck.firstElementChild.getBoundingClientRect();
+    deck.firstElementChild.dataset.summarySlot='2';
+  }
+  for(const card of cards){
+    if(card===front)continue;
+    const slot=Number(card.dataset.summarySlot)-1;
+    card.dataset.summarySlot=String(slot);
+    card.classList.toggle('is-front',slot===0);card.classList.toggle('is-next',slot>0);
+    if(slot===0)card.removeAttribute('aria-hidden');
+  }
+  front.classList.add('is-departing');
+}
+function summaryMetric(value,label,color) {
+  return '<div class="summary-gain is-'+color+'"><strong class="summary-gain-card">'+value+'</strong><span>'+label+'</span></div>';
+}
+function renderSummaryGains(model) {
+  let metrics=model.advanced?summaryMetric(model.advanced,'התקדמו','learning'):
+    model.correct?summaryMetric(model.correct,'תשובות נכונות','correct'):'';
+  if(model.newKnown)metrics+=summaryMetric(model.newKnown,'ידועות חדשות','known');
+  if(model.mistakes)metrics+=summaryMetric(model.mistakes,'לחזרה','retry');
+  by('summaryGains').innerHTML=metrics;
+}
+function cancelSummaryReveal() {
+  summaryRevealRun++;hideSummaryLevelUp();
+  by('summaryConfetti')?.replaceChildren();
+  if(by('summaryJourney'))delete by('summaryJourney').dataset.crossing;
+  by('summaryJourneyStar')?.classList.remove('is-celebrating');by('summaryJourneyConfetti')?.replaceChildren();
+  by('summaryChargeLayer')?.replaceChildren();by('summaryJourney')?.classList.remove('is-error');by('summaryDeck')?.classList.remove('is-preparing');
+}
+function showSummaryDetails() {
+  by('summaryPage').dataset.summaryStage='details';
+  by('summaryAnimation').hidden=true;by('summaryAnimation').classList.remove('is-exiting');
+  by('summaryDetails').hidden=false;
+  window.scrollTo({top:0,behavior:'instant'});
+}
+function openSummaryDetails() {
+  by('summaryDetailsButton').disabled=true;
+  if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){showSummaryDetails();return}
+  const run=summaryRevealRun;
+  by('summaryAnimation').classList.add('is-exiting');
+  setTimeout(()=>{if(run===summaryRevealRun&&activeView==='summary')showSummaryDetails()},260);
+}
+function finishSummaryReveal(immediate=false) {
+  cancelSummaryReveal();
+  by('summaryDeck').replaceChildren();
+  if(summaryRevealModel?.journey)renderSummaryJourney(summaryRevealModel.journey.end,{settled:true});
+  by('summaryCardCount').hidden=true;by('summaryCardCount').style.visibility='';
+  by('summaryReveal').classList.add('is-finished');
+  by('summaryGainsPanel').hidden=false;by('summaryGainsPanel').setAttribute('aria-hidden','false');
+  by('summaryDetails').hidden=true;
+  by('summarySkip').hidden=true;
+  by('summaryReplay').hidden=!summaryRevealModel?.queue.length;
+  if(sessionId)completedSummaryReveals.add(sessionId);
+  by('summaryDetailsButton').hidden=false;by('summaryDetailsButton').disabled=false;
+  if(immediate)showSummaryDetails();
+  if(summaryRevealModel)by('summaryLive').textContent=summaryRevealModel.advanced+' מילים התקדמו, '
+    +summaryRevealModel.newKnown+' ידועות חדשות, '+summaryRevealModel.mistakes+' לחזרה.';
+}
+function summaryCelebration(layerId='summaryConfetti') {
+  if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  const layer=by(layerId);layer.replaceChildren();
+  for(let i=0;i<65;i++){
+    const particle=document.createElement('i');particle.className='summary-confetti-piece';
+    particle.style.left=(7+Math.random()*86)+'%';particle.style.top=(10+Math.random()*25)+'%';
+    particle.style.background=['var(--green)','var(--blue)','#ffb800','#89e9be','var(--orange)'][i%5];
+    particle.style.width=(i%3?6:9)+'px';particle.style.height=(i%4?11:7)+'px';
+    particle.style.setProperty('--dx',(Math.random()-.5)*210+'px');
+    particle.style.setProperty('--dy',150+Math.random()*170+'px');
+    particle.style.setProperty('--spin',(Math.random()-.5)*1000+'deg');
+    particle.style.setProperty('--duration',(1300+Math.random()*450)/1.35+'ms');
+    particle.style.setProperty('--delay',Math.random()*200/1.35+'ms');layer.append(particle);
+  }
+}
+async function runSummaryReveal(model=summaryRevealModel,replay=false) {
+  cancelSummaryReveal();
+  if(!model)return;
+  summaryRevealModel=model;summaryRevealIndex=0;
+  by('summaryPage').dataset.summaryStage='animation';by('summaryDetailsButton').hidden=true;by('summaryDetailsButton').disabled=false;
+  by('summaryAnimation').hidden=false;by('summaryAnimation').classList.remove('is-exiting');
+  by('summaryDetails').hidden=true;window.scrollTo({top:0,behavior:'instant'});
+  model.journey=summaryJourneyModel(model.entries,items,progress);
+  by('summaryGainsPanel').hidden=true;
+  by('summaryReveal').classList.remove('is-finished','is-uncovering');
+  by('summaryJourneyStar').querySelector('svg')?.remove();by('summaryJourneyStar').insertAdjacentHTML('afterbegin',STAR_ICON);
+  renderSummaryGains(model);
+  renderSummaryJourney(model.journey.start,{reset:true});
+  if(!model.queue.length||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||(!replay&&completedSummaryReveals.has(sessionId))){finishSummaryReveal(true);return}
+  const run=summaryRevealRun;
+  const wait=duration=>new Promise(resolve=>setTimeout(resolve,duration));
+  const current=()=>run===summaryRevealRun&&activeView==='summary';
+  by('summaryReveal').classList.remove('is-finished','is-uncovering');
+  by('summaryGainsPanel').hidden=true;by('summaryGainsPanel').setAttribute('aria-hidden','true');
+  by('summaryDetails').hidden=true;by('summarySkip').hidden=false;by('summaryReplay').hidden=true;
+  by('summaryLive').textContent='';renderSummaryDeck(model,0);
+  by('summaryDeck').classList.add('is-preparing');by('summaryCardCount').style.visibility='hidden';
+  await wait(500);if(!current())return;
+  by('summaryDeck').classList.remove('is-preparing');by('summaryCardCount').style.visibility='';
+  await wait(800);if(!current())return;
+  while(summaryRevealIndex<model.queue.length){
+    const entry=model.queue[summaryRevealIndex],front=by('summaryDeck').querySelector('.is-front');
+    await wait(120);if(!current())return;
+    front.dataset.wordProgress=entry.after.state;
+    const resultIcon=front.querySelector('.summary-mini-result');
+    resultIcon.innerHTML='<span class="result-icon '+(entry.failed?'is-wrong':'is-correct')+'" role="img" aria-label="'+(entry.failed?'תשובה שגויה או דילוג':'תשובה נכונה')+'">'+(entry.failed?CROSS_ICON:CHECK_ICON)+'</span>';
+    resultIcon.hidden=false;
+    front.querySelector('.summary-mini-level span').textContent=entry.after.level;
+    front.querySelector('.summary-mini-level').classList.add('is-changing');
+    front.setAttribute('aria-label',entry.word.w+' — '+entry.word.m.join(' / ')+', רמה '+entry.after.level);
+    by('summaryLive').textContent=entry.word.m.join(' / ')+(entry.failed?' — לחזרה, רמה '+entry.after.level:' — עלתה לרמה '+entry.after.level);
+    if(entry.newKnown)summaryCelebration();
+    await flySummaryCharge(front,entry,current);if(!current())return;
+    await Promise.all([wait(entry.newKnown?450:370),animateSummaryJourney(entry,current)]);if(!current())return;
+    // Promote the next DOM card explicitly; don't retain hidden animation layers on mobile.
+    if(summaryRevealIndex===model.queue.length-1){by('summaryGainsPanel').hidden=false;by('summaryGainsPanel').setAttribute('aria-hidden','false');by('summaryReveal').classList.add('is-uncovering')}
+    front.getBoundingClientRect();advanceSummaryDeck(model,summaryRevealIndex,front);front.classList.add(entry.failed?'leaving-right':'leaving-left');
+    await wait(280);if(!current())return;
+    front.remove();summaryRevealIndex++;
+    if(summaryRevealIndex<model.queue.length)by('summaryCardCount').textContent=(summaryRevealIndex+1)+'/'+model.queue.length;
+  }
+  if(current())finishSummaryReveal();
+}
+
+function showSummary(){cancelSummaryReveal();stopAudio();completePracticeSession();saveState();activeView='summary';by('headerHomeButton').hidden=false;hidePages();by('summaryPage').hidden=false;const results=order.map(q=>sessionResults[itemKey(q)]||{status:'skipped'}),correct=results.filter(r=>r.status==='correct').length,mistakes=results.filter(r=>r.status!=='correct').length,copy=summaryCopy(correct,order.length);by('summaryTitle').textContent=copy.title;by('summaryStats').textContent=correct+' תשובות נכונות מתוך '+order.length;by('summaryList').innerHTML=order.map(q=>{const r=sessionResults[itemKey(q)]||{status:'skipped'},ok=r.status==='correct',icon=ok?CHECK_ICON:CROSS_ICON,key=escapeHtml(itemKey(q)),favorite=favorites.has(itemKey(q)),arabic=q.s?'<div class="list-sentence">'+highlightWord(q)+'</div>':'',hebrew=q.t?'<div class="muted list-translation">'+highlightHebrew(q)+'</div>':'',examples=arabic||hebrew?'<div class="list-row-examples">'+arabic+hebrew+'</div>':'';return '<div class="summary-row" data-word-progress="'+wordProgressColor(q)+'">'+wordLevelHtml(q)+'<div class="list-row-head"><div class="word-action-group card-action-group"><button class="favorite-toggle'+(favorite?' is-favorite':'')+'" type="button" data-favorite-id="'+key+'" aria-pressed="'+favorite+'" aria-label="'+(favorite?'הסרה מהמועדפים':'הוספה למועדפים')+'">'+STAR_ICON+'</button><button class="audio-button list-audio" type="button" hidden data-audio-id="'+key+'" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button></div><div class="list-row-top-content"><div class="list-line"><span class="list-word">'+escapeHtml(q.w)+'</span><span class="muted">('+escapeHtml(q.tr)+') — '+q.m.map(escapeHtml).join(' / ')+'</span></div>'+metaTagsHtml(q.f, q)+'</div></div>'+examples+'<div class="summary-row-result"><span class="result-icon '+(ok?'is-correct':'is-wrong')+'" role="img" aria-label="'+(ok?'תשובה נכונה':'תשובה שגויה או דילוג')+'">'+icon+'</span></div></div>'}).join('');loadListAudio(by('summaryList'),order);by('retryMistakesButton').textContent='חזרה על הטעויות ('+mistakes+')';by('summaryActions').hidden=false;by('retryMistakesButton').hidden=mistakes===0;runSummaryReveal(summarySessionModel(order,sessionResults,progress))}
 function showQuiz(){activeView='quiz';by('headerHomeButton').hidden=false;by('settingsButton').hidden=true;hidePages();by('quizPage').hidden=false}
 
 function clearDrawerDragStyles(){const drawer=by('drawer'),overlay=by('drawerOverlay');drawer.classList.remove('dragging');drawer.style.transition='';drawer.style.transform='';overlay.style.transition='';overlay.style.opacity=''}
@@ -563,12 +840,16 @@ function installAppNavigation() {
     if(isBack&&changesPage&&!event.hasUAVisualTransition)animatePageBack(()=>restoreAppNavigation(state));
     else{cancelPageBackAnimation();restoreAppNavigation(state)}
   });
-  window.addEventListener('pagehide',rememberAppScroll);
+  window.addEventListener('pagehide',()=>{rememberAppScroll();cancelSummaryReveal()});
 }
 installAppNavigation();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&activeView==='summary'&&summaryRevealModel)finishSummaryReveal(true)});
 
 by('retryMistakesButton').addEventListener('click',buildMistakeReview);
-by('checkButton').addEventListener('pointerdown',e=>{e.preventDefault();if(!by('checkButton').disabled)checkAnswer(e)});by('checkButton').addEventListener('click',e=>{if(!by('checkButton').disabled)checkAnswer(e)});by('word').addEventListener('keydown',e=>{if(e.key==='Enter'&&!by('checkButton').disabled){e.preventDefault();checkAnswer(e)}});by('nextButton').addEventListener('click',nextWord);by('previousButton').addEventListener('click',previousWord);by('continueButton').addEventListener('click',()=>buildSession(sessionFilter));by('practiceButton').addEventListener('click',()=>{if(order.length&&sessionLesson===selectedLesson&&sessionFilter==='all'&&Object.keys(sessionResults).length<order.length){showQuiz();draw()}else buildSession('all')});by('listPractice').addEventListener('click',()=>buildSession(activeListType));by('allLessonsButton').addEventListener('click',()=>showLesson('all'));by('homeButton').addEventListener('click',showHome);by('menuButton').addEventListener('click',openMenu);by('closeMenu').addEventListener('pointerdown',e=>{e.stopPropagation();closeMenu()});by('closeMenu').addEventListener('click',closeMenu);by('drawerOverlay').addEventListener('click',closeMenu);by('resetProgress').addEventListener('click',resetAll);by('listBack').addEventListener('click',navigateAppBack);document.querySelectorAll('[data-list]').forEach(b=>b.addEventListener('click',()=>{selectedLesson='all';showList(b.dataset.list)}));document.querySelectorAll('[data-home-list]').forEach(b=>b.addEventListener('click',()=>showList(b.dataset.homeList)));by('autoPlayButton').addEventListener('click',()=>setAutoPlay(!autoPlayOn));
+by('summarySkip').addEventListener('click',()=>finishSummaryReveal(true));
+by('summaryDetailsButton').addEventListener('click',openSummaryDetails);
+by('summaryReplay').addEventListener('click',()=>runSummaryReveal(summaryRevealModel,true));
+by('checkButton').addEventListener('pointerdown',e=>{e.preventDefault();if(!by('checkButton').disabled)checkAnswer(e)});by('checkButton').addEventListener('click',e=>{if(!by('checkButton').disabled)checkAnswer(e)});by('word').addEventListener('keydown',e=>{if(e.key==='Enter'&&!by('checkButton').disabled){e.preventDefault();checkAnswer(e)}});by('nextButton').addEventListener('click',nextWord);by('previousButton').addEventListener('click',previousWord);by('continueButton').addEventListener('click',()=>buildSession(sessionFilter));by('continueBottomButton').addEventListener('click',()=>buildSession(sessionFilter));by('practiceButton').addEventListener('click',()=>{if(order.length&&sessionLesson===selectedLesson&&sessionFilter==='all'&&Object.keys(sessionResults).length<order.length){showQuiz();draw()}else buildSession('all')});by('listPractice').addEventListener('click',()=>buildSession(activeListType));by('allLessonsButton').addEventListener('click',()=>showLesson('all'));by('homeButton').addEventListener('click',showHome);by('menuButton').addEventListener('click',openMenu);by('closeMenu').addEventListener('pointerdown',e=>{e.stopPropagation();closeMenu()});by('closeMenu').addEventListener('click',closeMenu);by('drawerOverlay').addEventListener('click',closeMenu);by('resetProgress').addEventListener('click',resetAll);by('listBack').addEventListener('click',navigateAppBack);document.querySelectorAll('[data-list]').forEach(b=>b.addEventListener('click',()=>{selectedLesson='all';showList(b.dataset.list)}));document.querySelectorAll('[data-home-list]').forEach(b=>b.addEventListener('click',()=>showList(b.dataset.homeList)));by('autoPlayButton').addEventListener('click',()=>setAutoPlay(!autoPlayOn));
 
 by('drawer').addEventListener('pointerdown',e=>{if(!e.isPrimary||e.target.closest('input,a,button'))return;drawerPointerStart={x:e.clientX,y:e.clientY,dx:0,pointerId:e.pointerId,dragging:false,cancelled:false};try{by('drawer').setPointerCapture(e.pointerId)}catch{}});
 by('drawer').addEventListener('pointermove',e=>{const drag=drawerPointerStart;if(!drag||drag.pointerId!==e.pointerId||drag.cancelled)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.dx=Math.max(0,dx);if(!drag.dragging){if(Math.abs(dx)<7&&Math.abs(dy)<7)return;if(Math.abs(dy)>Math.abs(dx)||dx<0){drag.cancelled=true;return}drag.dragging=true;by('drawer').classList.add('dragging')}if(drag.dragging){e.preventDefault();e.stopPropagation();const drawer=by('drawer'),ratio=Math.min(1,drag.dx/drawer.offsetWidth);drawer.style.transform=`translateX(${drag.dx}px)`;by('drawerOverlay').style.opacity=String(1-ratio*.8)}});

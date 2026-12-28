@@ -611,3 +611,173 @@ button{touch-action:manipulation}
 .swipe-practice .flip-card-back :is(.word, .sentence) {
   font-family: "Fredoka", "Google Sans", Arial, sans-serif !important;
 }
+
+/* Staging set reveal: real per-word changes, isolated from learning state. */
+.summary-page .summary-heading-row{display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:4px 0 16px;margin:0 4px 10px}
+.summary-heading-row .summary-title{font-size:27px;line-height:1.2;flex:1;min-width:0}
+.summary-heading-row .summary-continue{flex:0 0 auto;width:100%;min-height:48px;padding:10px 17px;margin:0;font-size:17px;white-space:nowrap}
+.summary-reveal{--reveal-pace:1.4;position:relative;height:235px;margin:0 18px;isolation:isolate;overflow:visible}
+.summary-gains-panel{position:absolute;inset:0 0 25px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;z-index:0;visibility:visible}
+.summary-reveal.is-finished .summary-gains-panel{visibility:visible}
+.summary-reveal-check{display:block;width:51px;height:51px;color:var(--green);margin-bottom:22px}
+.summary-reveal-check svg{width:100%;height:100%}
+.summary-gains{display:flex;gap:28px;justify-content:center;align-items:flex-start}
+.summary-gain{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+.summary-gain strong{font-size:42px;font-weight:600;line-height:1.1;direction:ltr}
+.summary-gain span{font-size:15px;color:var(--muted);max-width:78px;line-height:1.15}
+.summary-gain.is-learning strong{color:var(--orange)}
+.summary-gain.is-known strong{color:var(--green)}
+.summary-gain.is-retry strong{color:var(--red)}
+.summary-gain.is-correct strong{color:var(--blue)}
+.summary-reveal.is-finished .summary-reveal-check{animation:summaryCheckIn .34s both}
+.summary-reveal.is-uncovering .summary-gain{animation:summaryStatIn .27s both}
+.summary-reveal.is-uncovering .summary-gain:nth-child(2){animation-delay:70ms}
+.summary-reveal.is-uncovering .summary-gain:nth-child(3){animation-delay:140ms}
+.summary-deck{position:absolute;inset:0;z-index:2;overflow:visible}
+.summary-mini,.summary-stack-sheet{--summary-state:var(--unseen-progress);position:absolute;top:0;left:0;right:0;height:210px;border:2px solid var(--summary-state);border-radius:18px;background:#fff;box-shadow:0 5px 0 var(--summary-state)}
+.summary-mini[data-word-progress="learning"],.summary-stack-sheet[data-word-progress="learning"]{--summary-state:var(--orange)}
+.summary-mini[data-word-progress="known"],.summary-stack-sheet[data-word-progress="known"]{--summary-state:var(--green)}
+.summary-mini[data-word-progress="needs-review"],.summary-stack-sheet[data-word-progress="needs-review"]{--summary-state:var(--red)}
+.summary-stack-sheet{transform:translate(14px,16px);z-index:1}
+.summary-mini{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:42px 16px 16px;overflow:hidden;transition:border-color .2s,box-shadow .2s}
+.summary-mini.is-next{transform:translate(7px,8px);z-index:2}
+.summary-mini.is-front{transform:translate(0,0);opacity:1;z-index:3;transition:transform calc(390ms / var(--reveal-pace)) cubic-bezier(.45,0,.8,.3),opacity calc(390ms / var(--reveal-pace)) ease-in,border-color .2s,box-shadow .2s}
+.summary-mini.leaving-left{transform:translate(-125%,-6px) rotate(-8deg);opacity:0}
+.summary-mini.leaving-right{transform:translate(125%,-6px) rotate(8deg);opacity:0}
+.summary-mini-level{position:absolute;right:-1px;top:-1px;width:54px;height:54px;border-radius:0 16px 0 20px;display:grid;place-items:center;font-size:31px;font-weight:600;line-height:1;background:var(--summary-state);transition:background .2s;color:var(--text)}
+.summary-mini[data-word-progress="known"] .summary-mini-level,.summary-mini[data-word-progress="needs-review"] .summary-mini-level{color:#fff}
+.summary-mini-level span{display:block}
+.summary-mini-level.is-changing span{animation:summaryLevelPop calc(430ms / var(--reveal-pace)) both}
+.summary-mini .summary-mini-ar{font-family:"Google Sans",Arial,sans-serif!important;font-size:48px;font-weight:600;line-height:1.4;margin:0 0 5px;text-align:center}
+.summary-mini-he{font-size:24px;color:var(--muted);line-height:1.3;text-align:center;overflow-wrap:anywhere}
+.summary-reveal-controls{display:flex;justify-content:flex-start;align-items:center;margin:12px 4px 0;min-height:40px}
+.summary-text-button{background:transparent;border:0;color:var(--muted);font-family:inherit;font-size:15px;padding:10px 0;cursor:pointer}
+.summary-text-button[hidden],.summary-details[hidden]{display:none!important}
+.summary-details{margin-top:22px;padding-top:0;border-top:0}
+.summary-list-title{font-size:21px;margin:0 4px 13px;font-weight:600}
+.summary-details .summary-stats{font-size:15px!important;color:var(--muted)}
+.summary-page .summary-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.summary-actions:has(.summary-retry[hidden]){grid-template-columns:1fr}
+.summary-retry[hidden]{display:none!important}
+.summary-confetti{position:absolute;inset:-35px -8px -20px;pointer-events:none;z-index:20;overflow:visible}
+.summary-confetti-piece{position:absolute;display:block;width:7px;height:10px;border-radius:2px;opacity:0;animation:summaryConfettiFall var(--duration) cubic-bezier(.15,.55,.4,1) var(--delay) both}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@keyframes summaryLevelPop{0%{opacity:0;transform:translateY(9px) scale(.7)}60%{opacity:1;transform:translateY(0) scale(1.3)}100%{opacity:1;transform:scale(1)}}
+@keyframes summaryCheckIn{0%{opacity:0;transform:scale(.6)}65%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+@keyframes summaryStatIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes summaryConfettiFall{0%{opacity:0;transform:translate(0,-20px) rotate(0)}10%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--spin))}}
+@media(max-width:560px){.summary-mini .summary-mini-ar{font-size:46px}.summary-heading-row .summary-title{font-size:27px}}
+@media(max-width:360px){.summary-mini .summary-mini-ar{font-size:40px}.summary-mini-he{font-size:22px}.summary-heading-row .summary-title{font-size:24px}.summary-heading-row .summary-continue{padding:9px 13px}.summary-gains{gap:23px}.summary-gain span{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.summary-reveal *{transition:none!important;animation:none!important}.summary-confetti{display:none}}
+
+.summary-reveal-check[hidden]{display:none!important}
+
+/* Keep surviving cards in the DOM while the whole stack moves forward. */
+.summary-mini{transition:transform calc(390ms / var(--reveal-pace)) cubic-bezier(.25,.7,.25,1),opacity calc(390ms / var(--reveal-pace)),border-color .2s,box-shadow .2s}
+.summary-mini[data-summary-slot="0"]{transform:translate(0,0);z-index:4;opacity:1}
+.summary-mini[data-summary-slot="1"]{transform:translate(6px,7px);z-index:3;opacity:1}
+.summary-mini[data-summary-slot="2"]{transform:translate(12px,14px);z-index:2;opacity:1}
+.summary-mini[data-summary-slot="3"]{transform:translate(18px,24px);z-index:1;opacity:0}
+.summary-mini.is-departing{z-index:5}
+.summary-mini.is-departing.leaving-left{transform:translate(-125%,-6px) rotate(-8deg);opacity:0}
+.summary-mini.is-departing.leaving-right{transform:translate(125%,-6px) rotate(8deg);opacity:0}
+
+/* Summary actions use explicit colors, independent of their sibling order. */
+.summary-page .nav-button.summary-continue{background:var(--blue);color:#fff;border:2px solid var(--blue);box-shadow:0 4px 0 var(--blue-shadow)}
+.summary-page .nav-button.summary-retry{background:#fff;color:var(--text);border:2px solid var(--line);box-shadow:0 4px 0 var(--shadow)}
+.summary-heading-row .summary-title{text-align:center;width:100%}
+.summary-mini-result{position:absolute;bottom:12px;left:14px}
+.summary-mini-result[hidden]{display:none!important}
+.summary-mini-result .result-icon{width:36px;height:36px;box-shadow:none;border-radius:50%;animation:summaryCheckIn .25s both}
+.summary-mini-result .result-icon svg{width:23px;height:23px}
+.summary-gain{--gain-color:var(--blue);gap:13px}
+.summary-gain.is-learning{--gain-color:var(--orange)}
+.summary-gain.is-known{--gain-color:var(--green)}
+.summary-gain.is-retry{--gain-color:var(--red)}
+.summary-gain .summary-gain-card{position:relative;isolation:isolate;display:grid;place-items:center;width:57px;height:67px;border:2px solid var(--gain-color);border-radius:9px;background:#fff;color:var(--gain-color);font-size:32px;line-height:1}
+.summary-gain-card::before{content:"";position:absolute;inset:3px -5px -5px 3px;border:2px solid var(--gain-color);border-radius:9px;z-index:-2;transform:rotate(7deg);background:#fff}
+.summary-gain-card::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:7px;background:#fff}
+
+
+/* Continuous left-to-right progress; colors persist until the reveal settles. */
+.summary-card-count{margin:0 0 9px;text-align:center;font-size:18px;font-weight:600;color:var(--muted)}
+.summary-card-count[hidden]{display:none!important}
+.summary-journey{position:relative;display:flex;direction:ltr;align-items:center;gap:13px;margin:16px 8px 0;min-height:61px}
+.journey-level{position:relative;flex:0 0 61px;width:61px;height:61px;display:grid;place-items:center;z-index:2;transform-origin:center;transition:transform .25s}
+.journey-level svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--yellow)}
+.journey-level strong{position:relative;font-size:22px;font-weight:600;line-height:1;padding-top:3px}
+.journey-level.is-celebrating{animation:journeyLevelUp .9s ease both}
+.journey-window{flex:1;overflow:hidden;padding:7px 0;direction:ltr}
+.journey-track{position:relative;height:20px;border-radius:10px;background:var(--line);overflow:hidden;transition:transform .18s,opacity .18s;isolation:isolate}
+.journey-fill{position:absolute;left:0;top:0;height:100%;width:100%;border-radius:10px;background:var(--blue);clip-path:inset(0 100% 0 0 round 10px);transition:clip-path .18s cubic-bezier(.2,.65,.3,1);z-index:2}
+.journey-losses{position:absolute;inset:0;z-index:1;transition:opacity .3s}
+.summary-journey[data-crossing="forward"] .journey-track{transform:translateX(-35px);opacity:0}
+.summary-journey[data-crossing="back"] .journey-track{transform:translateX(35px);opacity:0}
+.summary-journey[data-crossing="arriving"] .journey-track{animation:journeySegmentIn .22s ease both}
+@keyframes journeySegmentIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes journeyLevelUp{0%{transform:scale(1)}35%{transform:scale(1.55) rotate(-9deg)}65%{transform:scale(1.55) rotate(7deg)}100%{transform:scale(1)}}
+.summary-gain .summary-gain-card{width:76px;height:53px;border-width:3px;border-radius:10px;box-shadow:0 3px 0 var(--gain-color)}
+.summary-gain-card::before{display:none}
+.summary-gain-card::after{inset:auto;right:-1px;top:-1px;width:16px;height:16px;z-index:0;border-radius:0 6px 0 7px;background:var(--gain-color)}
+@media(max-width:360px){.summary-gain .summary-gain-card{width:67px;height:49px}.summary-gains{gap:20px}}
+@media(prefers-reduced-motion:reduce){.journey-track,.journey-fill,.journey-level{transition:none!important;animation:none!important}}
+
+.summary-page{position:relative}
+.summary-gains-panel[hidden]{display:none!important}
+.summary-deck{transition:opacity .14s ease}
+.summary-deck.is-preparing{opacity:0;visibility:hidden}
+.summary-charge-layer{position:absolute;inset:0;pointer-events:none;z-index:22;overflow:visible}
+.summary-charge{position:absolute;width:13px;height:13px;border-radius:50%;margin:-6px;box-shadow:0 0 12px currentColor;animation:summaryChargeFlight .17s cubic-bezier(.45,.05,.8,.6) both}
+@keyframes summaryChargeFlight{0%{opacity:1;transform:translate(0,0) scale(1.2)}80%{opacity:1}100%{opacity:.5;transform:translate(var(--charge-x),var(--charge-y)) scale(.65)}}
+.summary-journey.is-error .journey-track{animation:journeyError .36s ease}
+@keyframes journeyError{0%,100%{box-shadow:inset 0 0 0 0 var(--red)}40%{box-shadow:inset 0 0 0 3px var(--red)}}
+@media(prefers-reduced-motion:reduce){.summary-charge{display:none}.summary-deck{transition:none!important}}
+
+/* The counter retains its height when the last card reveals the gains. */
+.summary-card-count[hidden]{display:block!important;visibility:hidden}
+.summary-level-up{position:fixed;inset:0;z-index:90;pointer-events:none;opacity:1;transition:opacity .22s}
+.summary-level-up[hidden]{display:none!important}
+.summary-level-backdrop{position:absolute;inset:0;background:rgba(255,255,255,.78);backdrop-filter:blur(2px);opacity:0;transition:opacity .35s}
+.summary-level-up.is-entered .summary-level-backdrop{opacity:1}
+.summary-level-star{z-index:1;position:absolute;width:61px;height:61px;transform:translate(-50%,-50%);display:grid;place-items:center;transition:left .4s cubic-bezier(.2,.7,.3,1),top .4s cubic-bezier(.2,.7,.3,1),width .4s,height .4s}
+.summary-level-star svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--yellow)}
+.summary-level-star strong{position:relative;font-size:22px;line-height:1;padding-top:6px;transition:font-size .4s}
+.summary-level-up.is-entered .summary-level-star{left:50%!important;top:50%!important;width:180px;height:180px}
+.summary-level-up.is-entered .summary-level-star strong{font-size:60px}
+.summary-level-star.is-swapping strong{animation:summaryLevelPop .4s both}
+.summary-level-burst{z-index:2;position:absolute;left:50%;top:50%;width:0;height:0}
+.summary-level-burst i{position:absolute;width:11px;height:11px;margin:-5px;border-radius:50%;opacity:0;box-shadow:0 1px 3px #0002}
+.summary-level-burst.is-bursting i{animation:summaryLevelBurst 1.1s cubic-bezier(.12,.6,.25,1) var(--burst-delay) both}
+.summary-level-up.is-closing{opacity:0}
+@keyframes summaryLevelBurst{0%{transform:translate(calc(var(--burst-x)*.35),calc(var(--burst-y)*.35)) scale(.7);opacity:1}8%{opacity:1}70%{opacity:1}100%{transform:translate(var(--burst-x),var(--burst-y)) scale(.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){.summary-level-up{display:none!important}}
+
+/* Animation and the complete word review occupy separate summary screens. */
+.summary-animation{opacity:1;transform:translateY(0);transition:opacity .26s ease,transform .26s ease}
+.summary-animation.is-exiting{opacity:0;transform:translateY(-12px)}
+.summary-animation[hidden],.summary-details[hidden]{display:none!important}
+.summary-page[data-summary-stage="animation"] #continueButton{display:none!important}
+.summary-page[data-summary-stage="details"] .summary-details{margin-top:14px;animation:summaryDetailsEnter .3s ease both}
+.summary-results-controls{display:flex;justify-content:flex-start;margin-bottom:12px}
+@keyframes summaryDetailsEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.summary-animation{transition:none!important}.summary-page[data-summary-stage="details"] .summary-details{animation:none!important}}
+
+/* Bring the deck in as one group; don't pop individual card layers into view. */
+.summary-deck{transform:translateX(0);transition:transform .42s cubic-bezier(.2,.7,.25,1),opacity .22s ease}
+.summary-deck.is-preparing{transform:translateX(110%);opacity:0;visibility:hidden}
+.summary-details-button{display:block;width:100%;margin:24px 0 4px}
+.summary-details-button[hidden]{display:none!important}
+.home-journey{margin:4px 4px 14px}
+.home-journey .journey-fill{background:var(--blue)}
+@media(prefers-reduced-motion:reduce){.summary-deck{transition:none!important;transform:none!important}}
+
+/* Keep the celebration centered even if the first transition frame is skipped. */
+.summary-level-star{left:50%;top:50%;width:180px;height:180px;transition:none}
+.summary-level-star strong{font-size:60px;transition:none}
+.summary-level-up.is-entered .summary-level-star{animation:summaryStarArrive .4s cubic-bezier(.2,.7,.3,1) both}
+.summary-level-backdrop{opacity:1;transition:none;animation:summaryBackdropIn .35s ease both}
+@keyframes summaryStarArrive{from{transform:translate(calc(-50% + var(--level-origin-x)),calc(-50% + var(--level-origin-y))) scale(.34)}to{transform:translate(-50%,-50%) scale(1)}}
+@keyframes summaryBackdropIn{from{opacity:0}to{opacity:1}}
+
+.summary-level-up.has-arrived .summary-level-star{animation:none;transform:translate(-50%,-50%)}
+.summary-level-up.has-arrived .summary-level-backdrop{animation:none;opacity:1}
