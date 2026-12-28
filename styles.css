@@ -596,8 +596,8 @@ button{touch-action:manipulation}
 .summary-page .summary-heading-row{display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:4px 0 16px;margin:0 4px 10px}
 .summary-heading-row .summary-title{font-size:27px;line-height:1.2;flex:1;min-width:0}
 .summary-heading-row .summary-continue{flex:0 0 auto;width:100%;min-height:48px;padding:10px 17px;margin:0;font-size:17px;white-space:nowrap}
-.summary-reveal{--reveal-pace:1.35;position:relative;height:235px;margin:0 18px 0 4px;isolation:isolate;overflow:visible}
-.summary-gains-panel{position:absolute;inset:0 0 25px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;z-index:0;visibility:hidden}
+.summary-reveal{--reveal-pace:1.85;position:relative;height:235px;margin:0 18px 0 4px;isolation:isolate;overflow:visible}
+.summary-gains-panel{position:absolute;inset:0 0 25px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;z-index:0;visibility:visible}
 .summary-reveal.is-finished .summary-gains-panel{visibility:visible}
 .summary-reveal-check{display:block;width:51px;height:51px;color:var(--green);margin-bottom:22px}
 .summary-reveal-check svg{width:100%;height:100%}
@@ -689,7 +689,7 @@ button{touch-action:manipulation}
 .journey-level.is-celebrating{animation:journeyLevelUp .9s ease both}
 .journey-window{flex:1;overflow:hidden;padding:7px 0;direction:ltr}
 .journey-track{position:relative;height:20px;border-radius:10px;background:var(--line);overflow:hidden;transition:transform .18s,opacity .18s;isolation:isolate}
-.journey-fill{position:absolute;left:0;top:0;height:100%;width:0;border-radius:10px;background:var(--blue);transition:width .32s cubic-bezier(.2,.65,.3,1),background .3s;z-index:2}
+.journey-fill{position:absolute;left:0;top:0;height:100%;width:100%;border-radius:10px;background:var(--blue);clip-path:inset(0 100% 0 0 round 10px);transition:clip-path .18s cubic-bezier(.2,.65,.3,1);z-index:2}
 .journey-losses{position:absolute;inset:0;z-index:1;transition:opacity .3s}
 .summary-journey[data-crossing="forward"] .journey-track{transform:translateX(-35px);opacity:0}
 .summary-journey[data-crossing="back"] .journey-track{transform:translateX(35px);opacity:0}
@@ -701,3 +701,14 @@ button{touch-action:manipulation}
 .summary-gain-card::after{inset:auto;right:-1px;top:-1px;width:16px;height:16px;z-index:0;border-radius:0 6px 0 7px;background:var(--gain-color)}
 @media(max-width:360px){.summary-gain .summary-gain-card{width:67px;height:49px}.summary-gains{gap:20px}}
 @media(prefers-reduced-motion:reduce){.journey-track,.journey-fill,.journey-level{transition:none!important;animation:none!important}}
+
+.summary-page{position:relative}
+.summary-gains-panel[hidden]{display:none!important}
+.summary-deck{transition:opacity .14s ease}
+.summary-deck.is-preparing{opacity:0;visibility:hidden}
+.summary-charge-layer{position:absolute;inset:0;pointer-events:none;z-index:22;overflow:visible}
+.summary-charge{position:absolute;width:13px;height:13px;border-radius:50%;margin:-6px;box-shadow:0 0 12px currentColor;animation:summaryChargeFlight .17s cubic-bezier(.45,.05,.8,.6) both}
+@keyframes summaryChargeFlight{0%{opacity:1;transform:translate(0,0) scale(1.2)}80%{opacity:1}100%{opacity:.5;transform:translate(var(--charge-x),var(--charge-y)) scale(.65)}}
+.summary-journey.is-error .journey-track{animation:journeyError .36s ease}
+@keyframes journeyError{0%,100%{box-shadow:inset 0 0 0 0 var(--red)}40%{box-shadow:inset 0 0 0 3px var(--red)}}
+@media(prefers-reduced-motion:reduce){.summary-charge{display:none}.summary-deck{transition:none!important}}

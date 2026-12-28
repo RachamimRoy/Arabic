@@ -57,3 +57,18 @@ test('continuous levels roll over at twenty points and support reverse crossings
   const f=s.journeyFrame(points);assert.equal(f.segment,segment);assert.equal(f.filled,filled);
  }
 });
+
+test('bar colors are anchored to the full track and lost progress remains red until settled',()=>{
+ const elements={summaryJourneySegment:{},summaryJourney:{setAttribute(){}},summaryJourneyFill:{style:{}},summaryJourneyLosses:{style:{}}};
+ const scope={by:id=>elements[id]};vm.createContext(scope);
+ vm.runInContext("let summaryJourneyPoints=0,summaryJourneyColors=Array(20).fill('var(--blue)');"+[extract('journeyFrame'),extract('renderSummaryJourney')].join('\n'),scope);
+ scope.renderSummaryJourney(4,{reset:true});
+ vm.runInContext("summaryJourneyColors[4]='var(--yellow)'",scope);scope.renderSummaryJourney(5);
+ assert(elements.summaryJourneyFill.style.background.includes('var(--yellow) 20% 25%'));
+ assert.equal(elements.summaryJourneyFill.style.clipPath,'inset(0 75% 0 0 round 10px)');
+ vm.runInContext("summaryJourneyColors[5]='var(--yellow)'",scope);scope.renderSummaryJourney(6);
+ assert(elements.summaryJourneyFill.style.background.includes('var(--yellow) 20% 25%'));
+ vm.runInContext("summaryJourneyColors[4]='var(--red)';summaryJourneyColors[5]='var(--red)'",scope);scope.renderSummaryJourney(4);
+ assert(elements.summaryJourneyLosses.style.background.includes('var(--red) 20% 25%'));
+ scope.renderSummaryJourney(4,{settled:true});assert(!elements.summaryJourneyLosses.style.background.includes('var(--red)'));
+});
