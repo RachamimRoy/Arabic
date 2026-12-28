@@ -678,22 +678,26 @@ button{touch-action:manipulation}
 .summary-gain-card::before{content:"";position:absolute;inset:3px -5px -5px 3px;border:2px solid var(--gain-color);border-radius:9px;z-index:-2;transform:rotate(7deg);background:#fff}
 .summary-gain-card::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:7px;background:#fff}
 
-/* A twenty-step window onto progress across every lesson and list. */
-.summary-journey{margin:16px 8px 0}
-.journey-labels{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:14px;margin-bottom:7px}
-.journey-window{overflow:hidden;border-radius:7px;padding:3px 0}
-.journey-slots{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;direction:rtl;transition:transform .15s ease,opacity .15s ease}
-.journey-slot{height:19px;border-radius:4px;background:var(--line);transition:background .15s,box-shadow .15s,transform .15s}
-.journey-slot.is-filled{background:var(--blue)}
-.journey-slot.is-gaining{background:var(--yellow);box-shadow:0 0 9px #ffb80066;transform:scaleY(1.18)}
-.journey-slot.is-known-gain{background:var(--green);box-shadow:0 0 12px #14bd7877;transform:scaleY(1.25)}
-.journey-slot.is-losing{background:var(--red);transform:scaleY(.8)}
-.summary-journey[data-crossing="forward"] .journey-slots{transform:translateX(-28px);opacity:0}
-.summary-journey[data-crossing="back"] .journey-slots{transform:translateX(28px);opacity:0}
-.summary-journey[data-crossing="arriving"] .journey-slots{animation:journeySegmentIn .16s ease both}
-@keyframes journeySegmentIn{from{opacity:.25;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
-.summary-gain .summary-gain-card{border-width:3px;border-radius:10px;box-shadow:0 3px 0 var(--gain-color)}
+
+/* Continuous left-to-right progress; colors persist until the reveal settles. */
+.summary-card-count{margin:0 0 9px;text-align:center;font-size:18px;font-weight:600;color:var(--muted)}
+.summary-card-count[hidden]{display:none!important}
+.summary-journey{position:relative;display:flex;direction:ltr;align-items:center;gap:13px;margin:16px 8px 0;min-height:61px}
+.journey-level{position:relative;flex:0 0 61px;width:61px;height:61px;display:grid;place-items:center;z-index:2;transform-origin:center;transition:transform .25s}
+.journey-level svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--yellow)}
+.journey-level strong{position:relative;font-size:22px;font-weight:600;line-height:1;padding-top:3px}
+.journey-level.is-celebrating{animation:journeyLevelUp .9s ease both}
+.journey-window{flex:1;overflow:hidden;padding:7px 0;direction:ltr}
+.journey-track{position:relative;height:20px;border-radius:10px;background:var(--line);overflow:hidden;transition:transform .18s,opacity .18s;isolation:isolate}
+.journey-fill{position:absolute;left:0;top:0;height:100%;width:0;border-radius:10px;background:var(--blue);transition:width .32s cubic-bezier(.2,.65,.3,1),background .3s;z-index:2}
+.journey-losses{position:absolute;inset:0;z-index:1;transition:opacity .3s}
+.summary-journey[data-crossing="forward"] .journey-track{transform:translateX(-35px);opacity:0}
+.summary-journey[data-crossing="back"] .journey-track{transform:translateX(35px);opacity:0}
+.summary-journey[data-crossing="arriving"] .journey-track{animation:journeySegmentIn .22s ease both}
+@keyframes journeySegmentIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes journeyLevelUp{0%{transform:scale(1)}35%{transform:scale(1.55) rotate(-9deg)}65%{transform:scale(1.55) rotate(7deg)}100%{transform:scale(1)}}
+.summary-gain .summary-gain-card{width:76px;height:53px;border-width:3px;border-radius:10px;box-shadow:0 3px 0 var(--gain-color)}
 .summary-gain-card::before{display:none}
 .summary-gain-card::after{inset:auto;right:-1px;top:-1px;width:16px;height:16px;z-index:0;border-radius:0 6px 0 7px;background:var(--gain-color)}
-@media(max-width:360px){.journey-slots{gap:3px}.journey-slot{height:17px}}
-@media(prefers-reduced-motion:reduce){.journey-slots,.journey-slot{transition:none!important;animation:none!important}}
+@media(max-width:360px){.summary-gain .summary-gain-card{width:67px;height:49px}.summary-gains{gap:20px}}
+@media(prefers-reduced-motion:reduce){.journey-track,.journey-fill,.journey-level{transition:none!important;animation:none!important}}

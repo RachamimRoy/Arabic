@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>قوائم</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="./styles.css?v=20.92">
+<link rel="stylesheet" href="./styles.css?v=20.93">
 </head>
 <body class="app-booting">
 <main class="wrap">
@@ -102,6 +102,7 @@
 
   <section id="summaryPage" class="summary-page" hidden>
     <div class="summary-head summary-heading-row"><button id="continueButton" class="nav-button summary-continue" type="button">סט הבא</button><h2 id="summaryTitle" class="summary-title"></h2></div>
+    <div id="summaryCardCount" class="summary-card-count" dir="ltr" aria-label="כרטיס בחפיסה"></div>
     <section id="summaryReveal" class="summary-reveal" aria-label="התקדמות המילים בסט">
       <div id="summaryGainsPanel" class="summary-gains-panel" aria-hidden="true">
         <div id="summaryGains" class="summary-gains"></div>
@@ -109,8 +110,9 @@
       <div id="summaryDeck" class="summary-deck"></div><div id="summaryConfetti" class="summary-confetti" aria-hidden="true"></div>
     </section>
     <div id="summaryJourney" class="summary-journey" role="progressbar" aria-label="צעדי למידה בכל השיעורים" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0">
-      <div class="journey-labels" aria-hidden="true"><span id="summaryJourneySegment"></span><span id="summaryJourneyCount" dir="ltr"></span></div>
-      <div class="journey-window"><div id="summaryJourneySlots" class="journey-slots"></div></div>
+      <span id="summaryJourneyStar" class="journey-level" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="m32 3 8.6 17.5 19.3 2.8-14 13.6 3.3 19.2L32 47l-17.2 9.1 3.3-19.2-14-13.6 19.3-2.8z"/></svg><strong id="summaryJourneySegment"></strong></span>
+      <div class="journey-window"><div class="journey-track"><div id="summaryJourneyLosses" class="journey-losses"></div><div id="summaryJourneyFill" class="journey-fill"></div></div></div>
+      <div id="summaryJourneyConfetti" class="summary-confetti" aria-hidden="true"></div>
     </div>
     <div class="summary-reveal-controls"><button id="summarySkip" class="summary-text-button" type="button">לכל הסיכום</button><button id="summaryReplay" class="summary-text-button" type="button" hidden>להציג שוב</button></div>
     <div id="summaryLive" class="visually-hidden" aria-live="polite"></div>
@@ -153,9 +155,9 @@
     </div>
   </div>
   <button id="resetProgress" class="menu-row danger setting-row" type="button"><span>איפוס התקדמות</span><strong class="menu-icon"><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6M19 4v4h-4"/></svg></strong></button>
-  <p id="appVersion" class="app-version">v20.92 · בדיקות</p>
+  <p id="appVersion" class="app-version">v20.93 · בדיקות</p>
 </aside>
 
-<script src="./app.js?v=20.92" defer></script>
+<script src="./app.js?v=20.93" defer></script>
 </body>
 </html>

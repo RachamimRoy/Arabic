@@ -465,39 +465,56 @@ function summaryJourneyModel(entries,words,records) {
 }
 function journeyFrame(points) {
   const total=Math.max(0,Math.floor(Number(points)||0));
-  const segment=total?Math.floor((total-1)/20):0;
-  return {total,segment,filled:total-segment*20};
+  return {total,segment:Math.floor(total/20),filled:total%20};
 }
-let summaryJourneyPoints=0;
-function renderSummaryJourney(points) {
-  const frame=journeyFrame(points),bar=by('summaryJourney'),slots=by('summaryJourneySlots');
-  if(!slots.children.length)slots.innerHTML=Array.from({length:20},()=>'<span class="journey-slot" aria-hidden="true"></span>').join('');
+let summaryJourneyPoints=0,summaryJourneyColors=Array(20).fill('var(--blue)');
+function renderSummaryJourney(points,{reset=false,settled=false,frame=null}={}) {
+  frame=frame||journeyFrame(points);
+  if(reset||settled)summaryJourneyColors=Array(20).fill('var(--blue)');
   summaryJourneyPoints=frame.total;
-  by('summaryJourneySegment').textContent='מקטע '+(frame.segment+1);
-  by('summaryJourneyCount').textContent=frame.filled+'/20';
+  by('summaryJourneySegment').textContent=frame.segment+1;
+  const bar=by('summaryJourney'),fill=by('summaryJourneyFill'),losses=by('summaryJourneyLosses');
   bar.setAttribute('aria-valuenow',frame.filled);
-  bar.setAttribute('aria-valuetext',frame.total+' צעדי למידה, מקטע '+(frame.segment+1)+', '+frame.filled+' מתוך 20');
-  [...slots.children].forEach((slot,i)=>{slot.className='journey-slot'+(i<frame.filled?' is-filled':'')});
+  bar.setAttribute('aria-valuetext',frame.total+' צעדי למידה, לבל '+(frame.segment+1)+', '+frame.filled+' מתוך 20');
+  fill.style.width=frame.filled*5+'%';
+  const colors=summaryJourneyColors.slice(0,frame.filled);
+  fill.style.background=colors.length?'linear-gradient(to right,'+colors.map((color,i)=>color+' '+i/colors.length*100+'% '+(i+1)/colors.length*100+'%').join(',')+')':'var(--blue)';
+  losses.style.background='linear-gradient(to right,'+summaryJourneyColors.map((color,i)=>(i>=frame.filled&&color==='var(--red)'?'var(--red)':'transparent')+' '+i*5+'% '+(i+1)*5+'%').join(',')+')';
 }
 async function animateSummaryJourney(entry,current) {
   const delta=entry.after.level-entry.before.level;
   if(!delta)return;
-  const direction=Math.sign(delta),slots=by('summaryJourneySlots'),bar=by('summaryJourney');
+  const direction=Math.sign(delta),bar=by('summaryJourney'),star=by('summaryJourneyStar');
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   for(let step=0;step<Math.abs(delta);step++){
     if(!current())return;
     const before=journeyFrame(summaryJourneyPoints),after=journeyFrame(summaryJourneyPoints+direction);
-    if(before.segment!==after.segment){
-      bar.dataset.crossing=direction>0?'forward':'back';
-      await wait(100);if(!current())return;
+    if(direction>0&&after.segment>before.segment){
+      summaryJourneyColors[19]=entry.newKnown?'var(--green)':'var(--yellow)';
+      renderSummaryJourney(after.total,{frame:{...after,segment:before.segment,filled:20}});
+      await wait(400);if(!current())return;
+      star.classList.add('is-celebrating');summaryCelebration('summaryJourneyConfetti');
+      await wait(260);if(!current())return;
+      by('summaryJourneySegment').textContent=after.segment+1;
+      await wait(420);if(!current())return;
+      bar.dataset.crossing='forward';
+      await wait(180);if(!current())return;
+      renderSummaryJourney(after.total,{reset:true});
+      bar.dataset.crossing='arriving';star.classList.remove('is-celebrating');
+      await wait(220);if(!current())return;
+      delete bar.dataset.crossing;
+    }else if(after.segment<before.segment){
+      bar.dataset.crossing='back';
+      await wait(180);if(!current())return;
+      summaryJourneyColors=Array(20).fill('var(--blue)');summaryJourneyColors[19]='var(--red)';
+      renderSummaryJourney(after.total);bar.dataset.crossing='arriving';
+      await wait(220);if(!current())return;
+      delete bar.dataset.crossing;
+    }else{
+      summaryJourneyColors[direction>0?after.filled-1:before.filled-1]=direction<0?'var(--red)':entry.newKnown?'var(--green)':'var(--yellow)';
+      renderSummaryJourney(after.total);
+      await wait(320);if(!current())return;
     }
-    renderSummaryJourney(after.total);
-    if(before.segment!==after.segment){bar.dataset.crossing='arriving'}
-    const slot=slots.children[direction>0?after.filled-1:before.segment===after.segment?before.filled-1:19];
-    slot?.classList.add(direction<0?'is-losing':entry.newKnown?'is-known-gain':'is-gaining');
-    await wait(170);if(!current())return;
-    slot?.classList.remove('is-losing','is-known-gain','is-gaining');
-    delete bar.dataset.crossing;
   }
 }
 
@@ -509,6 +526,7 @@ function summaryMiniCard(entry,next=false) {
     +'<div class="summary-mini-he" dir="rtl">'+entry.word.m.map(escapeHtml).join(' / ')+'</div><span class="summary-mini-result" hidden></span></article>';
 }
 function renderSummaryDeck(model,index) {
+  by('summaryCardCount').hidden=false;by('summaryCardCount').textContent=(index+1)+'/'+model.queue.length;
   by('summaryDeck').innerHTML=model.queue.slice(index,index+3).map((entry,slot)=>
     summaryMiniCard(entry,slot>0).replace('class="summary-mini ', 'data-summary-slot="'+slot+'" class="summary-mini ')).reverse().join('');
 }
@@ -543,11 +561,13 @@ function cancelSummaryReveal() {
   summaryRevealRun++;
   by('summaryConfetti')?.replaceChildren();
   if(by('summaryJourney'))delete by('summaryJourney').dataset.crossing;
+  by('summaryJourneyStar')?.classList.remove('is-celebrating');by('summaryJourneyConfetti')?.replaceChildren();
 }
 function finishSummaryReveal() {
   cancelSummaryReveal();
   by('summaryDeck').replaceChildren();
-  if(summaryRevealModel?.journey)renderSummaryJourney(summaryRevealModel.journey.end);
+  if(summaryRevealModel?.journey)renderSummaryJourney(summaryRevealModel.journey.end,{settled:true});
+  by('summaryCardCount').hidden=true;
   by('summaryReveal').classList.add('is-finished');
   by('summaryGainsPanel').setAttribute('aria-hidden','false');
   by('summaryDetails').hidden=false;
@@ -557,9 +577,9 @@ function finishSummaryReveal() {
   if(summaryRevealModel)by('summaryLive').textContent=summaryRevealModel.advanced+' מילים התקדמו, '
     +summaryRevealModel.newKnown+' ידועות חדשות, '+summaryRevealModel.mistakes+' לחזרה.';
 }
-function summaryCelebration() {
+function summaryCelebration(layerId='summaryConfetti') {
   if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
-  const layer=by('summaryConfetti');layer.replaceChildren();
+  const layer=by(layerId);layer.replaceChildren();
   for(let i=0;i<65;i++){
     const particle=document.createElement('i');particle.className='summary-confetti-piece';
     particle.style.left=(7+Math.random()*86)+'%';particle.style.top=(10+Math.random()*25)+'%';
@@ -578,7 +598,7 @@ async function runSummaryReveal(model=summaryRevealModel,replay=false) {
   summaryRevealModel=model;summaryRevealIndex=0;
   model.journey=summaryJourneyModel(model.entries,items,progress);
   renderSummaryGains(model);
-  renderSummaryJourney(model.journey.start);
+  renderSummaryJourney(model.journey.start,{reset:true});
   if(!model.queue.length||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||(!replay&&completedSummaryReveals.has(sessionId))){finishSummaryReveal();return}
   const run=summaryRevealRun;
   const wait=duration=>new Promise(resolve=>setTimeout(resolve,duration/1.35));
@@ -604,6 +624,7 @@ async function runSummaryReveal(model=summaryRevealModel,replay=false) {
     front.getBoundingClientRect();advanceSummaryDeck(model,summaryRevealIndex,front);front.classList.add(entry.failed?'leaving-right':'leaving-left');
     await wait(450);if(!current())return;
     front.remove();summaryRevealIndex++;
+    if(summaryRevealIndex<model.queue.length)by('summaryCardCount').textContent=(summaryRevealIndex+1)+'/'+model.queue.length;
   }
   if(current())finishSummaryReveal();
 }

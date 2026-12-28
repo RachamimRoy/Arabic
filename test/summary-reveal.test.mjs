@@ -51,9 +51,9 @@ test('journey rewinds actual level losses and retains the same end on replay or 
  assert.equal(s.summaryJourneyModel(entries,words,JSON.parse(before)).end,7);
  assert.equal(s.summaryJourneyModel(entries,words,records).end,7);assert.equal(JSON.stringify(records),before);
 });
-test('twenty-slot segments keep a completed bar full and support reverse crossings',()=>{
+test('continuous levels roll over at twenty points and support reverse crossings',()=>{
  const s=harness();
- for(const [points,segment,filled] of [[0,0,0],[19,0,19],[20,0,20],[21,1,1],[40,1,20],[41,2,1],[20,0,20],[17,0,17],[-4,0,0]]){
+ for(const [points,segment,filled] of [[0,0,0],[19,0,19],[20,1,0],[21,1,1],[40,2,0],[41,2,1],[20,1,0],[17,0,17],[-4,0,0]]){
   const f=s.journeyFrame(points);assert.equal(f.segment,segment);assert.equal(f.filled,filled);
  }
 });
