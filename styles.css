@@ -596,7 +596,7 @@ button{touch-action:manipulation}
 .summary-page .summary-heading-row{display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:4px 0 16px;margin:0 4px 10px}
 .summary-heading-row .summary-title{font-size:27px;line-height:1.2;flex:1;min-width:0}
 .summary-heading-row .summary-continue{flex:0 0 auto;width:100%;min-height:48px;padding:10px 17px;margin:0;font-size:17px;white-space:nowrap}
-.summary-reveal{--reveal-pace:1.85;position:relative;height:235px;margin:0 18px 0 4px;isolation:isolate;overflow:visible}
+.summary-reveal{--reveal-pace:1.4;position:relative;height:235px;margin:0 18px 0 4px;isolation:isolate;overflow:visible}
 .summary-gains-panel{position:absolute;inset:0 0 25px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;z-index:0;visibility:visible}
 .summary-reveal.is-finished .summary-gains-panel{visibility:visible}
 .summary-reveal-check{display:block;width:51px;height:51px;color:var(--green);margin-bottom:22px}
@@ -610,9 +610,9 @@ button{touch-action:manipulation}
 .summary-gain.is-retry strong{color:var(--red)}
 .summary-gain.is-correct strong{color:var(--blue)}
 .summary-reveal.is-finished .summary-reveal-check{animation:summaryCheckIn .34s both}
-.summary-reveal.is-finished .summary-gain{animation:summaryStatIn .27s both}
-.summary-reveal.is-finished .summary-gain:nth-child(2){animation-delay:70ms}
-.summary-reveal.is-finished .summary-gain:nth-child(3){animation-delay:140ms}
+.summary-reveal.is-uncovering .summary-gain{animation:summaryStatIn .27s both}
+.summary-reveal.is-uncovering .summary-gain:nth-child(2){animation-delay:70ms}
+.summary-reveal.is-uncovering .summary-gain:nth-child(3){animation-delay:140ms}
 .summary-deck{position:absolute;inset:0;z-index:2;overflow:visible}
 .summary-mini,.summary-stack-sheet{--summary-state:var(--unseen-progress);position:absolute;top:0;left:0;right:15px;height:210px;border:2px solid var(--summary-state);border-radius:18px;background:#fff;box-shadow:0 5px 0 var(--summary-state)}
 .summary-mini[data-word-progress="learning"],.summary-stack-sheet[data-word-progress="learning"]{--summary-state:var(--orange)}
@@ -712,3 +712,21 @@ button{touch-action:manipulation}
 .summary-journey.is-error .journey-track{animation:journeyError .36s ease}
 @keyframes journeyError{0%,100%{box-shadow:inset 0 0 0 0 var(--red)}40%{box-shadow:inset 0 0 0 3px var(--red)}}
 @media(prefers-reduced-motion:reduce){.summary-charge{display:none}.summary-deck{transition:none!important}}
+
+/* The counter retains its height when the last card reveals the gains. */
+.summary-card-count[hidden]{display:block!important;visibility:hidden}
+.summary-level-up{position:fixed;inset:0;z-index:90;pointer-events:none;opacity:1;transition:opacity .22s}
+.summary-level-up[hidden]{display:none!important}
+.summary-level-backdrop{position:absolute;inset:0;background:rgba(255,255,255,.78);backdrop-filter:blur(2px);opacity:0;transition:opacity .35s}
+.summary-level-up.is-entered .summary-level-backdrop{opacity:1}
+.summary-level-star{position:absolute;width:61px;height:61px;transform:translate(-50%,-50%);display:grid;place-items:center;transition:left .4s cubic-bezier(.2,.7,.3,1),top .4s cubic-bezier(.2,.7,.3,1),width .4s,height .4s}
+.summary-level-star svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--yellow)}
+.summary-level-star strong{position:relative;font-size:22px;line-height:1;padding-top:6px;transition:font-size .4s}
+.summary-level-up.is-entered .summary-level-star{left:50%!important;top:50%!important;width:180px;height:180px}
+.summary-level-up.is-entered .summary-level-star strong{font-size:60px}
+.summary-level-star.is-swapping strong{animation:summaryLevelPop .4s both}
+.summary-level-burst{position:absolute;left:50%;top:50%;width:0;height:0}
+.summary-level-burst i{position:absolute;width:9px;height:9px;margin:-4px;border-radius:50%;animation:summaryLevelBurst .75s cubic-bezier(.1,.6,.2,1) var(--burst-delay) both}
+.summary-level-up.is-closing{opacity:0}
+@keyframes summaryLevelBurst{0%{transform:translate(0,0) scale(.3);opacity:0}15%{opacity:1}100%{transform:translate(var(--burst-x),var(--burst-y)) scale(.25);opacity:0}}
+@media(prefers-reduced-motion:reduce){.summary-level-up{display:none!important}}

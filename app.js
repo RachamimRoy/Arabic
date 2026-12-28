@@ -495,10 +495,7 @@ async function animateSummaryJourney(entry,current) {
       summaryJourneyColors[19]=entry.newKnown?'var(--green)':'var(--yellow)';
       renderSummaryJourney(after.total,{frame:{...after,segment:before.segment,filled:20}});
       await wait(230);if(!current())return;
-      star.classList.add('is-celebrating');summaryCelebration('summaryJourneyConfetti');
-      await wait(170);if(!current())return;
-      by('summaryJourneySegment').textContent=after.segment+1;
-      await wait(210);if(!current())return;
+      await showSummaryLevelUp(before.segment+1,after.segment+1,current);if(!current())return;
       bar.dataset.crossing='forward';
       await wait(120);if(!current())return;
       renderSummaryJourney(after.total,{reset:true});
@@ -520,6 +517,34 @@ async function animateSummaryJourney(entry,current) {
   }
 }
 
+function hideSummaryLevelUp() {
+  const overlay=by('summaryLevelUp');if(!overlay)return;
+  overlay.hidden=true;overlay.classList.remove('is-entered','is-closing');by('summaryLevelStar').classList.remove('is-swapping');
+  by('summaryLevelBurst').replaceChildren();
+}
+async function showSummaryLevelUp(before,after,current) {
+  if(!current())return;
+  const overlay=by('summaryLevelUp'),star=by('summaryLevelStar'),source=by('summaryJourneyStar').getBoundingClientRect();
+  star.innerHTML=STAR_ICON+'<strong>'+before+'</strong>';
+  star.style.left=source.left+source.width/2+'px';star.style.top=source.top+source.height/2+'px';
+  overlay.hidden=false;overlay.getBoundingClientRect();overlay.classList.add('is-entered');star.getBoundingClientRect();
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  await wait(400);if(!current())return;
+  star.querySelector('strong').textContent=after;
+  star.classList.add('is-swapping');
+  by('summaryJourneySegment').textContent=after;
+  const burst=by('summaryLevelBurst');
+  for(let i=0;i<44;i++){
+    const dot=document.createElement('i'),angle=i/44*Math.PI*2,radius=85+Math.random()*90;
+    dot.style.setProperty('--burst-x',Math.cos(angle)*radius+'px');dot.style.setProperty('--burst-y',Math.sin(angle)*radius+'px');
+    dot.style.background=['var(--yellow)','var(--blue)','var(--green)'][i%3];
+    dot.style.setProperty('--burst-delay',Math.random()*90+'ms');burst.append(dot);
+  }
+  await wait(800);if(!current())return;
+  overlay.classList.add('is-closing');
+  await wait(220);if(!current())return;
+  star.classList.remove('is-swapping');hideSummaryLevelUp();
+}
 async function flySummaryCharge(front,entry,current) {
   if(!current())return;
   const source=front.querySelector('.summary-mini-level').getBoundingClientRect();
@@ -574,7 +599,7 @@ function renderSummaryGains(model) {
   by('summaryGains').innerHTML=metrics;
 }
 function cancelSummaryReveal() {
-  summaryRevealRun++;
+  summaryRevealRun++;hideSummaryLevelUp();
   by('summaryConfetti')?.replaceChildren();
   if(by('summaryJourney'))delete by('summaryJourney').dataset.crossing;
   by('summaryJourneyStar')?.classList.remove('is-celebrating');by('summaryJourneyConfetti')?.replaceChildren();
@@ -615,7 +640,7 @@ async function runSummaryReveal(model=summaryRevealModel,replay=false) {
   summaryRevealModel=model;summaryRevealIndex=0;
   model.journey=summaryJourneyModel(model.entries,items,progress);
   by('summaryGainsPanel').hidden=true;
-  by('summaryReveal').classList.remove('is-finished');
+  by('summaryReveal').classList.remove('is-finished','is-uncovering');
   by('summaryJourneyStar').querySelector('svg')?.remove();by('summaryJourneyStar').insertAdjacentHTML('afterbegin',STAR_ICON);
   renderSummaryGains(model);
   renderSummaryJourney(model.journey.start,{reset:true});
@@ -623,7 +648,7 @@ async function runSummaryReveal(model=summaryRevealModel,replay=false) {
   const run=summaryRevealRun;
   const wait=duration=>new Promise(resolve=>setTimeout(resolve,duration));
   const current=()=>run===summaryRevealRun&&activeView==='summary';
-  by('summaryReveal').classList.remove('is-finished');
+  by('summaryReveal').classList.remove('is-finished','is-uncovering');
   by('summaryGainsPanel').hidden=true;by('summaryGainsPanel').setAttribute('aria-hidden','true');
   by('summaryDetails').hidden=false;by('summarySkip').hidden=false;by('summaryReplay').hidden=true;
   by('summaryLive').textContent='';renderSummaryDeck(model,0);
@@ -632,7 +657,7 @@ async function runSummaryReveal(model=summaryRevealModel,replay=false) {
   by('summaryDeck').classList.remove('is-preparing');by('summaryCardCount').style.visibility='';
   while(summaryRevealIndex<model.queue.length){
     const entry=model.queue[summaryRevealIndex],front=by('summaryDeck').querySelector('.is-front');
-    await wait(summaryRevealIndex?70:110);if(!current())return;
+    await wait(120);if(!current())return;
     front.dataset.wordProgress=entry.after.state;
     const resultIcon=front.querySelector('.summary-mini-result');
     resultIcon.innerHTML='<span class="result-icon '+(entry.failed?'is-wrong':'is-correct')+'" role="img" aria-label="'+(entry.failed?'תשובה שגויה או דילוג':'תשובה נכונה')+'">'+(entry.failed?CROSS_ICON:CHECK_ICON)+'</span>';
@@ -643,11 +668,11 @@ async function runSummaryReveal(model=summaryRevealModel,replay=false) {
     by('summaryLive').textContent=entry.word.m.join(' / ')+(entry.failed?' — לחזרה, רמה '+entry.after.level:' — עלתה לרמה '+entry.after.level);
     if(entry.newKnown)summaryCelebration();
     await flySummaryCharge(front,entry,current);if(!current())return;
-    await Promise.all([wait(entry.newKnown?270:180),animateSummaryJourney(entry,current)]);if(!current())return;
+    await Promise.all([wait(entry.newKnown?450:370),animateSummaryJourney(entry,current)]);if(!current())return;
     // Promote the next DOM card explicitly; don't retain hidden animation layers on mobile.
-    if(summaryRevealIndex===model.queue.length-1){by('summaryGainsPanel').hidden=false;by('summaryGainsPanel').setAttribute('aria-hidden','false')}
+    if(summaryRevealIndex===model.queue.length-1){by('summaryGainsPanel').hidden=false;by('summaryGainsPanel').setAttribute('aria-hidden','false');by('summaryReveal').classList.add('is-uncovering')}
     front.getBoundingClientRect();advanceSummaryDeck(model,summaryRevealIndex,front);front.classList.add(entry.failed?'leaving-right':'leaving-left');
-    await wait(220);if(!current())return;
+    await wait(280);if(!current())return;
     front.remove();summaryRevealIndex++;
     if(summaryRevealIndex<model.queue.length)by('summaryCardCount').textContent=(summaryRevealIndex+1)+'/'+model.queue.length;
   }
