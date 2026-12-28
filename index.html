@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>قوائم</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="./styles.css?v=20.96">
+<link rel="stylesheet" href="./styles.css?v=20.97">
 </head>
 <body class="app-booting">
 <main class="wrap">
@@ -31,6 +31,10 @@
     </div>
     <div class="continue-learning">
       <button id="continueLearningButton" class="primary continue-learning-button" type="button">תרגול</button>
+    </div>
+    <div id="homeJourney" class="summary-journey home-journey" role="progressbar" aria-label="צעדי למידה בכל השיעורים" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0">
+      <span id="homeJourneyStar" class="journey-level" aria-hidden="true"><strong id="homeJourneyLevel"></strong></span>
+      <div class="journey-window"><div class="journey-track"><div id="homeJourneyFill" class="journey-fill"></div></div></div>
     </div>
     <h2 class="home-heading">השיעורים שלי</h2>
     <div id="lessonList" class="lesson-list"></div>
@@ -116,6 +120,7 @@
       <div id="summaryJourneyConfetti" class="summary-confetti" aria-hidden="true"></div>
     </div>
     <div class="summary-reveal-controls"><button id="summarySkip" class="summary-text-button" type="button">לכל הסיכום</button></div>
+    <button id="summaryDetailsButton" class="primary summary-details-button" type="button" hidden>לכל המילים בסט</button>
     </div>
     <div id="summaryChargeLayer" class="summary-charge-layer" aria-hidden="true"></div>
     <div id="summaryLive" class="visually-hidden" aria-live="polite"></div>
@@ -160,9 +165,9 @@
     </div>
   </div>
   <button id="resetProgress" class="menu-row danger setting-row" type="button"><span>איפוס התקדמות</span><strong class="menu-icon"><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6M19 4v4h-4"/></svg></strong></button>
-  <p id="appVersion" class="app-version">v20.96 · בדיקות</p>
+  <p id="appVersion" class="app-version">v20.97 · בדיקות</p>
 </aside>
 
-<script src="./app.js?v=20.96" defer></script>
+<script src="./app.js?v=20.97" defer></script>
 </body>
 </html>

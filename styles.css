@@ -740,3 +740,12 @@ button{touch-action:manipulation}
 .summary-results-controls{display:flex;justify-content:flex-start;margin-bottom:12px}
 @keyframes summaryDetailsEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.summary-animation{transition:none!important}.summary-page[data-summary-stage="details"] .summary-details{animation:none!important}}
+
+/* Bring the deck in as one group; don't pop individual card layers into view. */
+.summary-deck{transform:translateX(0);transition:transform .42s cubic-bezier(.2,.7,.25,1),opacity .22s ease}
+.summary-deck.is-preparing{transform:translateX(110%);opacity:0;visibility:hidden}
+.summary-details-button{display:block;width:100%;margin:24px 0 4px}
+.summary-details-button[hidden]{display:none!important}
+.home-journey{margin:12px 4px 23px}
+.home-journey .journey-fill{background:var(--blue)}
+@media(prefers-reduced-motion:reduce){.summary-deck{transition:none!important;transform:none!important}}
