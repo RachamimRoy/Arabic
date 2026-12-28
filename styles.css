@@ -596,7 +596,7 @@ button{touch-action:manipulation}
 .summary-page .summary-heading-row{display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:4px 0 16px;margin:0 4px 10px}
 .summary-heading-row .summary-title{font-size:27px;line-height:1.2;flex:1;min-width:0}
 .summary-heading-row .summary-continue{flex:0 0 auto;width:100%;min-height:48px;padding:10px 17px;margin:0;font-size:17px;white-space:nowrap}
-.summary-reveal{--reveal-pace:1.4;position:relative;height:235px;margin:0 18px 0 4px;isolation:isolate;overflow:visible}
+.summary-reveal{--reveal-pace:1.4;position:relative;height:235px;margin:0 18px;isolation:isolate;overflow:visible}
 .summary-gains-panel{position:absolute;inset:0 0 25px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;z-index:0;visibility:visible}
 .summary-reveal.is-finished .summary-gains-panel{visibility:visible}
 .summary-reveal-check{display:block;width:51px;height:51px;color:var(--green);margin-bottom:22px}
@@ -614,7 +614,7 @@ button{touch-action:manipulation}
 .summary-reveal.is-uncovering .summary-gain:nth-child(2){animation-delay:70ms}
 .summary-reveal.is-uncovering .summary-gain:nth-child(3){animation-delay:140ms}
 .summary-deck{position:absolute;inset:0;z-index:2;overflow:visible}
-.summary-mini,.summary-stack-sheet{--summary-state:var(--unseen-progress);position:absolute;top:0;left:0;right:15px;height:210px;border:2px solid var(--summary-state);border-radius:18px;background:#fff;box-shadow:0 5px 0 var(--summary-state)}
+.summary-mini,.summary-stack-sheet{--summary-state:var(--unseen-progress);position:absolute;top:0;left:0;right:0;height:210px;border:2px solid var(--summary-state);border-radius:18px;background:#fff;box-shadow:0 5px 0 var(--summary-state)}
 .summary-mini[data-word-progress="learning"],.summary-stack-sheet[data-word-progress="learning"]{--summary-state:var(--orange)}
 .summary-mini[data-word-progress="known"],.summary-stack-sheet[data-word-progress="known"]{--summary-state:var(--green)}
 .summary-mini[data-word-progress="needs-review"],.summary-stack-sheet[data-word-progress="needs-review"]{--summary-state:var(--red)}
@@ -730,3 +730,13 @@ button{touch-action:manipulation}
 .summary-level-up.is-closing{opacity:0}
 @keyframes summaryLevelBurst{0%{transform:translate(0,0) scale(.3);opacity:0}15%{opacity:1}100%{transform:translate(var(--burst-x),var(--burst-y)) scale(.25);opacity:0}}
 @media(prefers-reduced-motion:reduce){.summary-level-up{display:none!important}}
+
+/* Animation and the complete word review occupy separate summary screens. */
+.summary-animation{opacity:1;transform:translateY(0);transition:opacity .26s ease,transform .26s ease}
+.summary-animation.is-exiting{opacity:0;transform:translateY(-12px)}
+.summary-animation[hidden],.summary-details[hidden]{display:none!important}
+.summary-page[data-summary-stage="animation"] #continueButton{display:none!important}
+.summary-page[data-summary-stage="details"] .summary-details{margin-top:14px;animation:summaryDetailsEnter .3s ease both}
+.summary-results-controls{display:flex;justify-content:flex-start;margin-bottom:12px}
+@keyframes summaryDetailsEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.summary-animation{transition:none!important}.summary-page[data-summary-stage="details"] .summary-details{animation:none!important}}

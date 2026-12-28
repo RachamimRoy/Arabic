@@ -605,17 +605,31 @@ function cancelSummaryReveal() {
   by('summaryJourneyStar')?.classList.remove('is-celebrating');by('summaryJourneyConfetti')?.replaceChildren();
   by('summaryChargeLayer')?.replaceChildren();by('summaryJourney')?.classList.remove('is-error');by('summaryDeck')?.classList.remove('is-preparing');
 }
-function finishSummaryReveal() {
+function showSummaryDetails() {
+  by('summaryPage').dataset.summaryStage='details';
+  by('summaryAnimation').hidden=true;by('summaryAnimation').classList.remove('is-exiting');
+  by('summaryDetails').hidden=false;
+  window.scrollTo({top:0,behavior:'instant'});
+}
+function finishSummaryReveal(immediate=false) {
   cancelSummaryReveal();
   by('summaryDeck').replaceChildren();
   if(summaryRevealModel?.journey)renderSummaryJourney(summaryRevealModel.journey.end,{settled:true});
   by('summaryCardCount').hidden=true;by('summaryCardCount').style.visibility='';
   by('summaryReveal').classList.add('is-finished');
   by('summaryGainsPanel').hidden=false;by('summaryGainsPanel').setAttribute('aria-hidden','false');
-  by('summaryDetails').hidden=false;
+  by('summaryDetails').hidden=true;
   by('summarySkip').hidden=true;
   by('summaryReplay').hidden=!summaryRevealModel?.queue.length;
   if(sessionId)completedSummaryReveals.add(sessionId);
+  if(immediate||!summaryRevealModel?.queue.length||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){showSummaryDetails()}else{
+    const run=summaryRevealRun;
+    setTimeout(()=>{
+      if(run!==summaryRevealRun||activeView!=='summary')return;
+      by('summaryAnimation').classList.add('is-exiting');
+      setTimeout(()=>{if(run===summaryRevealRun&&activeView==='summary')showSummaryDetails()},260);
+    },1100);
+  }
   if(summaryRevealModel)by('summaryLive').textContent=summaryRevealModel.advanced+' מילים התקדמו, '
     +summaryRevealModel.newKnown+' ידועות חדשות, '+summaryRevealModel.mistakes+' לחזרה.';
 }
@@ -638,23 +652,27 @@ async function runSummaryReveal(model=summaryRevealModel,replay=false) {
   cancelSummaryReveal();
   if(!model)return;
   summaryRevealModel=model;summaryRevealIndex=0;
+  by('summaryPage').dataset.summaryStage='animation';
+  by('summaryAnimation').hidden=false;by('summaryAnimation').classList.remove('is-exiting');
+  by('summaryDetails').hidden=true;window.scrollTo({top:0,behavior:'instant'});
   model.journey=summaryJourneyModel(model.entries,items,progress);
   by('summaryGainsPanel').hidden=true;
   by('summaryReveal').classList.remove('is-finished','is-uncovering');
   by('summaryJourneyStar').querySelector('svg')?.remove();by('summaryJourneyStar').insertAdjacentHTML('afterbegin',STAR_ICON);
   renderSummaryGains(model);
   renderSummaryJourney(model.journey.start,{reset:true});
-  if(!model.queue.length||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||(!replay&&completedSummaryReveals.has(sessionId))){finishSummaryReveal();return}
+  if(!model.queue.length||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||(!replay&&completedSummaryReveals.has(sessionId))){finishSummaryReveal(true);return}
   const run=summaryRevealRun;
   const wait=duration=>new Promise(resolve=>setTimeout(resolve,duration));
   const current=()=>run===summaryRevealRun&&activeView==='summary';
   by('summaryReveal').classList.remove('is-finished','is-uncovering');
   by('summaryGainsPanel').hidden=true;by('summaryGainsPanel').setAttribute('aria-hidden','true');
-  by('summaryDetails').hidden=false;by('summarySkip').hidden=false;by('summaryReplay').hidden=true;
+  by('summaryDetails').hidden=true;by('summarySkip').hidden=false;by('summaryReplay').hidden=true;
   by('summaryLive').textContent='';renderSummaryDeck(model,0);
   by('summaryDeck').classList.add('is-preparing');by('summaryCardCount').style.visibility='hidden';
   await wait(500);if(!current())return;
   by('summaryDeck').classList.remove('is-preparing');by('summaryCardCount').style.visibility='';
+  await wait(800);if(!current())return;
   while(summaryRevealIndex<model.queue.length){
     const entry=model.queue[summaryRevealIndex],front=by('summaryDeck').querySelector('.is-front');
     await wait(120);if(!current())return;
@@ -816,10 +834,10 @@ function installAppNavigation() {
   window.addEventListener('pagehide',()=>{rememberAppScroll();cancelSummaryReveal()});
 }
 installAppNavigation();
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&activeView==='summary'&&summaryRevealModel)finishSummaryReveal()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&activeView==='summary'&&summaryRevealModel)finishSummaryReveal(true)});
 
 by('retryMistakesButton').addEventListener('click',buildMistakeReview);
-by('summarySkip').addEventListener('click',finishSummaryReveal);
+by('summarySkip').addEventListener('click',()=>finishSummaryReveal(true));
 by('summaryReplay').addEventListener('click',()=>runSummaryReveal(summaryRevealModel,true));
 by('checkButton').addEventListener('pointerdown',e=>{e.preventDefault();if(!by('checkButton').disabled)checkAnswer(e)});by('checkButton').addEventListener('click',e=>{if(!by('checkButton').disabled)checkAnswer(e)});by('word').addEventListener('keydown',e=>{if(e.key==='Enter'&&!by('checkButton').disabled){e.preventDefault();checkAnswer(e)}});by('nextButton').addEventListener('click',nextWord);by('previousButton').addEventListener('click',previousWord);by('continueButton').addEventListener('click',()=>buildSession(sessionFilter));by('continueBottomButton').addEventListener('click',()=>buildSession(sessionFilter));by('practiceButton').addEventListener('click',()=>{if(order.length&&sessionLesson===selectedLesson&&sessionFilter==='all'&&Object.keys(sessionResults).length<order.length){showQuiz();draw()}else buildSession('all')});by('listPractice').addEventListener('click',()=>buildSession(activeListType));by('allLessonsButton').addEventListener('click',()=>showLesson('all'));by('homeButton').addEventListener('click',showHome);by('menuButton').addEventListener('click',openMenu);by('closeMenu').addEventListener('pointerdown',e=>{e.stopPropagation();closeMenu()});by('closeMenu').addEventListener('click',closeMenu);by('drawerOverlay').addEventListener('click',closeMenu);by('resetProgress').addEventListener('click',resetAll);by('listBack').addEventListener('click',navigateAppBack);document.querySelectorAll('[data-list]').forEach(b=>b.addEventListener('click',()=>{selectedLesson='all';showList(b.dataset.list)}));document.querySelectorAll('[data-home-list]').forEach(b=>b.addEventListener('click',()=>showList(b.dataset.homeList)));by('autoPlayButton').addEventListener('click',()=>setAutoPlay(!autoPlayOn));
 
