@@ -251,7 +251,7 @@ function animatePageBack(navigate){
 function resetFeaturedCard(card){card.classList.remove('dragging','drag-dismiss');card.style.transition='';card.style.transform='';card.style.opacity=''}
 function finishFeaturedDrag(dx){const card=by('featuredCard'),pool=lessonItems();if(!pool.length){resetFeaturedCard(card);featuredTransitioning=false;return}featuredTransitioning=true;card.classList.remove('dragging');card.classList.add('drag-dismiss');card.style.transition='transform .22s ease-in,opacity .22s ease-in';card.style.transform=`translateX(${dx<0?'-125%':'125%'}) rotate(${dx<0?-5:5}deg)`;card.style.opacity='0';setTimeout(()=>{featuredIndex=(featuredIndex+(dx<0?1:-1)+pool.length)%pool.length;renderFeatured();card.style.transition='none';card.style.transform=`translateX(${dx<0?'75px':'-75px'})`;card.style.opacity='0';requestAnimationFrame(()=>requestAnimationFrame(()=>{card.style.transition='transform .28s ease-out,opacity .28s ease-out';card.style.transform='translateX(0)';card.style.opacity='1';setTimeout(()=>{resetFeaturedCard(card);featuredTransitioning=false},290)}))},220)}
 function cancelFeaturedDrag(){const card=by('featuredCard');card.classList.remove('dragging');card.style.transition='transform .22s ease-out,opacity .22s ease-out';card.style.transform='translateX(0) rotate(0)';card.style.opacity='1';setTimeout(()=>resetFeaturedCard(card),230)}
-function hidePages(){if(activeView!=='list')restorePageHeader();by('settingsButton').hidden=true;by('listBack').hidden=true;by('homePage').hidden=true;by('lessonPage').hidden=true;by('quizPage').hidden=true;by('summaryPage').hidden=true;by('listPage').hidden=true}
+function hidePages(){if(activeView!=='summary')cancelSummaryReveal();if(activeView!=='list')restorePageHeader();by('settingsButton').hidden=true;by('listBack').hidden=true;by('homePage').hidden=true;by('lessonPage').hidden=true;by('quizPage').hidden=true;by('summaryPage').hidden=true;by('listPage').hidden=true}
 function showHome(){closeAllDrawers();activeView='home';by('headerHomeButton').hidden=true;hidePages();by('settingsButton').hidden=false;by('homePage').hidden=false;renderHome()}
 function showLesson(key=selectedLesson){closeAllDrawers();selectedLesson=key;featuredIndex=null;activeView='lesson';by('headerHomeButton').hidden=false;by('settingsButton').hidden=true;hidePages();by('lessonPage').hidden=false;by('lessonTitle').textContent=lessonTitle();by('practiceButton').textContent=selectedLesson==='all'?'תרגול מכל המילים':'תרגול השיעור';updateCounts();renderFeatured();saveState()}
 function localDateKey(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d}
@@ -431,9 +431,116 @@ function summaryCopy(correct,total){
   if(correct>0)return{title:'כל תשובה נכונה היא צעד קדימה',message:'זה היה סט מאתגר, וזה בסדר. נעבור שוב על מה שעוד לא התיישב.'};
   return{title:'הסט הזה היה קשוח — ממשיכים מכאן',message:'גם ניסיון הוא חלק מהלמידה. עכשיו כבר ברור בדיוק על מה כדאי לחזור.'};
 }
-function animateSummaryNumber(element,from,to,duration=950){const start=performance.now(),change=to-from;function frame(now){const t=Math.min(1,(now-start)/duration),ease=1-Math.pow(1-t,3);element.textContent=Math.round(from+change*ease);if(t<1)requestAnimationFrame(frame)}requestAnimationFrame(frame)}
-function setSummaryProgress(start,current){const total=Math.max(1,current.all),parts=[['summaryProgressUnseen','unseen'],['summaryProgressRed','red'],['summaryProgressOrange','orange'],['summaryProgressKnown','known']];for(const [id,key] of parts){const segment=by(id),label=segment.querySelector('b'),from=Math.max(0,start[key]||0),to=Math.max(0,current[key]||0);segment.style.flexBasis=(from/total*100)+'%';segment.classList.toggle('is-empty',from===0);label.textContent=from;requestAnimationFrame(()=>requestAnimationFrame(()=>{segment.style.flexBasis=(to/total*100)+'%';segment.classList.toggle('is-empty',to===0);animateSummaryNumber(label,from,to)}))}}
-function showSummary(){completePracticeSession();saveState();activeView='summary';by('headerHomeButton').hidden=false;hidePages();by('summaryPage').hidden=false;const results=order.map(q=>sessionResults[itemKey(q)]||{status:'skipped'}),correct=results.filter(r=>r.status==='correct').length,mistakes=results.filter(r=>r.status!=='correct').length,copy=summaryCopy(correct,order.length),stats=getStats(),fallback={...stats,known:Math.min(sessionStartKnown,stats.known)},start=sessionStartStats||fallback;by('summaryTitle').textContent=copy.title;by('summaryMessage').textContent=copy.message;by('summaryStats').textContent=correct+' תשובות נכונות מתוך '+order.length;setSummaryProgress(start,stats);by('summaryList').innerHTML=order.map(q=>{const r=sessionResults[itemKey(q)]||{status:'skipped'},ok=r.status==='correct',icon=ok?CHECK_ICON:CROSS_ICON,key=escapeHtml(itemKey(q)),favorite=favorites.has(itemKey(q)),arabic=q.s?'<div class="list-sentence">'+highlightWord(q)+'</div>':'',hebrew=q.t?'<div class="muted list-translation">'+highlightHebrew(q)+'</div>':'',examples=arabic||hebrew?'<div class="list-row-examples">'+arabic+hebrew+'</div>':'';return '<div class="summary-row" data-word-progress="'+wordProgressColor(q)+'">'+wordLevelHtml(q)+'<div class="list-row-head"><div class="word-action-group card-action-group"><button class="favorite-toggle'+(favorite?' is-favorite':'')+'" type="button" data-favorite-id="'+key+'" aria-pressed="'+favorite+'" aria-label="'+(favorite?'הסרה מהמועדפים':'הוספה למועדפים')+'">'+STAR_ICON+'</button><button class="audio-button list-audio" type="button" hidden data-audio-id="'+key+'" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button></div><div class="list-row-top-content"><div class="list-line"><span class="list-word">'+escapeHtml(q.w)+'</span><span class="muted">('+escapeHtml(q.tr)+') — '+q.m.map(escapeHtml).join(' / ')+'</span></div>'+metaTagsHtml(q.f, q)+'</div></div>'+examples+'<div class="summary-row-result"><span class="result-icon '+(ok?'is-correct':'is-wrong')+'" role="img" aria-label="'+(ok?'תשובה נכונה':'תשובה שגויה או דילוג')+'">'+icon+'</span></div></div>'}).join('');loadListAudio(by('summaryList'),order);by('retryMistakesButton').textContent='חזרה על הטעויות ('+mistakes+')';by('summaryActions').classList.toggle('single',mistakes===0)}
+// Summary animation reads learning results; it never advances learning itself.
+let summaryRevealRun=0,summaryRevealModel=null,summaryRevealIndex=0;
+const completedSummaryReveals=new Set();
+function summaryRecordState(record) {
+  const count=Math.min(3,Math.max(0,Number(record?.successes)||0));
+  const state=record?.status==='known'?'known':!record||record.status==='unseen'?'unseen':count>0?'learning':'needs-review';
+  return {level:state==='known'?5:state==='unseen'?1:count+1,state};
+}
+function summarySessionModel(words,results,records) {
+  const entries=words.map(word=>{
+    const id=itemKey(word),result=results[id]||{status:'skipped'};
+    const after=summaryRecordState(records[id]);
+    const hasBefore=Object.hasOwn(result,'progressBefore');
+    // Older saved sessions without a snapshot cannot prove an increase.
+    const before=hasBefore?summaryRecordState(result.progressBefore):after;
+    const failed=result.status!=='correct';
+    return {word,id,before,after,failed,advanced:!failed&&hasBefore&&after.level>before.level,
+      newKnown:!failed&&hasBefore&&before.level<5&&after.level===5};
+  });
+  return {entries,queue:entries.filter(e=>e.advanced||e.failed),
+    advanced:entries.filter(e=>e.advanced).length,newKnown:entries.filter(e=>e.newKnown).length,
+    mistakes:entries.filter(e=>e.failed).length,correct:entries.filter(e=>!e.failed).length};
+}
+function summaryMiniCard(entry,next=false) {
+  return '<article class="summary-mini '+(next?'is-next':'is-front')+'" data-word-progress="'+entry.before.state+'"'
+    +(next?' aria-hidden="true"':' aria-label="'+escapeHtml(entry.word.w+' — '+entry.word.m.join(' / ')+', רמה '+entry.before.level)+'"')+'>'
+    +'<span class="summary-mini-level"><span>'+entry.before.level+'</span></span>'
+    +'<h3 class="summary-mini-ar" lang="ar" dir="rtl">'+escapeHtml(entry.word.w)+'</h3>'
+    +'<div class="summary-mini-he" dir="rtl">'+entry.word.m.map(escapeHtml).join(' / ')+'</div></article>';
+}
+function renderSummaryDeck(model,index) {
+  const entry=model.queue[index],next=model.queue[index+1],third=model.queue[index+2];
+  by('summaryDeck').innerHTML=entry?
+    (third?'<div class="summary-stack-sheet" data-word-progress="'+third.before.state+'" aria-hidden="true"></div>':'')
+    +(next?summaryMiniCard(next,true):'')+summaryMiniCard(entry):'';
+}
+function summaryMetric(value,label,color) {
+  return '<div class="summary-gain is-'+color+'"><strong>'+value+'</strong><span>'+label+'</span></div>';
+}
+function renderSummaryGains(model) {
+  by('summaryGainsPanel').querySelector('.summary-reveal-check').hidden=model.correct===0;
+  let metrics=model.advanced?summaryMetric(model.advanced,'התקדמו','learning'):
+    model.correct?summaryMetric(model.correct,'תשובות נכונות','correct'):'';
+  if(model.newKnown)metrics+=summaryMetric(model.newKnown,'ידועות חדשות','known');
+  if(model.mistakes)metrics+=summaryMetric(model.mistakes,'לחזרה','retry');
+  by('summaryGains').innerHTML=metrics;
+}
+function cancelSummaryReveal() {
+  summaryRevealRun++;
+  by('summaryConfetti')?.replaceChildren();
+}
+function finishSummaryReveal() {
+  cancelSummaryReveal();
+  by('summaryDeck').replaceChildren();
+  by('summaryReveal').classList.add('is-finished');
+  by('summaryGainsPanel').setAttribute('aria-hidden','false');
+  by('summaryDetails').hidden=false;
+  by('summarySkip').hidden=true;
+  by('summaryReplay').hidden=!summaryRevealModel?.queue.length;
+  if(sessionId)completedSummaryReveals.add(sessionId);
+  if(summaryRevealModel)by('summaryLive').textContent=summaryRevealModel.advanced+' מילים התקדמו, '
+    +summaryRevealModel.newKnown+' ידועות חדשות, '+summaryRevealModel.mistakes+' לחזרה.';
+}
+function summaryCelebration() {
+  if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  const layer=by('summaryConfetti');layer.replaceChildren();
+  for(let i=0;i<65;i++){
+    const particle=document.createElement('i');particle.className='summary-confetti-piece';
+    particle.style.left=(7+Math.random()*86)+'%';particle.style.top=(10+Math.random()*25)+'%';
+    particle.style.background=['var(--green)','var(--blue)','#ffb800','#89e9be','var(--orange)'][i%5];
+    particle.style.width=(i%3?6:9)+'px';particle.style.height=(i%4?11:7)+'px';
+    particle.style.setProperty('--dx',(Math.random()-.5)*210+'px');
+    particle.style.setProperty('--dy',150+Math.random()*170+'px');
+    particle.style.setProperty('--spin',(Math.random()-.5)*1000+'deg');
+    particle.style.setProperty('--duration',(1300+Math.random()*450)/1.35+'ms');
+    particle.style.setProperty('--delay',Math.random()*200/1.35+'ms');layer.append(particle);
+  }
+}
+async function runSummaryReveal(model=summaryRevealModel,replay=false) {
+  cancelSummaryReveal();
+  if(!model)return;
+  summaryRevealModel=model;summaryRevealIndex=0;
+  renderSummaryGains(model);
+  if(!model.queue.length||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||(!replay&&completedSummaryReveals.has(sessionId))){finishSummaryReveal();return}
+  const run=summaryRevealRun;
+  const wait=duration=>new Promise(resolve=>setTimeout(resolve,duration/1.35));
+  const current=()=>run===summaryRevealRun&&activeView==='summary';
+  by('summaryReveal').classList.remove('is-finished');
+  by('summaryGainsPanel').setAttribute('aria-hidden','true');
+  by('summaryDetails').hidden=true;by('summarySkip').hidden=false;by('summaryReplay').hidden=true;
+  by('summaryLive').textContent='';renderSummaryDeck(model,0);
+  while(summaryRevealIndex<model.queue.length){
+    const entry=model.queue[summaryRevealIndex],front=by('summaryDeck').querySelector('.is-front');
+    await wait(summaryRevealIndex?370:540);if(!current())return;
+    front.dataset.wordProgress=entry.after.state;
+    front.querySelector('.summary-mini-level span').textContent=entry.after.level;
+    front.querySelector('.summary-mini-level').classList.add('is-changing');
+    front.setAttribute('aria-label',entry.word.w+' — '+entry.word.m.join(' / ')+', רמה '+entry.after.level);
+    by('summaryLive').textContent=entry.word.m.join(' / ')+(entry.failed?' — לחזרה, רמה '+entry.after.level:' — עלתה לרמה '+entry.after.level);
+    if(entry.newKnown)summaryCelebration();
+    await wait(entry.newKnown?1320:770);if(!current())return;
+    // Promote the next DOM card explicitly; don't retain hidden animation layers on mobile.
+    front.getBoundingClientRect();front.classList.add(entry.failed?'leaving-right':'leaving-left');
+    await wait(450);if(!current())return;
+    summaryRevealIndex++;renderSummaryDeck(model,summaryRevealIndex);
+  }
+  if(current())finishSummaryReveal();
+}
+
+function showSummary(){cancelSummaryReveal();stopAudio();completePracticeSession();saveState();activeView='summary';by('headerHomeButton').hidden=false;hidePages();by('summaryPage').hidden=false;const results=order.map(q=>sessionResults[itemKey(q)]||{status:'skipped'}),correct=results.filter(r=>r.status==='correct').length,mistakes=results.filter(r=>r.status!=='correct').length,copy=summaryCopy(correct,order.length);by('summaryTitle').textContent=copy.title;by('summaryStats').textContent=correct+' תשובות נכונות מתוך '+order.length;by('summaryList').innerHTML=order.map(q=>{const r=sessionResults[itemKey(q)]||{status:'skipped'},ok=r.status==='correct',icon=ok?CHECK_ICON:CROSS_ICON,key=escapeHtml(itemKey(q)),favorite=favorites.has(itemKey(q)),arabic=q.s?'<div class="list-sentence">'+highlightWord(q)+'</div>':'',hebrew=q.t?'<div class="muted list-translation">'+highlightHebrew(q)+'</div>':'',examples=arabic||hebrew?'<div class="list-row-examples">'+arabic+hebrew+'</div>':'';return '<div class="summary-row" data-word-progress="'+wordProgressColor(q)+'">'+wordLevelHtml(q)+'<div class="list-row-head"><div class="word-action-group card-action-group"><button class="favorite-toggle'+(favorite?' is-favorite':'')+'" type="button" data-favorite-id="'+key+'" aria-pressed="'+favorite+'" aria-label="'+(favorite?'הסרה מהמועדפים':'הוספה למועדפים')+'">'+STAR_ICON+'</button><button class="audio-button list-audio" type="button" hidden data-audio-id="'+key+'" title="השמעת המילה והמשפט" aria-label="השמעת המילה ואז המשפט"></button></div><div class="list-row-top-content"><div class="list-line"><span class="list-word">'+escapeHtml(q.w)+'</span><span class="muted">('+escapeHtml(q.tr)+') — '+q.m.map(escapeHtml).join(' / ')+'</span></div>'+metaTagsHtml(q.f, q)+'</div></div>'+examples+'<div class="summary-row-result"><span class="result-icon '+(ok?'is-correct':'is-wrong')+'" role="img" aria-label="'+(ok?'תשובה נכונה':'תשובה שגויה או דילוג')+'">'+icon+'</span></div></div>'}).join('');loadListAudio(by('summaryList'),order);by('retryMistakesButton').textContent='חזרה על הטעויות ('+mistakes+')';by('summaryActions').hidden=mistakes===0;runSummaryReveal(summarySessionModel(order,sessionResults,progress))}
 function showQuiz(){activeView='quiz';by('headerHomeButton').hidden=false;by('settingsButton').hidden=true;hidePages();by('quizPage').hidden=false}
 
 function clearDrawerDragStyles(){const drawer=by('drawer'),overlay=by('drawerOverlay');drawer.classList.remove('dragging');drawer.style.transition='';drawer.style.transform='';overlay.style.transition='';overlay.style.opacity=''}
@@ -567,11 +674,14 @@ function installAppNavigation() {
     if(isBack&&changesPage&&!event.hasUAVisualTransition)animatePageBack(()=>restoreAppNavigation(state));
     else{cancelPageBackAnimation();restoreAppNavigation(state)}
   });
-  window.addEventListener('pagehide',rememberAppScroll);
+  window.addEventListener('pagehide',()=>{rememberAppScroll();cancelSummaryReveal()});
 }
 installAppNavigation();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&activeView==='summary'&&summaryRevealModel)finishSummaryReveal()});
 
 by('retryMistakesButton').addEventListener('click',buildMistakeReview);
+by('summarySkip').addEventListener('click',finishSummaryReveal);
+by('summaryReplay').addEventListener('click',()=>runSummaryReveal(summaryRevealModel,true));
 by('checkButton').addEventListener('pointerdown',e=>{e.preventDefault();if(!by('checkButton').disabled)checkAnswer(e)});by('checkButton').addEventListener('click',e=>{if(!by('checkButton').disabled)checkAnswer(e)});by('word').addEventListener('keydown',e=>{if(e.key==='Enter'&&!by('checkButton').disabled){e.preventDefault();checkAnswer(e)}});by('nextButton').addEventListener('click',nextWord);by('previousButton').addEventListener('click',previousWord);by('continueButton').addEventListener('click',()=>buildSession(sessionFilter));by('practiceButton').addEventListener('click',()=>{if(order.length&&sessionLesson===selectedLesson&&sessionFilter==='all'&&Object.keys(sessionResults).length<order.length){showQuiz();draw()}else buildSession('all')});by('listPractice').addEventListener('click',()=>buildSession(activeListType));by('allLessonsButton').addEventListener('click',()=>showLesson('all'));by('homeButton').addEventListener('click',showHome);by('menuButton').addEventListener('click',openMenu);by('closeMenu').addEventListener('pointerdown',e=>{e.stopPropagation();closeMenu()});by('closeMenu').addEventListener('click',closeMenu);by('drawerOverlay').addEventListener('click',closeMenu);by('resetProgress').addEventListener('click',resetAll);by('listBack').addEventListener('click',navigateAppBack);document.querySelectorAll('[data-list]').forEach(b=>b.addEventListener('click',()=>{selectedLesson='all';showList(b.dataset.list)}));document.querySelectorAll('[data-home-list]').forEach(b=>b.addEventListener('click',()=>showList(b.dataset.homeList)));by('autoPlayButton').addEventListener('click',()=>setAutoPlay(!autoPlayOn));
 
 by('drawer').addEventListener('pointerdown',e=>{if(!e.isPrimary||e.target.closest('input,a,button'))return;drawerPointerStart={x:e.clientX,y:e.clientY,dx:0,pointerId:e.pointerId,dragging:false,cancelled:false};try{by('drawer').setPointerCapture(e.pointerId)}catch{}});

@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>قوائم</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="./styles.css?v=20.88">
+<link rel="stylesheet" href="./styles.css?v=20.89">
 </head>
 <body class="app-booting">
 <main class="wrap">
@@ -101,21 +101,22 @@
   </section>
 
   <section id="summaryPage" class="summary-page" hidden>
-    <div class="summary-head"><div><h2 id="summaryTitle" class="summary-title"></h2><p id="summaryMessage" class="summary-message"></p></div></div>
-    <div class="summary-overall-progress" aria-label="התקדמות כללית בכל השיעורים">
-      <div id="summaryProgressTrack" class="summary-progress-track">
-        <span id="summaryProgressUnseen" class="summary-progress-segment is-unseen"><b>0</b></span>
-        <span id="summaryProgressRed" class="summary-progress-segment is-red"><b>0</b></span>
-        <span id="summaryProgressOrange" class="summary-progress-segment is-orange"><b>0</b></span>
-        <span id="summaryProgressKnown" class="summary-progress-segment is-known"><b>0</b></span>
+    <div class="summary-head summary-heading-row"><h2 id="summaryTitle" class="summary-title"></h2><button id="continueButton" class="nav-button summary-continue" type="button">סט הבא</button></div>
+    <section id="summaryReveal" class="summary-reveal" aria-label="התקדמות המילים בסט">
+      <div id="summaryGainsPanel" class="summary-gains-panel" aria-hidden="true">
+        <span class="summary-reveal-check" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="currentColor"/><path d="m17 32 10 10 22-23" fill="none" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div id="summaryGains" class="summary-gains"></div>
       </div>
-    </div>
-    <p id="summaryStats" class="summary-stats"></p>
+      <div id="summaryDeck" class="summary-deck"></div><div id="summaryConfetti" class="summary-confetti" aria-hidden="true"></div>
+    </section>
+    <div class="summary-reveal-controls"><button id="summarySkip" class="summary-text-button" type="button">לכל הסיכום</button><button id="summaryReplay" class="summary-text-button" type="button" hidden>להציג שוב</button></div>
+    <div id="summaryLive" class="visually-hidden" aria-live="polite"></div>
+    <section id="summaryDetails" class="summary-details" hidden><h3 class="summary-list-title">כל המילים</h3><p id="summaryStats" class="summary-stats"></p>
     <div id="summaryList" class="summary-list"></div>
     <div id="summaryActions" class="summary-actions">
       <button id="retryMistakesButton" class="nav-button summary-retry" type="button">חזרה על הטעויות</button>
-      <button id="continueButton" class="nav-button summary-continue" type="button">תרגול נוסף</button>
     </div>
+    </section>
   </section>
 
   <section id="listPage" class="list-page" hidden>
@@ -148,9 +149,9 @@
     </div>
   </div>
   <button id="resetProgress" class="menu-row danger setting-row" type="button"><span>איפוס התקדמות</span><strong class="menu-icon"><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6M19 4v4h-4"/></svg></strong></button>
-  <p id="appVersion" class="app-version">v20.88 · בדיקות</p>
+  <p id="appVersion" class="app-version">v20.89 · בדיקות</p>
 </aside>
 
-<script src="./app.js?v=20.88" defer></script>
+<script src="./app.js?v=20.89" defer></script>
 </body>
 </html>
