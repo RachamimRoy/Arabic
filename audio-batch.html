@@ -99,7 +99,8 @@ function lessonItems(lessonIndex){return state.items.map((item,index)=>({item,in
 function updateCounts(){
  const selected=[...state.selected].map(i=>state.items[i]).filter(Boolean);
  const queued=selected.reduce((n,item)=>n+missingKinds(item).length,0);
- const missing=state.scanDone?state.items.reduce((n,item)=>n+missingKinds(item).length,0):'—';
+ const unknown=state.items.filter(hasUnknown).length;
+ const missing=state.scanDone?(unknown?'?':state.items.reduce((n,item)=>n+missingKinds(item).length,0)):'—';
  el('wordCount').textContent=state.items.length;
  el('missingCount').textContent=missing;
  el('selectedCount').textContent=selected.length;
@@ -207,10 +208,10 @@ async function scanAudio(){
  const jobs=state.items.flatMap((item,index)=>itemFiles(item).map(file=>({item,index,...file})));
  let cursor=0,done=0,unknown=0;el('status').textContent='בודק קובצי אודיו · 0 מתוך '+jobs.length;
  const worker=async()=>{while(true){const n=cursor++;if(n>=jobs.length)return;const job=jobs[n];try{const result=await checkFile(job.url);setFileStatus(job.item,job.kind,result);if(result==='unknown')unknown++}catch{setFileStatus(job.item,job.kind,'unknown');unknown++}done++;if(done%20===0||done===jobs.length){el('status').textContent='בודק קובצי אודיו · '+done+' מתוך '+jobs.length;updateCounts()}}};
- await Promise.all(Array.from({length:10},worker));
+ await Promise.all(Array.from({length:4},worker));
  state.scanDone=true;state.scanRunning=false;renderLessons();
  const missing=state.items.reduce((n,item)=>n+missingKinds(item).length,0);
- el('status').textContent=missing+' קובצי אודיו חסרים'+(unknown?' · '+unknown+' קבצים לא ניתן היה לבדוק':'')+'. הסריקה לא יצרה אודיו ולא צרכה קרדיט.';
+ el('status').textContent=(unknown?'הבדיקה לא הושלמה: '+unknown+' קבצים לא ניתן היה לבדוק · נמצאו '+missing+' חסרים בוודאות.':missing+' קובצי אודיו חסרים.')+' הסריקה לא יצרה אודיו ולא צרכה קרדיט.';
 }
 async function selectAllMissing(){
  if(!state.scanDone)await scanAudio();

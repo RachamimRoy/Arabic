@@ -41,23 +41,34 @@ function playOneFile(q,type,run){return new Promise((resolve,reject)=>{if(run!==
 async function playWordAndSentence(q,button){if(!q||!button||button.hidden||button.disabled)return;if(activeAudioButton===button){stopAudio();return}stopAudio();const run=audioRun;activeAudioButton=button;button.classList.remove('is-error');button.classList.add('is-playing');showPauseIcon(button);try{const recordings=await availableRecordings(q);if(run!==audioRun)return;if(recordings.word){await playOneFile(q,'word',run);if(run!==audioRun)return;if(q.s&&recordings.sentence){await new Promise(resolve=>{audioPauseTimer=setTimeout(resolve,300)});audioPauseTimer=null;}}if(run!==audioRun)return;if(q.s&&recordings.sentence)await playOneFile(q,'sentence',run);if(run===audioRun)stopAudio()}catch(error){if(run!==audioRun)return;stopAudio();button.classList.add('is-error');button.title='חסר קובץ אודיו למילה או למשפט';setTimeout(()=>{button.classList.remove('is-error');restoreAudioIcon(button);button.title='השמעת המילה והמשפט'},1800)}}
 const audioAvailability = new Map();
 
-function availableRecordings(word) {
-  const id = itemKey(word);
-  if (!audioAvailability.has(id)) {
-    const check = async type => {
-      try {
-        const response = await fetch(audioPath(word,type),{method:'HEAD'});
-        const mime = response.headers.get('content-type') || '';
-        return response.ok && /^(audio\/|application\/octet-stream)/i.test(mime);
-      } catch {
-        audioAvailability.delete(id);
-        return false;
-      }
-    };
-    audioAvailability.set(id,Promise.all([check('word'),check('sentence')])
-      .then(([wordAudio,sentenceAudio])=>({word:wordAudio,sentence:sentenceAudio})));
+async function checkRecording(url) {
+  // A failed request is unknown, not evidence that a recording is missing.
+  for (let attempt=0;attempt<2;attempt++) {
+    try {
+      let response=await fetch(url,{method:'HEAD',cache:'no-store'});
+      if(response.status===405||response.status===501)
+        response=await fetch(url,{headers:{Range:'bytes=0-0'},cache:'no-store'});
+      const mime=(response.headers.get('content-type')||'').split(';')[0].trim();
+      if(response.ok&&/^(audio\/|application\/octet-stream$)/i.test(mime))return true;
+      if(response.status===404||(response.ok&&mime==='text/html'))return false;
+    } catch {}
   }
-  return audioAvailability.get(id);
+  return null;
+}
+
+function availableRecordings(word) {
+  const id=itemKey(word),cached=audioAvailability.get(id);
+  if(cached&&cached.expires>Date.now())return cached.promise;
+  const entry={expires:Infinity,promise:null};
+  entry.promise=Promise.all([checkRecording(audioPath(word,'word')),checkRecording(audioPath(word,'sentence'))])
+    .then(([wordAudio,sentenceAudio])=>{
+      if(wordAudio===null||sentenceAudio===null){
+        if(audioAvailability.get(id)===entry)audioAvailability.delete(id);
+      }else entry.expires=Date.now()+((wordAudio&&sentenceAudio)?300000:30000);
+      return {word:wordAudio===true,sentence:sentenceAudio===true};
+    });
+  audioAvailability.set(id,entry);
+  return entry.promise;
 }
 
 async function configureAudioButton(button,word,allowed=true) {
