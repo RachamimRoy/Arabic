@@ -563,7 +563,7 @@ function renderSummaryJourney(points,{reset=false,settled=false,frame=null}={}) 
   bar.setAttribute('aria-valuetext',frame.total+' צעדי למידה, לבל '+(frame.segment+1)+', '+frame.filled+' מתוך 20');
   fill.style.clipPath='inset(0 '+(100-frame.filled*5)+'% 0 0 round 10px)';
   fill.style.background='linear-gradient(to right,'+summaryJourneyColors.map((color,i)=>color+' '+i*5+'% '+(i+1)*5+'%').join(',')+')';
-  losses.style.background='linear-gradient(to right,'+summaryJourneyColors.map((color,i)=>(i>=frame.filled&&color==='var(--red)'?'var(--red)':'transparent')+' '+i*5+'% '+(i+1)*5+'%').join(',')+')';
+  losses.style.background='none';
 }
 async function animateSummaryJourney(entry,current) {
   const delta=entry.after.level-entry.before.level;
@@ -589,13 +589,27 @@ async function animateSummaryJourney(entry,current) {
       bar.dataset.crossing='arriving';star.classList.remove('is-celebrating');
       await wait(140);if(!current())return;
       delete bar.dataset.crossing;
-    }else if(after.segment<before.segment){
-      bar.dataset.crossing='back';
-      await wait(120);if(!current())return;
-      summaryJourneyColors=Array(20).fill('var(--blue)');summaryJourneyColors[19]='var(--red)';
-      renderSummaryJourney(after.total);bar.dataset.crossing='arriving';
-      await wait(140);if(!current())return;
-      delete bar.dataset.crossing;
+    }else if(direction<0){
+      let lossFrame=before;
+      if(after.segment<before.segment){
+        bar.dataset.crossing='back';
+        await wait(120);if(!current())return;
+        summaryJourneyColors=Array(20).fill('var(--blue)');
+        lossFrame={...before,segment:after.segment,filled:20};
+        renderSummaryJourney(before.total,{frame:lossFrame});
+        bar.dataset.crossing='arriving';
+        await wait(140);if(!current())return;
+        delete bar.dataset.crossing;
+      }
+      // Flash only the point being removed, then actually empty that area.
+      summaryJourneyColors[lossFrame.filled-1]='var(--red)';
+      renderSummaryJourney(before.total,{frame:lossFrame});
+      await wait(90);if(!current())return;
+      renderSummaryJourney(after.total);
+      await wait(180);if(!current())return;
+      summaryJourneyColors[lossFrame.filled-1]='var(--blue)';
+      renderSummaryJourney(after.total);
+
     }else{
       summaryJourneyColors[direction>0?after.filled-1:before.filled-1]=direction<0?'var(--red)':entry.newKnown?'var(--green)':'var(--yellow)';
       renderSummaryJourney(after.total);

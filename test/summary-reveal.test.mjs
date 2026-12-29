@@ -58,7 +58,7 @@ test('continuous levels roll over at twenty points and support reverse crossings
  }
 });
 
-test('bar colors are anchored to the full track and lost progress remains red until settled',()=>{
+test('bar colors stay anchored and removed progress leaves no red fill behind',()=>{
  const elements={summaryJourneySegment:{},summaryJourney:{setAttribute(){}},summaryJourneyFill:{style:{}},summaryJourneyLosses:{style:{}}};
  const scope={by:id=>elements[id]};vm.createContext(scope);
  vm.runInContext("let summaryJourneyPoints=0,summaryJourneyColors=Array(20).fill('var(--blue)');"+[extract('journeyFrame'),extract('renderSummaryJourney')].join('\n'),scope);
@@ -69,6 +69,28 @@ test('bar colors are anchored to the full track and lost progress remains red un
  vm.runInContext("summaryJourneyColors[5]='var(--yellow)'",scope);scope.renderSummaryJourney(6);
  assert(elements.summaryJourneyFill.style.background.includes('var(--yellow) 20% 25%'));
  vm.runInContext("summaryJourneyColors[4]='var(--red)';summaryJourneyColors[5]='var(--red)'",scope);scope.renderSummaryJourney(4);
- assert(elements.summaryJourneyLosses.style.background.includes('var(--red) 20% 25%'));
+ assert.equal(elements.summaryJourneyLosses.style.background,'none');
+ assert.equal(elements.summaryJourneyFill.style.clipPath,'inset(0 80% 0 0 round 10px)');
  scope.renderSummaryJourney(4,{settled:true});assert(!elements.summaryJourneyLosses.style.background.includes('var(--red)'));
+});
+
+test('losses flash before shrinking, including crossing into the previous level',async()=>{
+ for(const start of [6,20,22]){
+  const frames=[],elements={summaryJourney:{dataset:{},classList:{remove(){},add(){}},getBoundingClientRect(){}},summaryJourneyStar:{}};
+  const scope={by:id=>elements[id],setTimeout:fn=>{fn();return 0},showSummaryLevelUp:async()=>{throw Error('loss must not celebrate')},QawaemSounds:{play(){}}};vm.createContext(scope);
+  vm.runInContext("let summaryJourneyPoints="+start+",summaryJourneyColors=Array(20).fill('var(--blue)');"+extract('journeyFrame')+'async '+extract('animateSummaryJourney'),scope);
+  scope.renderSummaryJourney=(points,{frame}={})=>{
+   const f=frame||scope.journeyFrame(points);scope.setPoints(points);
+   frames.push({points,filled:f.filled,segment:f.segment,red:scope.redIndex()});
+  };
+  vm.runInContext('function setPoints(n){summaryJourneyPoints=n}function redIndex(){return summaryJourneyColors.indexOf("var(--red)")}',scope);
+  await scope.animateSummaryJourney({before:{level:4},after:{level:1},failed:true},()=>true);
+  const last=frames.at(-1);assert.equal(last.points,start-3);assert.equal(last.red,-1);
+  assert.equal(last.filled,(start-3)%20);assert.equal(last.segment,Math.floor((start-3)/20));
+  for(let point=start;point>start-3;point--){
+   const flash=frames.findIndex(f=>f.points===point&&f.red>=0);
+   assert.ok(flash>=0,'point flashes red before removal');
+   assert.ok(frames.slice(flash+1).some(f=>f.points===point-1),'flash is followed by a decrement');
+  }
+ }
 });
