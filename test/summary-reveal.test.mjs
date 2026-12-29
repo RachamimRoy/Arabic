@@ -11,7 +11,7 @@ test('summary counts actual rises, new known words and failures in set order',()
  const results={new:{status:'correct',progressBefore:null},drop:{status:'wrong',progressBefore:{status:'retry',successes:2}},step:{status:'correct',progressBefore:{status:'retry',successes:1}},known:{status:'correct',progressBefore:{status:'retry',successes:3}},waiting:{status:'correct',progressBefore:{status:'retry',successes:1}},already:{status:'correct',progressBefore:{status:'known',successes:4}}};
  const records={new:{status:'retry',successes:1},drop:{status:'retry',successes:0},step:{status:'retry',successes:2},known:{status:'known',successes:4},waiting:{status:'retry',successes:1},already:{status:'known',successes:4}};
  const before=JSON.stringify({results,records}),m=s.summarySessionModel(words,results,records);
- assert.equal(m.advanced,3);assert.equal(m.newKnown,1);assert.equal(m.mistakes,1);assert.deepEqual(Array.from(m.queue,e=>e.id),['new','drop','step','known']);assert.equal(m.queue[1].before.level,3);assert.equal(m.queue[1].after.level,1);assert.equal(JSON.stringify({results,records}),before);
+ assert.equal(m.advanced,3);assert.equal(m.newKnown,1);assert.equal(m.mistakes,1);assert.deepEqual(Array.from(m.queue,e=>e.id),['new','drop','step','known','waiting','already']);assert.equal(m.queue[1].before.level,3);assert.equal(m.queue[1].after.level,1);assert.equal(JSON.stringify({results,records}),before);
 });
 test('real outcomes and answer corrections compare against the original pre-set level',()=>{
  const q=word('one'),s=harness({progress:{one:{status:'retry',successes:2,dueAfterSets:0}}});
@@ -20,7 +20,7 @@ test('real outcomes and answer corrections compare against the original pre-set 
  s.applyOutcome(q,'wrong','',{},false);m=s.summarySessionModel([q],s.sessionResults,s.progress);assert.equal(m.queue[0].before.level,3);assert.equal(m.queue[0].after.level,1);assert.equal(m.newKnown,0);
 });
 test('spacing-ineligible correct answers and known-word reviews do not invent advances',()=>{
- const s=harness({progress:{waiting:{status:'retry',successes:1,dueAfterSets:20},known:{status:'known',successes:4}}});const words=['waiting','known'].map(word);for(const w of words)s.applyOutcome(w,'correct','',{},false);const m=s.summarySessionModel(words,s.sessionResults,s.progress);assert.equal(m.correct,2);assert.equal(m.advanced,0);assert.equal(m.newKnown,0);assert.equal(m.queue.length,0);
+ const s=harness({progress:{waiting:{status:'retry',successes:1,dueAfterSets:20},known:{status:'known',successes:4}}});const words=['waiting','known'].map(word);for(const w of words)s.applyOutcome(w,'correct','',{},false);const m=s.summarySessionModel(words,s.sessionResults,s.progress);assert.equal(m.correct,2);assert.equal(m.advanced,0);assert.equal(m.newKnown,0);assert.equal(m.queue.length,2);assert.ok(m.queue.every(e=>e.before.level===e.after.level));
 });
 test('saved results retain their before snapshot; old results without it are conservative',()=>{
  const s=harness(),q=word('one'),after={one:{status:'known',successes:4}};
@@ -58,7 +58,7 @@ test('continuous levels roll over at twenty points and support reverse crossings
  }
 });
 
-test('bar colors are anchored to the full track and lost progress remains red until settled',()=>{
+test('bar colors stay anchored and removed progress leaves no red fill behind',()=>{
  const elements={summaryJourneySegment:{},summaryJourney:{setAttribute(){}},summaryJourneyFill:{style:{}},summaryJourneyLosses:{style:{}}};
  const scope={by:id=>elements[id]};vm.createContext(scope);
  vm.runInContext("let summaryJourneyPoints=0,summaryJourneyColors=Array(20).fill('var(--blue)');"+[extract('journeyFrame'),extract('renderSummaryJourney')].join('\n'),scope);
@@ -69,6 +69,28 @@ test('bar colors are anchored to the full track and lost progress remains red un
  vm.runInContext("summaryJourneyColors[5]='var(--yellow)'",scope);scope.renderSummaryJourney(6);
  assert(elements.summaryJourneyFill.style.background.includes('var(--yellow) 20% 25%'));
  vm.runInContext("summaryJourneyColors[4]='var(--red)';summaryJourneyColors[5]='var(--red)'",scope);scope.renderSummaryJourney(4);
- assert(elements.summaryJourneyLosses.style.background.includes('var(--red) 20% 25%'));
+ assert.equal(elements.summaryJourneyLosses.style.background,'none');
+ assert.equal(elements.summaryJourneyFill.style.clipPath,'inset(0 80% 0 0 round 10px)');
  scope.renderSummaryJourney(4,{settled:true});assert(!elements.summaryJourneyLosses.style.background.includes('var(--red)'));
+});
+
+test('losses flash before shrinking, including crossing into the previous level',async()=>{
+ for(const start of [6,20,22]){
+  const frames=[],elements={summaryJourney:{dataset:{},classList:{remove(){},add(){}},getBoundingClientRect(){}},summaryJourneyStar:{}};
+  const scope={by:id=>elements[id],setTimeout:fn=>{fn();return 0},showSummaryLevelUp:async()=>{throw Error('loss must not celebrate')},QawaemSounds:{play(){}}};vm.createContext(scope);
+  vm.runInContext("let summaryJourneyPoints="+start+",summaryJourneyColors=Array(20).fill('var(--blue)');"+extract('journeyFrame')+'async '+extract('animateSummaryJourney'),scope);
+  scope.renderSummaryJourney=(points,{frame}={})=>{
+   const f=frame||scope.journeyFrame(points);scope.setPoints(points);
+   frames.push({points,filled:f.filled,segment:f.segment,red:scope.redIndex()});
+  };
+  vm.runInContext('function setPoints(n){summaryJourneyPoints=n}function redIndex(){return summaryJourneyColors.indexOf("var(--red)")}',scope);
+  await scope.animateSummaryJourney({before:{level:4},after:{level:1},failed:true},()=>true);
+  const last=frames.at(-1);assert.equal(last.points,start-3);assert.equal(last.red,-1);
+  assert.equal(last.filled,(start-3)%20);assert.equal(last.segment,Math.floor((start-3)/20));
+  for(let point=start;point>start-3;point--){
+   const flash=frames.findIndex(f=>f.points===point&&f.red>=0);
+   assert.ok(flash>=0,'point flashes red before removal');
+   assert.ok(frames.slice(flash+1).some(f=>f.points===point-1),'flash is followed by a decrement');
+  }
+ }
 });

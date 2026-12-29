@@ -1,3 +1,68 @@
+/* UI_EFFECTS_START */
+/* Small, local UI effects. Independent from vocabulary recordings and cloud progress. */
+(() => {
+  const key='qawaem-effects-muted';
+  let muted=false,context=null,run=0;
+  try { muted=localStorage.getItem(key)==='1'; } catch {}
+  const buffers=new Map(),loading=new Map(),playing=new Set();
+  const files={positive:'tone',negative:'tone',rise:'tone',fall:'tone',steady:'tone',complete:'complete',level:'level'};
+  const patterns={positive:{notes:[0,4],gap:0.13,duration:0.2,volume:0.28},negative:{notes:[5,-1],gap:0.14,duration:0.2,volume:0.24},rise:{notes:[0,4],gap:0.09,duration:0.15,volume:0.19},fall:{notes:[5,-1],gap:0.1,duration:0.16,volume:0.17},steady:{notes:[0],gap:0,duration:0.09,volume:0.13}};
+  function stop(){run++;for(const source of playing){try{source.stop()}catch{}}playing.clear()}
+  function prepare(){
+    if(muted||document.hidden)return;
+    try{
+      const Context=window.AudioContext||window.webkitAudioContext;
+      if(!Context)return;
+      context ||= new Context();
+      if(context.state==='suspended')context.resume().catch(()=>{});
+      for(const name of Object.keys(files))load(name);
+    }catch{}
+  }
+  function load(name){
+    const asset=files[name];
+    if(buffers.has(asset))return Promise.resolve(buffers.get(asset));
+    if(!context||!asset)return Promise.resolve(null);
+    if(!loading.has(asset))loading.set(asset,fetch('./sounds/'+asset+'.mp3')
+      .then(response=>{if(!response.ok)throw Error('unavailable');return response.arrayBuffer()})
+      .then(bytes=>context.decodeAudioData(bytes))
+      .then(buffer=>{buffers.set(asset,buffer);return buffer})
+      .catch(()=>null).finally(()=>loading.delete(asset)));
+    return loading.get(asset);
+  }
+  async function play(name){
+    if(muted||document.hidden||!files[name])return;
+    prepare();if(!context)return;
+    stop();const token=run,started=performance.now(),buffer=await load(name);
+    if(!buffer||muted||document.hidden||token!==run||performance.now()-started>350||context.state!=='running')return;
+    try{
+      const pattern=patterns[name]||{notes:[0],gap:0,duration:buffer.duration,volume:name==='level'?0.4:0.3};
+      pattern.notes.forEach((semitones,i)=>{
+        const source=context.createBufferSource(),gain=context.createGain(),at=context.currentTime+i*pattern.gap;
+        source.buffer=buffer;source.playbackRate.value=2**(semitones/12);
+        gain.gain.setValueAtTime(0.0001,at);gain.gain.exponentialRampToValueAtTime(pattern.volume,at+0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001,at+pattern.duration);
+        source.connect(gain);gain.connect(context.destination);playing.add(source);
+        source.onended=()=>{playing.delete(source);source.disconnect();gain.disconnect()};
+        source.start(at);source.stop(at+pattern.duration+0.015);
+      });
+    }catch{}
+  }
+  function updateControl(){
+    document.documentElement.dataset.soundEffects=muted?'muted':'enabled';
+    const control=document.getElementById('soundEffectsToggle');
+    if(control){control.classList.toggle('active',!muted);control.setAttribute('aria-checked',String(!muted))}
+  }
+  function setMuted(value){muted=Boolean(value);if(muted)stop();else prepare();try{localStorage.setItem(key,muted?'1':'0')}catch{}updateControl()}
+  window.QawaemSounds={play,stop,setMuted,get muted(){return muted}};
+  document.getElementById('soundEffectsToggle')?.addEventListener('click',()=>setMuted(!muted));
+  updateControl();
+  document.addEventListener('pointerdown',prepare,{passive:true});
+  document.addEventListener('keydown',prepare);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+  window.addEventListener('pagehide',stop);
+})();
+
+/* UI_EFFECTS_END */
 const API_URL=location.hostname==="arabic-test-5t1.pages.dev"?'https://arabic-staging-api.roy-rachamim.workers.dev':'https://arabicapptest.roy-rachamim.workers.dev';
 const GOOGLE_CLIENT_ID='174097869132-96j8tu8po9hot556h35d92267gb52mc2.apps.googleusercontent.com';
 const STORAGE_KEY='shway-shway-session-progress-v1';
@@ -38,7 +103,7 @@ function itemKey(q){return q.id||q.w}
 function stopAudio(){audioRun++;if(audioPauseTimer){clearTimeout(audioPauseTimer);audioPauseTimer=null}if(activeAudio){activeAudio.pause();activeAudio.currentTime=0}if(activeAudioButton){activeAudioButton.classList.remove('is-playing');restoreAudioIcon(activeAudioButton)}activeAudio=null;activeAudioButton=null}
 function audioPath(q,type){return 'audio/'+encodeURIComponent(itemKey(q))+'-'+type+'.mp3'}
 function playOneFile(q,type,run){return new Promise((resolve,reject)=>{if(run!==audioRun)return reject(new Error('stopped'));const audio=new Audio(audioPath(q,type));activeAudio=audio;audio.addEventListener('ended',()=>resolve(),{once:true});audio.addEventListener('error',()=>reject(new Error('missing '+type)),{once:true});audio.play().catch(reject)})}
-async function playWordAndSentence(q,button){if(!q||!button||button.hidden||button.disabled)return;if(activeAudioButton===button){stopAudio();return}stopAudio();const run=audioRun;activeAudioButton=button;button.classList.remove('is-error');button.classList.add('is-playing');showPauseIcon(button);try{const recordings=await availableRecordings(q);if(run!==audioRun)return;if(recordings.word){await playOneFile(q,'word',run);if(run!==audioRun)return;if(q.s&&recordings.sentence){await new Promise(resolve=>{audioPauseTimer=setTimeout(resolve,300)});audioPauseTimer=null;}}if(run!==audioRun)return;if(q.s&&recordings.sentence)await playOneFile(q,'sentence',run);if(run===audioRun)stopAudio()}catch(error){if(run!==audioRun)return;stopAudio();button.classList.add('is-error');button.title='חסר קובץ אודיו למילה או למשפט';setTimeout(()=>{button.classList.remove('is-error');restoreAudioIcon(button);button.title='השמעת המילה והמשפט'},1800)}}
+async function playWordAndSentence(q,button){if(!q||!button||button.hidden||button.disabled)return;if(activeAudioButton===button){stopAudio();return}stopAudio();globalThis.QawaemSounds?.stop();const run=audioRun;activeAudioButton=button;button.classList.remove('is-error');button.classList.add('is-playing');showPauseIcon(button);try{const recordings=await availableRecordings(q);if(run!==audioRun)return;if(recordings.word){await playOneFile(q,'word',run);if(run!==audioRun)return;if(q.s&&recordings.sentence){await new Promise(resolve=>{audioPauseTimer=setTimeout(resolve,300)});audioPauseTimer=null;}}if(run!==audioRun)return;if(q.s&&recordings.sentence)await playOneFile(q,'sentence',run);if(run===audioRun)stopAudio()}catch(error){if(run!==audioRun)return;stopAudio();button.classList.add('is-error');button.title='חסר קובץ אודיו למילה או למשפט';setTimeout(()=>{button.classList.remove('is-error');restoreAudioIcon(button);button.title='השמעת המילה והמשפט'},1800)}}
 const audioAvailability = new Map();
 
 async function checkRecording(url) {
@@ -413,7 +478,7 @@ function applyOutcome(q, status, answer, details = {}, redraw = true) {
     progressBefore:before,attemptSetCount,direction
   };
   saveState();
-  if (redraw) draw();
+  if (redraw) { draw(); if(status==='correct'||status==='wrong')globalThis.QawaemSounds?.play(status==='correct'?'positive':'negative'); }
 }
 
 function celebrateAndAdvance(){if(transitioning)return;transitioning=true;const card=by('wordCard'),pop=by('successPop');card.classList.add('transitioning');pop.hidden=false;setTimeout(()=>card.classList.add('swipe-out'),520);setTimeout(()=>{pop.hidden=true;card.classList.remove('swipe-out');if(index===order.length-1){card.classList.remove('transitioning');transitioning=false;showSummary();return}index++;furthestIndex=Math.max(furthestIndex,index);saveState();draw();card.classList.add('swipe-in');requestAnimationFrame(()=>setTimeout(()=>{card.classList.remove('swipe-in','transitioning');transitioning=false},350))},900)}
@@ -461,7 +526,7 @@ function summarySessionModel(words,results,records) {
     return {word,id,before,after,failed,advanced:!failed&&hasBefore&&after.level>before.level,
       newKnown:!failed&&hasBefore&&before.level<5&&after.level===5};
   });
-  return {entries,queue:entries.filter(e=>e.advanced||e.failed),
+  return {entries,queue:entries,
     advanced:entries.filter(e=>e.advanced).length,newKnown:entries.filter(e=>e.newKnown).length,
     mistakes:entries.filter(e=>e.failed).length,correct:entries.filter(e=>!e.failed).length};
 }
@@ -498,10 +563,12 @@ function renderSummaryJourney(points,{reset=false,settled=false,frame=null}={}) 
   bar.setAttribute('aria-valuetext',frame.total+' צעדי למידה, לבל '+(frame.segment+1)+', '+frame.filled+' מתוך 20');
   fill.style.clipPath='inset(0 '+(100-frame.filled*5)+'% 0 0 round 10px)';
   fill.style.background='linear-gradient(to right,'+summaryJourneyColors.map((color,i)=>color+' '+i*5+'% '+(i+1)*5+'%').join(',')+')';
-  losses.style.background='linear-gradient(to right,'+summaryJourneyColors.map((color,i)=>(i>=frame.filled&&color==='var(--red)'?'var(--red)':'transparent')+' '+i*5+'% '+(i+1)*5+'%').join(',')+')';
+  losses.style.background='none';
 }
 async function animateSummaryJourney(entry,current) {
   const delta=entry.after.level-entry.before.level;
+  if(!current())return;
+  globalThis.QawaemSounds?.play(delta>0?'rise':delta<0?'fall':'steady');
   if(!delta){
     if(entry.failed){by('summaryJourney').classList.remove('is-error');by('summaryJourney').getBoundingClientRect();by('summaryJourney').classList.add('is-error')}
     return;
@@ -522,13 +589,27 @@ async function animateSummaryJourney(entry,current) {
       bar.dataset.crossing='arriving';star.classList.remove('is-celebrating');
       await wait(140);if(!current())return;
       delete bar.dataset.crossing;
-    }else if(after.segment<before.segment){
-      bar.dataset.crossing='back';
-      await wait(120);if(!current())return;
-      summaryJourneyColors=Array(20).fill('var(--blue)');summaryJourneyColors[19]='var(--red)';
-      renderSummaryJourney(after.total);bar.dataset.crossing='arriving';
-      await wait(140);if(!current())return;
-      delete bar.dataset.crossing;
+    }else if(direction<0){
+      let lossFrame=before;
+      if(after.segment<before.segment){
+        bar.dataset.crossing='back';
+        await wait(120);if(!current())return;
+        summaryJourneyColors=Array(20).fill('var(--blue)');
+        lossFrame={...before,segment:after.segment,filled:20};
+        renderSummaryJourney(before.total,{frame:lossFrame});
+        bar.dataset.crossing='arriving';
+        await wait(140);if(!current())return;
+        delete bar.dataset.crossing;
+      }
+      // Flash only the point being removed, then actually empty that area.
+      summaryJourneyColors[lossFrame.filled-1]='var(--red)';
+      renderSummaryJourney(before.total,{frame:lossFrame});
+      await wait(90);if(!current())return;
+      renderSummaryJourney(after.total);
+      await wait(180);if(!current())return;
+      summaryJourneyColors[lossFrame.filled-1]='var(--blue)';
+      renderSummaryJourney(after.total);
+
     }else{
       summaryJourneyColors[direction>0?after.filled-1:before.filled-1]=direction<0?'var(--red)':entry.newKnown?'var(--green)':'var(--yellow)';
       renderSummaryJourney(after.total);
@@ -555,6 +636,7 @@ async function showSummaryLevelUp(before,after,current) {
   star.classList.add('is-swapping');
   by('summaryJourneySegment').textContent=after;
   await wait(180);if(!current())return;
+  globalThis.QawaemSounds?.play('level');
   const burst=by('summaryLevelBurst');
   for(let i=0;i<52;i++){
     const dot=document.createElement('i'),angle=i/52*Math.PI*2,radius=170+Math.random()*125;
@@ -569,7 +651,7 @@ async function showSummaryLevelUp(before,after,current) {
   star.classList.remove('is-swapping');hideSummaryLevelUp();
 }
 async function flySummaryCharge(front,entry,current) {
-  if(!current())return;
+  if(!current()||entry.after.level===entry.before.level)return;
   const source=front.querySelector('.summary-mini-level').getBoundingClientRect();
   const track=by('summaryJourneyFill').getBoundingClientRect();
   const layer=by('summaryChargeLayer'),base=layer.getBoundingClientRect();
@@ -641,7 +723,11 @@ function openSummaryDetails() {
   by('summaryAnimation').classList.add('is-exiting');
   setTimeout(()=>{if(run===summaryRevealRun&&activeView==='summary')showSummaryDetails()},260);
 }
+const soundedSummaries=new Set();
 function finishSummaryReveal(immediate=false) {
+  if(activeView==='summary'&&!document.hidden&&sessionId&&!soundedSummaries.has(sessionId)){
+    soundedSummaries.add(sessionId);globalThis.QawaemSounds?.play('complete');
+  }
   cancelSummaryReveal();
   by('summaryDeck').replaceChildren();
   if(summaryRevealModel?.journey)renderSummaryJourney(summaryRevealModel.journey.end,{settled:true});
@@ -707,7 +793,7 @@ async function runSummaryReveal(model=summaryRevealModel,replay=false) {
     front.querySelector('.summary-mini-level span').textContent=entry.after.level;
     front.querySelector('.summary-mini-level').classList.add('is-changing');
     front.setAttribute('aria-label',entry.word.w+' — '+entry.word.m.join(' / ')+', רמה '+entry.after.level);
-    by('summaryLive').textContent=entry.word.m.join(' / ')+(entry.failed?' — לחזרה, רמה '+entry.after.level:' — עלתה לרמה '+entry.after.level);
+    by('summaryLive').textContent=entry.word.m.join(' / ')+(entry.failed?' — לחזרה, רמה '+entry.after.level:entry.advanced?' — עלתה לרמה '+entry.after.level:' — נשארה ברמה '+entry.after.level);
     if(entry.newKnown)summaryCelebration();
     await flySummaryCharge(front,entry,current);if(!current())return;
     await Promise.all([wait(entry.newKnown?450:370),animateSummaryJourney(entry,current)]);if(!current())return;
@@ -1018,6 +1104,8 @@ function throwPracticeCard(direction) {
   const startIndex = index;
   const startSession = sessionNumber;
   const status = direction < 0 ? 'correct' : 'wrong';
+  stopAudio();
+  globalThis.QawaemSounds?.play(status==='correct'?'positive':'negative');
   if (currentResult()?.status !== status) applyOutcome(word, status, '', {}, false);
   swipeCard.classList.remove('swipe-dragging');
   swipeCard.classList.add('swipe-leaving', 'transitioning');
