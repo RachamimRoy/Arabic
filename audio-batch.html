@@ -138,7 +138,7 @@ function renderLessons(){
   const all=lessonItems(lessonIndex),items=matchingItems(lessonIndex);
   visible+=items.length;
   if(searching&&!items.length)return '';
-  const missing=state.scanDone?all.reduce((n,x)=>n+missingKinds(x.item).length,0):'—';
+  const missing=state.scanDone?(all.some(x=>hasUnknown(x.item))?'?':all.reduce((n,x)=>n+missingKinds(x.item).length,0)):'—';
   const open=searching||state.openLessons.has(lessonIndex);
   const rows=items.map(({item,index})=>{
    const checked=state.selected.has(index)?'checked':'';
