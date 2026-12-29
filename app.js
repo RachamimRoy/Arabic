@@ -6,7 +6,7 @@
   try { muted=localStorage.getItem(key)==='1'; } catch {}
   const buffers=new Map(),loading=new Map(),playing=new Set();
   const files={positive:'tone',negative:'tone',rise:'tone',fall:'tone',steady:'tone',complete:'complete',level:'level'};
-  const patterns={positive:{notes:[0,4],gap:0.13,duration:0.2,volume:0.28},negative:{notes:[0,-6],gap:0.14,duration:0.2,volume:0.24},rise:{notes:[0,4],gap:0.09,duration:0.15,volume:0.19},fall:{notes:[0,-6],gap:0.1,duration:0.16,volume:0.17},steady:{notes:[0],gap:0,duration:0.09,volume:0.13}};
+  const patterns={positive:{notes:[0,4],gap:0.13,duration:0.2,volume:0.28},negative:{notes:[5,-1],gap:0.14,duration:0.2,volume:0.24},rise:{notes:[0,4],gap:0.09,duration:0.15,volume:0.19},fall:{notes:[5,-1],gap:0.1,duration:0.16,volume:0.17},steady:{notes:[0],gap:0,duration:0.09,volume:0.13}};
   function stop(){run++;for(const source of playing){try{source.stop()}catch{}}playing.clear()}
   function prepare(){
     if(muted||document.hidden)return;

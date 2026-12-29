@@ -45,5 +45,7 @@ test('success is a rising major third and failure a descending tritone',async()=
  const f=fixture();await f.sound.play('positive');
  assert.ok(Math.abs(f.rates[1]/f.rates[0]-2**(4/12))<1e-9);
  await f.sound.play('negative');assert.ok(Math.abs(f.rates[3]/f.rates[2]-2**(-6/12))<1e-9);
+ assert.ok(Math.abs(f.rates[2]-2**(5/12))<1e-9);
+ assert.ok(Math.abs(f.rates[3]-2**(-1/12))<1e-9);
  await f.sound.play('steady');assert.equal(f.rates.length,5);
 });
