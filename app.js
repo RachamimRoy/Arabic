@@ -38,26 +38,37 @@ function itemKey(q){return q.id||q.w}
 function stopAudio(){audioRun++;if(audioPauseTimer){clearTimeout(audioPauseTimer);audioPauseTimer=null}if(activeAudio){activeAudio.pause();activeAudio.currentTime=0}if(activeAudioButton){activeAudioButton.classList.remove('is-playing');restoreAudioIcon(activeAudioButton)}activeAudio=null;activeAudioButton=null}
 function audioPath(q,type){return 'audio/'+encodeURIComponent(itemKey(q))+'-'+type+'.mp3'}
 function playOneFile(q,type,run){return new Promise((resolve,reject)=>{if(run!==audioRun)return reject(new Error('stopped'));const audio=new Audio(audioPath(q,type));activeAudio=audio;audio.addEventListener('ended',()=>resolve(),{once:true});audio.addEventListener('error',()=>reject(new Error('missing '+type)),{once:true});audio.play().catch(reject)})}
-async function playWordAndSentence(q,button){if(!q||!button||button.hidden||button.disabled)return;if(activeAudioButton===button){stopAudio();return}stopAudio();const run=audioRun;activeAudioButton=button;button.classList.remove('is-error');button.classList.add('is-playing');showPauseIcon(button);try{const recordings=await availableRecordings(q);if(run!==audioRun)return;if(recordings.word){await playOneFile(q,'word',run);if(run!==audioRun)return;if(q.s&&recordings.sentence){await new Promise(resolve=>{audioPauseTimer=setTimeout(resolve,200)});audioPauseTimer=null;}}if(run!==audioRun)return;if(q.s&&recordings.sentence)await playOneFile(q,'sentence',run);if(run===audioRun)stopAudio()}catch(error){if(run!==audioRun)return;stopAudio();button.classList.add('is-error');button.title='חסר קובץ אודיו למילה או למשפט';setTimeout(()=>{button.classList.remove('is-error');restoreAudioIcon(button);button.title='השמעת המילה והמשפט'},1800)}}
+async function playWordAndSentence(q,button){if(!q||!button||button.hidden||button.disabled)return;if(activeAudioButton===button){stopAudio();return}stopAudio();const run=audioRun;activeAudioButton=button;button.classList.remove('is-error');button.classList.add('is-playing');showPauseIcon(button);try{const recordings=await availableRecordings(q);if(run!==audioRun)return;if(recordings.word){await playOneFile(q,'word',run);if(run!==audioRun)return;if(q.s&&recordings.sentence){await new Promise(resolve=>{audioPauseTimer=setTimeout(resolve,300)});audioPauseTimer=null;}}if(run!==audioRun)return;if(q.s&&recordings.sentence)await playOneFile(q,'sentence',run);if(run===audioRun)stopAudio()}catch(error){if(run!==audioRun)return;stopAudio();button.classList.add('is-error');button.title='חסר קובץ אודיו למילה או למשפט';setTimeout(()=>{button.classList.remove('is-error');restoreAudioIcon(button);button.title='השמעת המילה והמשפט'},1800)}}
 const audioAvailability = new Map();
 
-function availableRecordings(word) {
-  const id = itemKey(word);
-  if (!audioAvailability.has(id)) {
-    const check = async type => {
-      try {
-        const response = await fetch(audioPath(word,type),{method:'HEAD'});
-        const mime = response.headers.get('content-type') || '';
-        return response.ok && /^(audio\/|application\/octet-stream)/i.test(mime);
-      } catch {
-        audioAvailability.delete(id);
-        return false;
-      }
-    };
-    audioAvailability.set(id,Promise.all([check('word'),check('sentence')])
-      .then(([wordAudio,sentenceAudio])=>({word:wordAudio,sentence:sentenceAudio})));
+async function checkRecording(url) {
+  // A failed request is unknown, not evidence that a recording is missing.
+  for (let attempt=0;attempt<2;attempt++) {
+    try {
+      let response=await fetch(url,{method:'HEAD',cache:'no-store'});
+      if(response.status===405||response.status===501)
+        response=await fetch(url,{headers:{Range:'bytes=0-0'},cache:'no-store'});
+      const mime=(response.headers.get('content-type')||'').split(';')[0].trim();
+      if(response.ok&&/^(audio\/|application\/octet-stream$)/i.test(mime))return true;
+      if(response.status===404||(response.ok&&mime==='text/html'))return false;
+    } catch {}
   }
-  return audioAvailability.get(id);
+  return null;
+}
+
+function availableRecordings(word) {
+  const id=itemKey(word),cached=audioAvailability.get(id);
+  if(cached&&cached.expires>Date.now())return cached.promise;
+  const entry={expires:Infinity,promise:null};
+  entry.promise=Promise.all([checkRecording(audioPath(word,'word')),checkRecording(audioPath(word,'sentence'))])
+    .then(([wordAudio,sentenceAudio])=>{
+      if(wordAudio===null||sentenceAudio===null){
+        if(audioAvailability.get(id)===entry)audioAvailability.delete(id);
+      }else entry.expires=Date.now()+((wordAudio&&sentenceAudio)?300000:30000);
+      return {word:wordAudio===true,sentence:sentenceAudio===true};
+    });
+  audioAvailability.set(id,entry);
+  return entry.promise;
 }
 
 async function configureAudioButton(button,word,allowed=true) {
@@ -113,6 +124,7 @@ const typeLabels = {
   adv:'תואר הפועל', adverb:'תואר הפועל',
   expression:'ביטוי', phrase:'ביטוי', idiom:'ביטוי',
   participle:'בינוני', 'active participle':'בינוני', 'passive participle':'בינוני',
+  quadriliteral:'מרובעים', 'מרובע':'מרובעים', 'מרובעים':'מרובעים',
   prep:'מילות תפקוד', preposition:'מילות תפקוד', particle:'מילות תפקוד',
   quantifier:'מילות תפקוד', conjunction:'מילות תפקוד', pronoun:'מילות תפקוד',
   'פועל':'פועל', 'ציווי':'פועל', 'שם עצם':'שם עצם', 'שם פרטי':'שם עצם', 'מצדר':'שם עצם',
@@ -136,7 +148,8 @@ function matchesTag(value,tag) {
   return metaValues(tag).some(requested => tags.includes(requested));
 }
 function metaValues(value) {
-  return [...new Set(String(value || '').split(/[·/]/).map(translateMeta).filter(Boolean))];
+  const text = String(value || '').replace(/(בניין\s+\d+)\s+מרובע(?:ים)?(?=\s*(?:[·/]|$))/g,'$1 · מרובעים');
+  return [...new Set(text.split(/[·/]/).map(translateMeta).filter(Boolean))];
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
 function wordLevelHtml(word) {
@@ -169,8 +182,10 @@ function normalizeArabic(value){return String(value||'').normalize('NFKD').repla
 function matchesArabic(answer,word){return normalizeArabic(answer)===normalizeArabic(word)}
 function grammar(type,binyan) {
   const tags = metaValues(type);
-  const b = String(binyan || '').trim();
-  return [...tags,...(b ? ['בניין '+b] : [])].join(' · ');
+  const rawBinyan = String(binyan || '').trim();
+  const quadriliteral = tags.includes('מרובעים') || /מרובע(?:ים)?|quadriliteral/i.test(rawBinyan);
+  const b = rawBinyan.replace(/מרובע(?:ים)?|quadriliteral/gi,'').trim();
+  return [...tags.filter(tag => tag !== 'מרובעים'),...(b ? ['בניין '+b] : []),...(quadriliteral ? ['מרובעים'] : [])].join(' · ');
 }
 function parseCsv(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];if(c==='"'&&quoted&&n==='"'){cell+='"';i++}else if(c==='"')quoted=!quoted;else if(c===','&&!quoted){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&n==='\n')i++;row.push(cell);if(row.some(v=>v!==''))rows.push(row);row=[];cell=''}else cell+=c}row.push(cell);if(row.some(v=>v!==''))rows.push(row);return rows}
 function fixVocabularyItem(item){item.tr=normalizeTransliteration(item.tr);item.f=metaValues(item.f).join(' · ');return item}
@@ -247,7 +262,7 @@ function animatePageBack(navigate){
 function resetFeaturedCard(card){card.classList.remove('dragging','drag-dismiss');card.style.transition='';card.style.transform='';card.style.opacity=''}
 function finishFeaturedDrag(dx){const card=by('featuredCard'),pool=lessonItems();if(!pool.length){resetFeaturedCard(card);featuredTransitioning=false;return}featuredTransitioning=true;card.classList.remove('dragging');card.classList.add('drag-dismiss');card.style.transition='transform .22s ease-in,opacity .22s ease-in';card.style.transform=`translateX(${dx<0?'-125%':'125%'}) rotate(${dx<0?-5:5}deg)`;card.style.opacity='0';setTimeout(()=>{featuredIndex=(featuredIndex+(dx<0?1:-1)+pool.length)%pool.length;renderFeatured();card.style.transition='none';card.style.transform=`translateX(${dx<0?'75px':'-75px'})`;card.style.opacity='0';requestAnimationFrame(()=>requestAnimationFrame(()=>{card.style.transition='transform .28s ease-out,opacity .28s ease-out';card.style.transform='translateX(0)';card.style.opacity='1';setTimeout(()=>{resetFeaturedCard(card);featuredTransitioning=false},290)}))},220)}
 function cancelFeaturedDrag(){const card=by('featuredCard');card.classList.remove('dragging');card.style.transition='transform .22s ease-out,opacity .22s ease-out';card.style.transform='translateX(0) rotate(0)';card.style.opacity='1';setTimeout(()=>resetFeaturedCard(card),230)}
-function hidePages(){if(activeView!=='summary')cancelSummaryReveal();if(activeView!=='list')restorePageHeader();by('settingsButton').hidden=true;by('listBack').hidden=true;by('homePage').hidden=true;by('lessonPage').hidden=true;by('quizPage').hidden=true;by('summaryPage').hidden=true;by('listPage').hidden=true}
+function hidePages(){by('homeJourney').hidden=true;if(activeView!=='summary')cancelSummaryReveal();if(activeView!=='list')restorePageHeader();by('settingsButton').hidden=true;by('listBack').hidden=true;by('homePage').hidden=true;by('lessonPage').hidden=true;by('quizPage').hidden=true;by('summaryPage').hidden=true;by('listPage').hidden=true}
 function showHome(){closeAllDrawers();activeView='home';by('headerHomeButton').hidden=true;hidePages();by('settingsButton').hidden=false;by('homePage').hidden=false;renderHome()}
 function showLesson(key=selectedLesson){closeAllDrawers();selectedLesson=key;featuredIndex=null;activeView='lesson';by('headerHomeButton').hidden=false;by('settingsButton').hidden=true;hidePages();by('lessonPage').hidden=false;by('lessonTitle').textContent=lessonTitle();by('practiceButton').textContent=selectedLesson==='all'?'תרגול מכל המילים':'תרגול השיעור';updateCounts();renderFeatured();saveState()}
 function localDateKey(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d}
@@ -465,7 +480,7 @@ function journeyFrame(points) {
 }
 function renderHomeJourney() {
   const frame=journeyFrame(learningPointTotal(items,progress)),bar=by('homeJourney'),star=by('homeJourneyStar');
-  if(!bar)return;
+  if(!bar)return;bar.hidden=activeView!=='home';
   if(!star.querySelector('svg'))star.insertAdjacentHTML('afterbegin',STAR_ICON);
   by('homeJourneyLevel').textContent=frame.segment+1;
   by('homeJourneyFill').style.clipPath='inset(0 '+(100-frame.filled*5)+'% 0 0 round 10px)';
