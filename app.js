@@ -898,16 +898,6 @@ by('copyUserCode').addEventListener('click',async()=>{try{await navigator.clipbo
 by('restoreUserCode').addEventListener('click',()=>{const code=(prompt('הדבק את קוד השחזור שלך:')||'').trim().toLowerCase();if(!code)return;if(!/^[a-f0-9]{32}$/.test(code)){alert('קוד השחזור אינו תקין');return}if(code===userCode)return;if(!confirm('לטעון את ההתקדמות המשויכת לקוד הזה?'))return;localStorage.setItem(USER_CODE_KEY,code);localStorage.removeItem(STORAGE_KEY);location.reload()});
 by('googleSignOut').addEventListener('click',signOutGoogle);
 by('settingsButton').addEventListener('click',openSettings);
-function updateSoundEffectsControl(){
-  const control=by('soundEffectsToggle'),enabled=!globalThis.QawaemSounds?.muted;
-  control.classList.toggle('active',enabled);control.setAttribute('aria-checked',String(enabled));
-}
-by('soundEffectsToggle').addEventListener('click',()=>{
-  if(!globalThis.QawaemSounds)return;
-  globalThis.QawaemSounds.setMuted(!globalThis.QawaemSounds.muted);updateSoundEffectsControl();
-});
-updateSoundEffectsControl();
-
 document.querySelectorAll('.settings-drawer .direction-setting').forEach(row=>{
   const control=row.querySelector('.setting-control');
   if(!control)return;

@@ -39,8 +39,15 @@
       source.start();
     }catch{}
   }
-  function setMuted(value){muted=Boolean(value);if(muted)stop();else prepare();try{localStorage.setItem(key,muted?'1':'0')}catch{}}
+  function updateControl(){
+    document.documentElement.dataset.soundEffects=muted?'muted':'enabled';
+    const control=document.getElementById('soundEffectsToggle');
+    if(control){control.classList.toggle('active',!muted);control.setAttribute('aria-checked',String(!muted))}
+  }
+  function setMuted(value){muted=Boolean(value);if(muted)stop();else prepare();try{localStorage.setItem(key,muted?'1':'0')}catch{}updateControl()}
   window.QawaemSounds={play,stop,setMuted,get muted(){return muted}};
+  document.getElementById('soundEffectsToggle')?.addEventListener('click',()=>setMuted(!muted));
+  updateControl();
   document.addEventListener('pointerdown',prepare,{passive:true});
   document.addEventListener('keydown',prepare);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});

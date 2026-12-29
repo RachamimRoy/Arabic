@@ -12,7 +12,7 @@ function fixture(saved='0'){
   createGain(){return {gain:{},connect(){},disconnect(){}}}
   createBufferSource(){return {connect(){},disconnect(){},start(){starts++},stop(){stops++}}}
  }
- const document={hidden:false,addEventListener:(n,fn)=>events[n]=fn};
+ const document={hidden:false,documentElement:{dataset:{}},getElementById:()=>null,addEventListener:(n,fn)=>events[n]=fn};
  const window={AudioContext:Context,addEventListener(){}};
  vm.runInNewContext(code,{window,document,performance:{now:()=>0},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},fetch:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(1)})});
  return {sound:window.QawaemSounds,document,events,storage,counts:()=>({starts,stops})};
