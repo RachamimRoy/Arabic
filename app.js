@@ -38,7 +38,7 @@ function itemKey(q){return q.id||q.w}
 function stopAudio(){audioRun++;if(audioPauseTimer){clearTimeout(audioPauseTimer);audioPauseTimer=null}if(activeAudio){activeAudio.pause();activeAudio.currentTime=0}if(activeAudioButton){activeAudioButton.classList.remove('is-playing');restoreAudioIcon(activeAudioButton)}activeAudio=null;activeAudioButton=null}
 function audioPath(q,type){return 'audio/'+encodeURIComponent(itemKey(q))+'-'+type+'.mp3'}
 function playOneFile(q,type,run){return new Promise((resolve,reject)=>{if(run!==audioRun)return reject(new Error('stopped'));const audio=new Audio(audioPath(q,type));activeAudio=audio;audio.addEventListener('ended',()=>resolve(),{once:true});audio.addEventListener('error',()=>reject(new Error('missing '+type)),{once:true});audio.play().catch(reject)})}
-async function playWordAndSentence(q,button){if(!q||!button||button.hidden||button.disabled)return;if(activeAudioButton===button){stopAudio();return}stopAudio();const run=audioRun;activeAudioButton=button;button.classList.remove('is-error');button.classList.add('is-playing');showPauseIcon(button);try{const recordings=await availableRecordings(q);if(run!==audioRun)return;if(recordings.word){await playOneFile(q,'word',run);if(run!==audioRun)return;if(q.s&&recordings.sentence){await new Promise(resolve=>{audioPauseTimer=setTimeout(resolve,300)});audioPauseTimer=null;}}if(run!==audioRun)return;if(q.s&&recordings.sentence)await playOneFile(q,'sentence',run);if(run===audioRun)stopAudio()}catch(error){if(run!==audioRun)return;stopAudio();button.classList.add('is-error');button.title='חסר קובץ אודיו למילה או למשפט';setTimeout(()=>{button.classList.remove('is-error');restoreAudioIcon(button);button.title='השמעת המילה והמשפט'},1800)}}
+async function playWordAndSentence(q,button){if(!q||!button||button.hidden||button.disabled)return;if(activeAudioButton===button){stopAudio();return}stopAudio();globalThis.QawaemSounds?.stop();const run=audioRun;activeAudioButton=button;button.classList.remove('is-error');button.classList.add('is-playing');showPauseIcon(button);try{const recordings=await availableRecordings(q);if(run!==audioRun)return;if(recordings.word){await playOneFile(q,'word',run);if(run!==audioRun)return;if(q.s&&recordings.sentence){await new Promise(resolve=>{audioPauseTimer=setTimeout(resolve,300)});audioPauseTimer=null;}}if(run!==audioRun)return;if(q.s&&recordings.sentence)await playOneFile(q,'sentence',run);if(run===audioRun)stopAudio()}catch(error){if(run!==audioRun)return;stopAudio();button.classList.add('is-error');button.title='חסר קובץ אודיו למילה או למשפט';setTimeout(()=>{button.classList.remove('is-error');restoreAudioIcon(button);button.title='השמעת המילה והמשפט'},1800)}}
 const audioAvailability = new Map();
 
 async function checkRecording(url) {
@@ -413,7 +413,7 @@ function applyOutcome(q, status, answer, details = {}, redraw = true) {
     progressBefore:before,attemptSetCount,direction
   };
   saveState();
-  if (redraw) draw();
+  if (redraw) { draw(); if(status==='correct'||status==='wrong')globalThis.QawaemSounds?.play(status==='correct'?'positive':'negative'); }
 }
 
 function celebrateAndAdvance(){if(transitioning)return;transitioning=true;const card=by('wordCard'),pop=by('successPop');card.classList.add('transitioning');pop.hidden=false;setTimeout(()=>card.classList.add('swipe-out'),520);setTimeout(()=>{pop.hidden=true;card.classList.remove('swipe-out');if(index===order.length-1){card.classList.remove('transitioning');transitioning=false;showSummary();return}index++;furthestIndex=Math.max(furthestIndex,index);saveState();draw();card.classList.add('swipe-in');requestAnimationFrame(()=>setTimeout(()=>{card.classList.remove('swipe-in','transitioning');transitioning=false},350))},900)}
@@ -555,6 +555,7 @@ async function showSummaryLevelUp(before,after,current) {
   star.classList.add('is-swapping');
   by('summaryJourneySegment').textContent=after;
   await wait(180);if(!current())return;
+  globalThis.QawaemSounds?.play('level');
   const burst=by('summaryLevelBurst');
   for(let i=0;i<52;i++){
     const dot=document.createElement('i'),angle=i/52*Math.PI*2,radius=170+Math.random()*125;
@@ -641,7 +642,11 @@ function openSummaryDetails() {
   by('summaryAnimation').classList.add('is-exiting');
   setTimeout(()=>{if(run===summaryRevealRun&&activeView==='summary')showSummaryDetails()},260);
 }
+const soundedSummaries=new Set();
 function finishSummaryReveal(immediate=false) {
+  if(activeView==='summary'&&!document.hidden&&sessionId&&!soundedSummaries.has(sessionId)){
+    soundedSummaries.add(sessionId);globalThis.QawaemSounds?.play('complete');
+  }
   cancelSummaryReveal();
   by('summaryDeck').replaceChildren();
   if(summaryRevealModel?.journey)renderSummaryJourney(summaryRevealModel.journey.end,{settled:true});
@@ -893,6 +898,16 @@ by('copyUserCode').addEventListener('click',async()=>{try{await navigator.clipbo
 by('restoreUserCode').addEventListener('click',()=>{const code=(prompt('הדבק את קוד השחזור שלך:')||'').trim().toLowerCase();if(!code)return;if(!/^[a-f0-9]{32}$/.test(code)){alert('קוד השחזור אינו תקין');return}if(code===userCode)return;if(!confirm('לטעון את ההתקדמות המשויכת לקוד הזה?'))return;localStorage.setItem(USER_CODE_KEY,code);localStorage.removeItem(STORAGE_KEY);location.reload()});
 by('googleSignOut').addEventListener('click',signOutGoogle);
 by('settingsButton').addEventListener('click',openSettings);
+function updateSoundEffectsControl(){
+  const control=by('soundEffectsToggle'),enabled=!globalThis.QawaemSounds?.muted;
+  control.classList.toggle('active',enabled);control.setAttribute('aria-checked',String(enabled));
+}
+by('soundEffectsToggle').addEventListener('click',()=>{
+  if(!globalThis.QawaemSounds)return;
+  globalThis.QawaemSounds.setMuted(!globalThis.QawaemSounds.muted);updateSoundEffectsControl();
+});
+updateSoundEffectsControl();
+
 document.querySelectorAll('.settings-drawer .direction-setting').forEach(row=>{
   const control=row.querySelector('.setting-control');
   if(!control)return;
@@ -1018,6 +1033,8 @@ function throwPracticeCard(direction) {
   const startIndex = index;
   const startSession = sessionNumber;
   const status = direction < 0 ? 'correct' : 'wrong';
+  stopAudio();
+  globalThis.QawaemSounds?.play(status==='correct'?'positive':'negative');
   if (currentResult()?.status !== status) applyOutcome(word, status, '', {}, false);
   swipeCard.classList.remove('swipe-dragging');
   swipeCard.classList.add('swipe-leaving', 'transitioning');
