@@ -5,7 +5,8 @@
   let muted=false,context=null,run=0;
   try { muted=localStorage.getItem(key)==='1'; } catch {}
   const buffers=new Map(),loading=new Map(),playing=new Set();
-  const files={positive:'positive',negative:'negative',complete:'complete',level:'level'};
+  const files={positive:'tone',negative:'tone',rise:'tone',fall:'tone',steady:'tone',complete:'complete',level:'level'};
+  const patterns={positive:{notes:[0,4],gap:0.13,duration:0.2,volume:0.28},negative:{notes:[0,-6],gap:0.14,duration:0.2,volume:0.24},rise:{notes:[0,4],gap:0.09,duration:0.15,volume:0.19},fall:{notes:[0,-6],gap:0.1,duration:0.16,volume:0.17},steady:{notes:[0],gap:0,duration:0.09,volume:0.13}};
   function stop(){run++;for(const source of playing){try{source.stop()}catch{}}playing.clear()}
   function prepare(){
     if(muted||document.hidden)return;
@@ -18,14 +19,15 @@
     }catch{}
   }
   function load(name){
-    if(buffers.has(name))return Promise.resolve(buffers.get(name));
-    if(!context||!files[name])return Promise.resolve(null);
-    if(!loading.has(name))loading.set(name,fetch('./sounds/'+files[name]+'.mp3')
+    const asset=files[name];
+    if(buffers.has(asset))return Promise.resolve(buffers.get(asset));
+    if(!context||!asset)return Promise.resolve(null);
+    if(!loading.has(asset))loading.set(asset,fetch('./sounds/'+asset+'.mp3')
       .then(response=>{if(!response.ok)throw Error('unavailable');return response.arrayBuffer()})
       .then(bytes=>context.decodeAudioData(bytes))
-      .then(buffer=>{buffers.set(name,buffer);return buffer})
-      .catch(()=>null).finally(()=>loading.delete(name)));
-    return loading.get(name);
+      .then(buffer=>{buffers.set(asset,buffer);return buffer})
+      .catch(()=>null).finally(()=>loading.delete(asset)));
+    return loading.get(asset);
   }
   async function play(name){
     if(muted||document.hidden||!files[name])return;
@@ -33,11 +35,16 @@
     stop();const token=run,started=performance.now(),buffer=await load(name);
     if(!buffer||muted||document.hidden||token!==run||performance.now()-started>350||context.state!=='running')return;
     try{
-      const source=context.createBufferSource(),gain=context.createGain();
-      source.buffer=buffer;gain.gain.value=name==='level'?0.4:0.3;
-      source.connect(gain);gain.connect(context.destination);playing.add(source);
-      source.onended=()=>{playing.delete(source);source.disconnect();gain.disconnect()};
-      source.start();
+      const pattern=patterns[name]||{notes:[0],gap:0,duration:buffer.duration,volume:name==='level'?0.4:0.3};
+      pattern.notes.forEach((semitones,i)=>{
+        const source=context.createBufferSource(),gain=context.createGain(),at=context.currentTime+i*pattern.gap;
+        source.buffer=buffer;source.playbackRate.value=2**(semitones/12);
+        gain.gain.setValueAtTime(0.0001,at);gain.gain.exponentialRampToValueAtTime(pattern.volume,at+0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001,at+pattern.duration);
+        source.connect(gain);gain.connect(context.destination);playing.add(source);
+        source.onended=()=>{playing.delete(source);source.disconnect();gain.disconnect()};
+        source.start(at);source.stop(at+pattern.duration+0.015);
+      });
     }catch{}
   }
   function updateControl(){
@@ -519,7 +526,7 @@ function summarySessionModel(words,results,records) {
     return {word,id,before,after,failed,advanced:!failed&&hasBefore&&after.level>before.level,
       newKnown:!failed&&hasBefore&&before.level<5&&after.level===5};
   });
-  return {entries,queue:entries.filter(e=>e.advanced||e.failed),
+  return {entries,queue:entries,
     advanced:entries.filter(e=>e.advanced).length,newKnown:entries.filter(e=>e.newKnown).length,
     mistakes:entries.filter(e=>e.failed).length,correct:entries.filter(e=>!e.failed).length};
 }
@@ -560,6 +567,8 @@ function renderSummaryJourney(points,{reset=false,settled=false,frame=null}={}) 
 }
 async function animateSummaryJourney(entry,current) {
   const delta=entry.after.level-entry.before.level;
+  if(!current())return;
+  globalThis.QawaemSounds?.play(delta>0?'rise':delta<0?'fall':'steady');
   if(!delta){
     if(entry.failed){by('summaryJourney').classList.remove('is-error');by('summaryJourney').getBoundingClientRect();by('summaryJourney').classList.add('is-error')}
     return;
@@ -628,7 +637,7 @@ async function showSummaryLevelUp(before,after,current) {
   star.classList.remove('is-swapping');hideSummaryLevelUp();
 }
 async function flySummaryCharge(front,entry,current) {
-  if(!current())return;
+  if(!current()||entry.after.level===entry.before.level)return;
   const source=front.querySelector('.summary-mini-level').getBoundingClientRect();
   const track=by('summaryJourneyFill').getBoundingClientRect();
   const layer=by('summaryChargeLayer'),base=layer.getBoundingClientRect();
@@ -770,7 +779,7 @@ async function runSummaryReveal(model=summaryRevealModel,replay=false) {
     front.querySelector('.summary-mini-level span').textContent=entry.after.level;
     front.querySelector('.summary-mini-level').classList.add('is-changing');
     front.setAttribute('aria-label',entry.word.w+' — '+entry.word.m.join(' / ')+', רמה '+entry.after.level);
-    by('summaryLive').textContent=entry.word.m.join(' / ')+(entry.failed?' — לחזרה, רמה '+entry.after.level:' — עלתה לרמה '+entry.after.level);
+    by('summaryLive').textContent=entry.word.m.join(' / ')+(entry.failed?' — לחזרה, רמה '+entry.after.level:entry.advanced?' — עלתה לרמה '+entry.after.level:' — נשארה ברמה '+entry.after.level);
     if(entry.newKnown)summaryCelebration();
     await flySummaryCharge(front,entry,current);if(!current())return;
     await Promise.all([wait(entry.newKnown?450:370),animateSummaryJourney(entry,current)]);if(!current())return;

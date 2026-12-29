@@ -11,7 +11,7 @@ test('summary counts actual rises, new known words and failures in set order',()
  const results={new:{status:'correct',progressBefore:null},drop:{status:'wrong',progressBefore:{status:'retry',successes:2}},step:{status:'correct',progressBefore:{status:'retry',successes:1}},known:{status:'correct',progressBefore:{status:'retry',successes:3}},waiting:{status:'correct',progressBefore:{status:'retry',successes:1}},already:{status:'correct',progressBefore:{status:'known',successes:4}}};
  const records={new:{status:'retry',successes:1},drop:{status:'retry',successes:0},step:{status:'retry',successes:2},known:{status:'known',successes:4},waiting:{status:'retry',successes:1},already:{status:'known',successes:4}};
  const before=JSON.stringify({results,records}),m=s.summarySessionModel(words,results,records);
- assert.equal(m.advanced,3);assert.equal(m.newKnown,1);assert.equal(m.mistakes,1);assert.deepEqual(Array.from(m.queue,e=>e.id),['new','drop','step','known']);assert.equal(m.queue[1].before.level,3);assert.equal(m.queue[1].after.level,1);assert.equal(JSON.stringify({results,records}),before);
+ assert.equal(m.advanced,3);assert.equal(m.newKnown,1);assert.equal(m.mistakes,1);assert.deepEqual(Array.from(m.queue,e=>e.id),['new','drop','step','known','waiting','already']);assert.equal(m.queue[1].before.level,3);assert.equal(m.queue[1].after.level,1);assert.equal(JSON.stringify({results,records}),before);
 });
 test('real outcomes and answer corrections compare against the original pre-set level',()=>{
  const q=word('one'),s=harness({progress:{one:{status:'retry',successes:2,dueAfterSets:0}}});
@@ -20,7 +20,7 @@ test('real outcomes and answer corrections compare against the original pre-set 
  s.applyOutcome(q,'wrong','',{},false);m=s.summarySessionModel([q],s.sessionResults,s.progress);assert.equal(m.queue[0].before.level,3);assert.equal(m.queue[0].after.level,1);assert.equal(m.newKnown,0);
 });
 test('spacing-ineligible correct answers and known-word reviews do not invent advances',()=>{
- const s=harness({progress:{waiting:{status:'retry',successes:1,dueAfterSets:20},known:{status:'known',successes:4}}});const words=['waiting','known'].map(word);for(const w of words)s.applyOutcome(w,'correct','',{},false);const m=s.summarySessionModel(words,s.sessionResults,s.progress);assert.equal(m.correct,2);assert.equal(m.advanced,0);assert.equal(m.newKnown,0);assert.equal(m.queue.length,0);
+ const s=harness({progress:{waiting:{status:'retry',successes:1,dueAfterSets:20},known:{status:'known',successes:4}}});const words=['waiting','known'].map(word);for(const w of words)s.applyOutcome(w,'correct','',{},false);const m=s.summarySessionModel(words,s.sessionResults,s.progress);assert.equal(m.correct,2);assert.equal(m.advanced,0);assert.equal(m.newKnown,0);assert.equal(m.queue.length,2);assert.ok(m.queue.every(e=>e.before.level===e.after.level));
 });
 test('saved results retain their before snapshot; old results without it are conservative',()=>{
  const s=harness(),q=word('one'),after={one:{status:'known',successes:4}};
