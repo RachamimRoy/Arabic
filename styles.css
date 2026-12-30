@@ -800,3 +800,21 @@ button{touch-action:manipulation}
 .summary-page[data-summary-stage="details"] .summary-list{margin-top:0}
 .summary-details-button{margin-top:0}
 @media(max-width:360px){.top .home-journey{margin:0 12px}.top .home-journey .journey-level{width:44px;height:44px;flex-basis:44px}.top .home-journey .journey-level strong{font-size:19px}#summaryAnimation>.summary-journey{margin-inline:16px}}
+
+
+/* Home search shares full vocabulary cards and their existing progress frames. */
+.home-search{position:relative;margin:16px 0 24px;direction:rtl}
+.home-search input{text-align:right;margin:0;width:100%;min-height:52px;padding:13px 16px;padding-inline-end:52px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--text);font:inherit;font-size:18px;box-shadow:0 3px 0 var(--line);outline:none}
+.home-search input:focus{border-color:var(--blue);box-shadow:0 3px 0 var(--blue)}
+.home-search input::placeholder{color:#999;opacity:1}
+.home-search input::-webkit-search-cancel-button,.home-search input::-webkit-search-decoration{display:none;-webkit-appearance:none}
+.home-search-clear{position:absolute;inset-inline-end:5px;top:5px;width:42px;height:42px;display:grid;place-items:center;padding:10px;border:0;box-shadow:none;background:transparent;color:#999;cursor:pointer;border-radius:10px}
+.home-search-clear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
+.home-search-clear:active{background:var(--line)}
+.home-search-clear:focus-visible{outline:2px solid var(--blue)}
+.home-search-status{margin:0 0 14px;text-align:right;font-size:16px;min-height:20px}
+.home-search-list{gap:16px;padding-bottom:6px}
+#homeBrowse{display:grid;gap:18px}
+.home-page>.continue-learning{margin-bottom:0}
+.home-search{margin:0 0 4px}
+@media(max-width:560px){#homeBrowse{gap:12px}}
