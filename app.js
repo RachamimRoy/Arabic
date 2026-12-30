@@ -180,6 +180,7 @@ function loadListAudio(container,words) {
   rows.forEach(row=>listAudioObserver.observe(row));
 }
 const STAR_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7c.65 0 1.16.39 1.45 1.05l2.22 4.46 4.92.72c.72.1 1.16.57 1.16 1.2 0 .39-.2.77-.54 1.08l-3.56 3.47.84 4.9c.12.72-.2 1.29-.8 1.5-.38.15-.82.08-1.22-.14L12 18.62l-4.47 2.35c-.65.34-1.3.26-1.67-.2-.23-.3-.3-.7-.23-1.1l.85-4.9-3.56-3.47c-.52-.5-.66-1.14-.34-1.66.2-.34.56-.55.98-.61l4.92-.72 2.22-4.46c.29-.66.8-1.05 1.3-1.05Z"/></svg>'
+const JOURNEY_STAR_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.57 0.78 Q12.00 0.30 12.43 0.78 L16.27 5.04 Q16.70 5.53 17.30 5.79 L22.53 8.12 Q23.13 8.38 22.80 8.95 L19.93 13.91 Q19.61 14.47 19.54 15.12 L18.94 20.82 Q18.88 21.47 18.24 21.33 L12.64 20.14 Q12.00 20.00 11.36 20.14 L5.76 21.33 Q5.12 21.47 5.06 20.82 L4.46 15.12 Q4.39 14.47 4.07 13.91 L1.20 8.95 Q0.87 8.38 1.47 8.12 L6.70 5.79 Q7.30 5.53 7.73 5.04 Z"/></svg>';
 function setFavoriteButton(button,q){if(!button)return;const selected=Boolean(q&&favorites.has(itemKey(q)));button.innerHTML=STAR_ICON;button.classList.toggle('is-favorite',selected);button.setAttribute('aria-pressed',String(selected));button.setAttribute('aria-label',selected?'הסרה מהמועדפים':'הוספה למועדפים');button.dataset.favoriteId=q?itemKey(q):''}
 function toggleFavorite(id){if(!id)return;if(favorites.has(id))favorites.delete(id);else favorites.add(id);saveState();updateCounts();setFavoriteButton(by('featuredFavorite'),items.find(q=>itemKey(q)===by('featuredFavorite')?.dataset.favoriteId)||items.find(q=>itemKey(q)===id));setFavoriteButton(by('quizFavorite'),order[index]);setFavoriteButton(by('flipFavorite'),order[index]);if(activeView==='list')showList(activeListType)}
 const typeLabels = {
@@ -568,7 +569,7 @@ function journeyFrame(points) {
 function renderHomeJourney() {
   const frame=journeyFrame(learningPointTotal(items,progress)),bar=by('homeJourney'),star=by('homeJourneyStar');
   if(!bar)return;bar.hidden=activeView!=='home';
-  if(!star.querySelector('svg'))star.insertAdjacentHTML('afterbegin',STAR_ICON);
+  if(!star.querySelector('svg'))star.insertAdjacentHTML('afterbegin',JOURNEY_STAR_ICON);
   by('homeJourneyLevel').textContent=frame.segment+1;
   by('homeJourneyFill').style.clipPath='inset(0 '+(100-frame.filled*5)+'% 0 0 round 10px)';
   bar.setAttribute('aria-valuenow',frame.filled);
@@ -648,7 +649,7 @@ function hideSummaryLevelUp() {
 async function showSummaryLevelUp(before,after,current) {
   if(!current())return;
   const overlay=by('summaryLevelUp'),star=by('summaryLevelStar'),source=by('summaryJourneyStar').getBoundingClientRect();
-  star.innerHTML=STAR_ICON+'<strong>'+before+'</strong>';
+  star.innerHTML=JOURNEY_STAR_ICON+'<strong>'+before+'</strong>';
   star.style.setProperty('--level-origin-x',source.left+source.width/2-window.innerWidth/2+'px');star.style.setProperty('--level-origin-y',source.top+source.height/2-window.innerHeight/2+'px');
   overlay.hidden=false;overlay.getBoundingClientRect();overlay.classList.add('is-entered');star.getBoundingClientRect();
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -790,7 +791,7 @@ async function runSummaryReveal(model=summaryRevealModel,replay=false) {
   model.journey=summaryJourneyModel(model.entries,items,progress);
   by('summaryGainsPanel').hidden=true;
   by('summaryReveal').classList.remove('is-finished','is-uncovering');
-  by('summaryJourneyStar').querySelector('svg')?.remove();by('summaryJourneyStar').insertAdjacentHTML('afterbegin',STAR_ICON);
+  by('summaryJourneyStar').querySelector('svg')?.remove();by('summaryJourneyStar').insertAdjacentHTML('afterbegin',JOURNEY_STAR_ICON);
   renderSummaryGains(model);
   renderSummaryJourney(model.journey.start,{reset:true});
   if(!model.queue.length||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||(!replay&&completedSummaryReveals.has(sessionId))){finishSummaryReveal(true);return}
@@ -889,19 +890,74 @@ function searchVocabulary(pool,query) {
     return [{word,rank,index}];
   }).sort((a,b)=>a.rank-b.rank||a.index-b.index).map(match=>match.word);
 }
+
+function searchHighlightRanges(value,query) {
+  const text=String(value||''),starts=[],ends=[];let normalized='',offset=0;
+  for(const char of text){
+    const end=offset+char.length;
+    const piece=char.normalize('NFKD').replace(/\p{M}/gu,'')
+      .replace(/[\u0640\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'')
+      .replace(/ى/g,'ي').replace(/\*/g,'').replace(/[\p{P}\p{S}\s]/gu,' ').toLowerCase();
+    if(!piece&&ends.length)ends[ends.length-1]=end;
+    for(const letter of piece){
+      if(letter===' '&&(!normalized||normalized.endsWith(' '))){if(ends.length)ends[ends.length-1]=end;continue}
+      normalized+=letter;starts.push(offset);ends.push(end);
+    }
+    offset=end;
+  }
+  const terms=[...new Set([normalizeVocabularySearch(query),transliteratedArabicQuery(query)].flatMap(q=>q.split(' ')).filter(Boolean))];
+  const ranges=[];
+  for(const term of terms){
+    let from=0,at;
+    while((at=normalized.indexOf(term,from))!==-1){ranges.push([starts[at],ends[at+term.length-1]]);from=at+term.length}
+  }
+  ranges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  return ranges.reduce((merged,range)=>{
+    const last=merged[merged.length-1];if(last&&range[0]<=last[1])last[1]=Math.max(last[1],range[1]);else merged.push(range);
+    return merged;
+  },[]);
+}
+function highlightSearchCard(card,query) {
+  for(const region of card.querySelectorAll('.list-line,.list-row-examples')){
+    const walker=document.createTreeWalker(region,NodeFilter.SHOW_TEXT),nodes=[];let node,offset=0;
+    while((node=walker.nextNode())){nodes.push({node,start:offset});offset+=node.data.length}
+    const ranges=searchHighlightRanges(region.textContent,query);
+    for(const {node,start} of nodes){
+      const local=ranges.map(([a,b])=>[Math.max(0,a-start),Math.min(node.data.length,b-start)]).filter(([a,b])=>b>a);
+      if(!local.length)continue;
+      const fragment=document.createDocumentFragment();let cursor=0;
+      for(const [a,b] of local){
+        fragment.append(document.createTextNode(node.data.slice(cursor,a)));
+        const mark=document.createElement('mark');mark.className='search-match';mark.textContent=node.data.slice(a,b);fragment.append(mark);cursor=b;
+      }
+      fragment.append(document.createTextNode(node.data.slice(cursor)));node.replaceWith(fragment);
+    }
+  }
+}
+let searchHighlightObserver;
+function highlightSearchMatches(container,query) {
+  const cards=container.querySelectorAll('.word-row');
+  if(!('IntersectionObserver' in window)){cards.forEach(card=>highlightSearchCard(card,query));return}
+  searchHighlightObserver=new IntersectionObserver((entries,observer)=>{
+    for(const {target,isIntersecting} of entries)if(isIntersecting){observer.unobserve(target);if(target.isConnected)highlightSearchCard(target,query)}
+  },{rootMargin:'160px'});
+  cards.forEach(card=>searchHighlightObserver.observe(card));
+}
 function updateHomeSearchClear() {
   const input=by('homeSearchInput');
-  by('homeSearchClear').hidden=!(input.value||document.activeElement===input);
+  const active=Boolean(input.value||document.activeElement===input);
+  by('homeSearchClear').hidden=!active;by('homeSearchGlyph').hidden=active;
 }
 function renderHomeSearch() {
   const input=by('homeSearchInput'),active=Boolean(normalizeVocabularySearch(input.value));
   by('homeBrowse').hidden=active;by('homeSearchResults').hidden=!active;
-  updateHomeSearchClear();
+  updateHomeSearchClear();searchHighlightObserver?.disconnect();
   if(!active){by('homeSearchList').replaceChildren();by('homeSearchStatus').textContent='';listAudioObserver?.disconnect();return}
   const matches=searchVocabulary(items,input.value);
   by('homeSearchStatus').textContent=matches.length?matches.length+' תוצאות':
     (!items.length&&!by('homeLoading').hidden?'טוען את המילים…':'לא נמצאו תוצאות');
   by('homeSearchList').innerHTML=matches.map(vocabularyCardHtml).join('');
+  highlightSearchMatches(by('homeSearchList'),input.value);
   loadListAudio(by('homeSearchList'),matches);
 }
 function closeHomeSearch() {

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const code=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 function extract(name){const start=code.indexOf('function '+name+'('),signature=/\)\s*\{/.exec(code.slice(start));let depth=0;for(let i=start+signature.index+signature[0].length-1;i<code.length;i++){if(code[i]==='{')depth++;if(code[i]==='}'&&--depth===0)return code.slice(start,i+1)}throw Error(name)}
-function scope(extra={}){const s={itemKey:w=>w.id,...extra};vm.createContext(s);vm.runInContext(['normalizeVocabularySearch','transliteratedArabicQuery','searchVocabulary','updateHomeSearchClear','renderHomeSearch','closeHomeSearch'].map(extract).join('\n'),s);return s}
+function scope(extra={}){const s={itemKey:w=>w.id,searchHighlightObserver:null,highlightSearchMatches(){},...extra};vm.createContext(s);vm.runInContext(['normalizeVocabularySearch','transliteratedArabicQuery','searchHighlightRanges','searchVocabulary','updateHomeSearchClear','renderHomeSearch','closeHomeSearch'].map(extract).join('\n'),s);return s}
 const words=[
  {id:'example',w:'سَكَن',m:['מגורים'],s:'البيت *قريب* من هون',t:'*המגורים* ליד הבית'},
  {id:'direct',w:'بَيْت',m:['בַּיִת'],s:'هَاد *بَيْت* كْبِير',t:'זה *בית* גדול'},
@@ -28,14 +28,14 @@ test('empty and punctuation-only queries show no cards; duplicate IDs and inacti
  for(const q of ['','   ','***','?!'])assert.equal(s.searchVocabulary(pool,q).length,0);
 });
 test('close clears query, dismisses keyboard focus and restores home browse',()=>{
- const elements={homeSearchInput:{value:'בית',blur(){document.activeElement=null}},homeBrowse:{},homeSearchResults:{},homeSearchClear:{},homeSearchStatus:{},homeSearchList:{replaceChildren(){this.innerHTML=''}}};
+ const elements={homeSearchInput:{value:'בית',blur(){document.activeElement=null}},homeBrowse:{},homeSearchResults:{},homeSearchClear:{},homeSearchGlyph:{},homeSearchStatus:{},homeSearchList:{replaceChildren(){this.innerHTML=''}}};
  const document={activeElement:elements.homeSearchInput};let disconnected=0;
  const s=scope({document,by:id=>elements[id],items:words,listAudioObserver:{disconnect(){disconnected++}}});
  s.closeHomeSearch();assert.equal(elements.homeSearchInput.value,'');assert.equal(document.activeElement,null);
  assert.equal(elements.homeBrowse.hidden,false);assert.equal(elements.homeSearchResults.hidden,true);assert.equal(elements.homeSearchClear.hidden,true);assert.equal(disconnected,1);
 });
 test('typing renders full cards immediately, and clear appears even when the focused field is empty',()=>{
- const input={value:'بيت'},elements={homeSearchInput:input,homeSearchClear:{},homeBrowse:{},homeSearchResults:{},homeSearchStatus:{},homeSearchList:{},homeLoading:{hidden:true}};
+ const input={value:'بيت'},elements={homeSearchInput:input,homeSearchClear:{},homeSearchGlyph:{},homeBrowse:{},homeSearchResults:{},homeSearchStatus:{},homeSearchList:{},homeLoading:{hidden:true}};
  let configured=[];const s=scope({document:{activeElement:input},items:words,by:id=>elements[id],vocabularyCardHtml:q=>'<article>'+q.id+'</article>',loadListAudio:(container,matches)=>configured=matches});
  s.renderHomeSearch();assert.equal(elements.homeBrowse.hidden,true);assert.equal(elements.homeSearchResults.hidden,false);assert.equal(configured.length,2);assert.ok(elements.homeSearchList.innerHTML.includes('direct'));
  input.value='';s.updateHomeSearchClear();assert.equal(elements.homeSearchClear.hidden,false);
@@ -53,4 +53,19 @@ test('Hebrew transliteration also finds Arabic-only occurrences in other example
  assert.equal(s.searchVocabulary(pool,'פכר')[0].id,'idea');
  assert.equal(s.transliteratedArabicQuery('פכר'),'فكر');
  assert.equal(s.transliteratedArabicQuery("ח׳בז"),'خبز');
+});
+
+test('search match ranges retain Arabic/Hebrew vowels and support phonetic queries',()=>{
+ const s=scope();
+ for(const [value,query,expected] of [['هو بِفَكِّر بالموضوع','פכר','فكر'],['הַבַּיִת שלנו','בית','בית'],['بيت — בַּיִת','בית','بيت']]){
+  const ranges=s.searchHighlightRanges(value,query);assert.ok(ranges.length>0);
+  const selected=Array.from(ranges,([a,b])=>s.normalizeVocabularySearch(value.slice(a,b)));
+  assert.ok(selected.includes(expected));
+ }
+});
+test('repeated matches are separate and duplicate query alternatives do not nest marks',()=>{
+ const s=scope(),text='فَكَّر وبفكّر';const ranges=s.searchHighlightRanges(text,'فكر');
+ assert.equal(ranges.length,2);assert.ok(ranges[0][1]<=ranges[1][0]);
+ assert.equal(s.searchHighlightRanges('בית','בית بيت').length,1);
+ assert.equal(s.searchHighlightRanges('<script>','[').length,0);
 });
