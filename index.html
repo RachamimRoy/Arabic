@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>قوائم</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="./styles.css?v=21.07">
+<link rel="stylesheet" href="./styles.css?v=21.08">
 </head>
 <body class="app-booting">
 <main class="wrap">
@@ -38,7 +38,7 @@
     </div>
     <div id="homeSearch" class="home-search" role="search" aria-label="חיפוש במילים ובמשפטים">
       <label for="homeSearchInput" class="visually-hidden">חיפוש בעברית או בערבית</label>
-      <input id="homeSearchInput" type="search" dir="auto" placeholder="חיפוש בעברית או בערבית" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-controls="homeSearchList" aria-describedby="homeSearchStatus">
+      <input id="homeSearchInput" type="search" dir="rtl" placeholder="חיפוש בעברית או בערבית" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-controls="homeSearchList" aria-describedby="homeSearchStatus">
       <button id="homeSearchClear" class="home-search-clear" type="button" aria-label="סגירת החיפוש" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
     <section id="homeSearchResults" class="home-search-results" aria-label="תוצאות חיפוש" hidden>
@@ -180,10 +180,10 @@
     </div>
   </div>
   <button id="resetProgress" class="menu-row danger setting-row" type="button"><span>איפוס התקדמות</span><strong class="menu-icon"><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6M19 4v4h-4"/></svg></strong></button>
-  <p id="appVersion" class="app-version">v21.07 · בדיקות</p>
+  <p id="appVersion" class="app-version">v21.08 · בדיקות</p>
 </aside>
 
-<script src="./app.js?v=21.07" defer></script>
+<script src="./app.js?v=21.08" defer></script>
 </body>
 </html>
 

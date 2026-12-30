@@ -844,7 +844,7 @@ function searchVocabulary(pool,query) {
   return pool.flatMap((word,index)=>{
     const id=itemKey(word);if(word.active===false||seen.has(id))return [];
     seen.add(id);
-    const heads=[word.w,...(word.m||[])].map(normalizeVocabularySearch);
+    const heads=[word.w,word.tr,...(word.m||[])].map(normalizeVocabularySearch);
     const examples=[word.s,word.t].map(normalizeVocabularySearch);
     const searchable=[...heads,...examples].join(' ');
     if(!terms.every(term=>searchable.includes(term)))return [];

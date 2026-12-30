@@ -40,3 +40,10 @@ test('typing renders full cards immediately, and clear appears even when the foc
  s.renderHomeSearch();assert.equal(elements.homeBrowse.hidden,true);assert.equal(elements.homeSearchResults.hidden,false);assert.equal(configured.length,2);assert.ok(elements.homeSearchList.innerHTML.includes('direct'));
  input.value='';s.updateHomeSearchClear();assert.equal(elements.homeSearchClear.hidden,false);
 });
+
+test('Hebrew transliteration finds its Arabic headword without vowel marks',()=>{
+ const s=scope();const pool=[{id:'think',w:'فَكَّر',m:['חשב'],tr:'פַכַּר',s:'هو بفكّر بالموضوع',t:'הוא חושב על הנושא'}];
+ assert.equal(s.searchVocabulary(pool,'פכר')[0].w,'فَكَّر');
+ assert.equal(s.searchVocabulary(pool,'פַכַּר')[0].id,'think');
+ assert.equal(s.searchVocabulary(pool,'فكر')[0].id,'think');
+});
