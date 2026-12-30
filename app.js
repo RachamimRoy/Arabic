@@ -392,10 +392,27 @@ function chooseMixedWords(pool) {
   const record = word => progress[itemKey(word)];
   const due = shuffled(pool.filter(word => isReviewDue(record(word))))
     .sort((a,b) => (record(a).dueAfterSets || 0) - (record(b).dueAfterSets || 0));
-  const reviews = due.slice(0,4);
   const fresh = shuffled(pool.filter(word => stateOf(word) === 'unseen'));
   const known = shuffled(pool.filter(word => stateOf(word) === 'known'));
-  return [...reviews,...fresh,...due.slice(4),...known].slice(0,10);
+  // Every third completed-set cycle reserves one new-word slot for retention.
+  const retention = (completedSetIds.length + 1) % 3 === 0 && known.length > 0;
+  const selected = [], selectedIds = new Set();
+  const take = (words, count) => {
+    for (const word of words) {
+      if (!count || selected.length === 10) break;
+      const id = itemKey(word);
+      if (selectedIds.has(id)) continue;
+      selected.push(word); selectedIds.add(id); count--;
+    }
+  };
+  take(fresh, retention ? 3 : 4);
+  for (const [successes, count] of [[0,2],[1,2],[2,1],[3,1]]) {
+    take(due.filter(word => (record(word).successes || 0) === successes), count);
+  }
+  if (retention) take(known,1);
+  // Missing quotas go to due reviews first, then new words, then known words.
+  take(due,10); take(fresh,10); take(known,10);
+  return selected;
 }
 
 function buildSession(filter = sessionFilter) {
