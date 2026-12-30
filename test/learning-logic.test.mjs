@@ -137,8 +137,8 @@ test('new, due, and known pools fill practice without selecting words waiting fo
   const s=app({items:[...due,...fresh,waiting],progress});
   s.buildSession();
   assert.equal(s.order.length,10);
-  assert.equal(s.order.filter(q=>q.id.startsWith('due')).length,4);
-  assert.equal(s.order.filter(q=>q.id.startsWith('new')).length,6);
+  assert.equal(s.order.filter(q=>q.id.startsWith('due')).length,6);
+  assert.equal(s.order.filter(q=>q.id.startsWith('new')).length,4);
   assert(!s.order.includes(waiting));
 });
 
@@ -264,4 +264,43 @@ test('removing direction settings preserves automatic audio settings',()=>{
   assert.equal(context.autoPlayOn,false);
   context.setAutoPlay(true);
   assert.equal(context.autoPlayOn,true);
+});
+
+
+function mixedFixture(completed=0) {
+ const items=[],progress={};
+ for(const [prefix,successes,status] of [['new',0,'unseen'],['red',0,'retry'],['two',1,'retry'],['three',2,'retry'],['four',3,'retry'],['known',4,'known']]){
+  for(let i=0;i<12;i++){
+   const id=prefix+i;items.push({id,m:[id]});
+   if(status!=='unseen')progress[id]={status,successes,dueAfterSets:0};
+  }
+ }
+ return app({items,progress,completedSetIds:Array.from({length:completed},(_,i)=>'set'+i)});
+}
+function mixCounts(s){return Object.fromEntries(['new','red','two','three','four','known'].map(prefix=>[prefix,s.order.filter(w=>w.id.startsWith(prefix)).length]));}
+test('mixed practice reserves places for all learning stages',()=>{
+ const s=mixedFixture();s.buildSession();
+ assert.deepEqual(mixCounts(s),{new:4,red:2,two:2,three:1,four:1,known:0});
+ assert.equal(new Set(s.order.map(w=>w.id)).size,10);
+});
+test('every third set substitutes retention for a new word without removing advanced reviews',()=>{
+ for(const completed of [2,5,8]){
+  const s=mixedFixture(completed);s.buildSession();
+  assert.deepEqual(mixCounts(s),{new:3,red:2,two:2,three:1,four:1,known:1});
+  const snapshot=s.order.map(w=>w.id);s.continueLearning();
+  assert.deepEqual(s.order.map(w=>w.id),snapshot);
+ }
+});
+test('unavailable quotas fill from due reviews first and never bypass spacing',()=>{
+ const s=mixedFixture(2);
+ s.items=s.items.filter(w=>!w.id.startsWith('known'));
+ for(const w of s.items.filter(w=>w.id.startsWith('four')))s.progress[w.id].dueAfterSets=100;
+ s.buildSession();
+ assert.equal(s.order.length,10);assert.equal(mixCounts(s).new,4);
+ assert.equal(mixCounts(s).four,0);assert.equal(mixCounts(s).known,0);
+ assert.equal(mixCounts(s).red,3);
+});
+test('small and all-known pools still build unique sets',()=>{
+ const s=mixedFixture();s.items=s.items.filter(w=>w.id.startsWith('known')).slice(0,3);s.buildSession();
+ assert.equal(s.order.length,3);assert.equal(new Set(s.order.map(w=>w.id)).size,3);
 });
