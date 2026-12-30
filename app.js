@@ -838,18 +838,32 @@ function normalizeVocabularySearch(value) {
     .replace(/ى/g,'ي').replace(/\*/g,'').replace(/[\p{P}\p{S}]/gu,' ')
     .toLowerCase().replace(/\s+/g,' ').trim();
 }
+function transliteratedArabicQuery(value) {
+  let text=String(value||'').normalize('NFKD').replace(/\p{M}/gu,'');
+  if(!/[א-ת]/.test(text))return '';
+  const digraphs={"ג":"ج","ח":"خ","כ":"خ","ע":"غ","צ":"ض","ד":"ذ","ת":"ث","ט":"ظ","ז":"ظ"};
+  text=text.replace(/([גחכעצדתטז])['׳’]/g,(_,letter)=>digraphs[letter]);
+  const letters={'א':'ا','ב':'ب','ג':'ج','ד':'د','ה':'ه','ו':'و','ז':'ز','ח':'ح','ט':'ط','י':'ي','כ':'ك','ך':'ك','ל':'ل','מ':'م','ם':'م','נ':'ن','ן':'ن','ס':'س','ע':'ع','פ':'ف','ף':'ف','צ':'ص','ץ':'ص','ק':'ق','ר':'ر','ש':'ش','ת':'ت'};
+  text=text.replace(/[א-ת]/g,letter=>letters[letter]||letter);
+  return normalizeVocabularySearch(text);
+}
 function searchVocabulary(pool,query) {
   const text=normalizeVocabularySearch(query);if(!text)return [];
-  const terms=text.split(' '),seen=new Set();
+  const queries=[...new Set([text,transliteratedArabicQuery(query)].filter(Boolean))],seen=new Set();
   return pool.flatMap((word,index)=>{
     const id=itemKey(word);if(word.active===false||seen.has(id))return [];
     seen.add(id);
     const heads=[word.w,word.tr,...(word.m||[])].map(normalizeVocabularySearch);
     const examples=[word.s,word.t].map(normalizeVocabularySearch);
     const searchable=[...heads,...examples].join(' ');
-    if(!terms.every(term=>searchable.includes(term)))return [];
-    const rank=heads.includes(text)?0:heads.some(h=>h.startsWith(text))?1:
-      heads.some(h=>terms.every(term=>h.includes(term)))?2:3;
+    const ranks=queries.flatMap(candidate=>{
+      const terms=candidate.split(' ');
+      if(!terms.every(term=>searchable.includes(term)))return [];
+      return [heads.includes(candidate)?0:heads.some(h=>h.startsWith(candidate))?1:
+        heads.some(h=>terms.every(term=>h.includes(term)))?2:3];
+    });
+    if(!ranks.length)return [];
+    const rank=Math.min(...ranks);
     return [{word,rank,index}];
   }).sort((a,b)=>a.rank-b.rank||a.index-b.index).map(match=>match.word);
 }

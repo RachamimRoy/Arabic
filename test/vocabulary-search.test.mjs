@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const code=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 function extract(name){const start=code.indexOf('function '+name+'('),signature=/\)\s*\{/.exec(code.slice(start));let depth=0;for(let i=start+signature.index+signature[0].length-1;i<code.length;i++){if(code[i]==='{')depth++;if(code[i]==='}'&&--depth===0)return code.slice(start,i+1)}throw Error(name)}
-function scope(extra={}){const s={itemKey:w=>w.id,...extra};vm.createContext(s);vm.runInContext(['normalizeVocabularySearch','searchVocabulary','updateHomeSearchClear','renderHomeSearch','closeHomeSearch'].map(extract).join('\n'),s);return s}
+function scope(extra={}){const s={itemKey:w=>w.id,...extra};vm.createContext(s);vm.runInContext(['normalizeVocabularySearch','transliteratedArabicQuery','searchVocabulary','updateHomeSearchClear','renderHomeSearch','closeHomeSearch'].map(extract).join('\n'),s);return s}
 const words=[
  {id:'example',w:'سَكَن',m:['מגורים'],s:'البيت *قريب* من هون',t:'*המגורים* ליד הבית'},
  {id:'direct',w:'بَيْت',m:['בַּיִת'],s:'هَاد *بَيْت* كْبِير',t:'זה *בית* גדול'},
@@ -46,4 +46,11 @@ test('Hebrew transliteration finds its Arabic headword without vowel marks',()=>
  assert.equal(s.searchVocabulary(pool,'פכר')[0].w,'فَكَّر');
  assert.equal(s.searchVocabulary(pool,'פַכַּר')[0].id,'think');
  assert.equal(s.searchVocabulary(pool,'فكر')[0].id,'think');
+});
+
+test('Hebrew transliteration also finds Arabic-only occurrences in other example sentences',()=>{
+ const s=scope(),pool=[{id:'idea',w:'فِكْرَة',m:['רעיון'],tr:'פִכְּרַה',s:'هو *بفكّر* بالموضوع',t:'הוא חושב על הנושא'}];
+ assert.equal(s.searchVocabulary(pool,'פכר')[0].id,'idea');
+ assert.equal(s.transliteratedArabicQuery('פכר'),'فكر');
+ assert.equal(s.transliteratedArabicQuery("ח׳בז"),'خبز');
 });
