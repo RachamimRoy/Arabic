@@ -180,7 +180,7 @@ function loadListAudio(container,words) {
   rows.forEach(row=>listAudioObserver.observe(row));
 }
 const STAR_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7c.65 0 1.16.39 1.45 1.05l2.22 4.46 4.92.72c.72.1 1.16.57 1.16 1.2 0 .39-.2.77-.54 1.08l-3.56 3.47.84 4.9c.12.72-.2 1.29-.8 1.5-.38.15-.82.08-1.22-.14L12 18.62l-4.47 2.35c-.65.34-1.3.26-1.67-.2-.23-.3-.3-.7-.23-1.1l.85-4.9-3.56-3.47c-.52-.5-.66-1.14-.34-1.66.2-.34.56-.55.98-.61l4.92-.72 2.22-4.46c.29-.66.8-1.05 1.3-1.05Z"/></svg>'
-const JOURNEY_STAR_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.57 0.78 Q12.00 0.30 12.43 0.78 L16.27 5.04 Q16.70 5.53 17.30 5.79 L22.53 8.12 Q23.13 8.38 22.80 8.95 L19.93 13.91 Q19.61 14.47 19.54 15.12 L18.94 20.82 Q18.88 21.47 18.24 21.33 L12.64 20.14 Q12.00 20.00 11.36 20.14 L5.76 21.33 Q5.12 21.47 5.06 20.82 L4.46 15.12 Q4.39 14.47 4.07 13.91 L1.20 8.95 Q0.87 8.38 1.47 8.12 L6.70 5.79 Q7.30 5.53 7.73 5.04 Z"/></svg>';
+const JOURNEY_STAR_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.04 1.24 Q12 .02 12.96 1.24 L16.28 6.02 Q16.65 6.56 17.29 6.76 L22.64 8.32 Q24.02 8.72 23.15 9.93 L19.78 14.55 Q19.48 14.97 19.48 15.56 L19.48 21.54 Q19.48 23.05 18.04 22.61 L12.48 20.89 Q12 20.73 11.52 20.89 L5.96 22.61 Q4.52 23.05 4.52 21.54 L4.52 15.56 Q4.52 14.97 4.22 14.55 L.85 9.93 Q-.02 8.72 1.36 8.32 L6.71 6.76 Q7.35 6.56 7.72 6.02 Z"/></svg>';
 function setFavoriteButton(button,q){if(!button)return;const selected=Boolean(q&&favorites.has(itemKey(q)));button.innerHTML=STAR_ICON;button.classList.toggle('is-favorite',selected);button.setAttribute('aria-pressed',String(selected));button.setAttribute('aria-label',selected?'הסרה מהמועדפים':'הוספה למועדפים');button.dataset.favoriteId=q?itemKey(q):''}
 function toggleFavorite(id){if(!id)return;if(favorites.has(id))favorites.delete(id);else favorites.add(id);saveState();updateCounts();setFavoriteButton(by('featuredFavorite'),items.find(q=>itemKey(q)===by('featuredFavorite')?.dataset.favoriteId)||items.find(q=>itemKey(q)===id));setFavoriteButton(by('quizFavorite'),order[index]);setFavoriteButton(by('flipFavorite'),order[index]);if(activeView==='list')showList(activeListType)}
 const typeLabels = {
@@ -943,10 +943,30 @@ function highlightSearchMatches(container,query) {
   },{rootMargin:'160px'});
   cards.forEach(card=>searchHighlightObserver.observe(card));
 }
+let homeSearchMode=false,lastSearchScroll=0,searchHeaderOffset=0;
+function setHomeSearchMode(active) {
+  by('homePage').classList.toggle('search-active',active);
+  by('homePractice').hidden=active;
+  if(homeSearchMode===active)return;
+  homeSearchMode=active;
+  lastSearchScroll=listScrollPosition();searchHeaderOffset=0;
+  by('homeSearch').style.removeProperty('top');
+}
+function updateHomeSearchScroll() {
+  if(!homeSearchMode||activeView!=='home'||document.body.classList.contains('menu-open'))return;
+  const scroll=listScrollPosition(),delta=scroll-lastSearchScroll;
+  lastSearchScroll=scroll;
+  const search=by('homeSearch');
+  searchHeaderOffset=scroll?Math.max(-search.offsetHeight-12,Math.min(0,searchHeaderOffset-delta)):0;
+  search.style.top=searchHeaderOffset+'px';
+}
+window.addEventListener('scroll',updateHomeSearchScroll,{passive:true});
+window.addEventListener('resize',updateHomeSearchScroll);
 function updateHomeSearchClear() {
   const input=by('homeSearchInput');
   const active=Boolean(input.value||document.activeElement===input);
   by('homeSearchClear').hidden=!active;by('homeSearchGlyph').hidden=active;
+  setHomeSearchMode(active);
 }
 function renderHomeSearch() {
   const input=by('homeSearchInput'),active=Boolean(normalizeVocabularySearch(input.value));
