@@ -818,3 +818,16 @@ button{touch-action:manipulation}
 .home-page>.continue-learning{margin-bottom:0}
 .home-search{margin:0 0 4px}
 @media(max-width:560px){#homeBrowse{gap:12px}}
+
+/* Shared lesson/search corners and the compact centered header journey. */
+:root{--lesson-radius:11px}
+.lesson-card,.home-search input{border-radius:var(--lesson-radius)}
+.home-search-glyph{position:absolute;inset-inline-end:5px;top:5px;width:42px;height:42px;display:grid;place-items:center;padding:10px;color:#999;pointer-events:none}
+.home-search-glyph svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.home-search-results .search-match{background:transparent;color:var(--blue);font:inherit;font-weight:600}
+.top .home-journey{flex:1;max-width:420px;margin-inline:36px;min-height:52px;justify-content:center}
+.top .home-journey .journey-level{flex-basis:50px;width:50px;height:50px;z-index:3}
+.top .home-journey .journey-level strong{font-size:21px;padding-top:0;transform:translateY(1px);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.top .home-journey .journey-window{margin-left:-25px;min-width:0}
+@media(max-width:560px){:root{--lesson-radius:10px}}
+@media(max-width:360px){.top .home-journey{margin-inline:20px}.top .home-journey .journey-level{flex-basis:46px;width:46px;height:46px}.top .home-journey .journey-window{margin-left:-23px}.top .home-journey .journey-level strong{font-size:20px}}
