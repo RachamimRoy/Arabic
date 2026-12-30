@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const code=fs.readFileSync(new URL('../app.js',import.meta.url),'utf8');
 function extract(name){const start=code.indexOf('function '+name+'('),signature=/\)\s*\{/.exec(code.slice(start));let depth=0;for(let i=start+signature.index+signature[0].length-1;i<code.length;i++){if(code[i]==='{')depth++;if(code[i]==='}'&&--depth===0)return code.slice(start,i+1)}throw Error(name)}
-function scope(extra={}){const s={itemKey:w=>w.id,searchHighlightObserver:null,highlightSearchMatches(){},...extra};vm.createContext(s);vm.runInContext(['normalizeVocabularySearch','transliteratedArabicQuery','searchHighlightRanges','searchVocabulary','updateHomeSearchClear','renderHomeSearch','closeHomeSearch'].map(extract).join('\n'),s);return s}
+function scope(extra={}){const s={itemKey:w=>w.id,setHomeSearchMode(){},searchHighlightObserver:null,highlightSearchMatches(){},...extra};vm.createContext(s);vm.runInContext(['normalizeVocabularySearch','transliteratedArabicQuery','searchHighlightRanges','searchVocabulary','updateHomeSearchClear','renderHomeSearch','closeHomeSearch'].map(extract).join('\n'),s);return s}
 const words=[
  {id:'example',w:'سَكَن',m:['מגורים'],s:'البيت *قريب* من هون',t:'*המגורים* ליד הבית'},
  {id:'direct',w:'بَيْت',m:['בַּיִת'],s:'هَاد *بَيْت* كْبِير',t:'זה *בית* גדול'},
@@ -82,4 +82,17 @@ test('transliteration apostrophes stay within a single search term and never mat
   assert.equal(s.searchHighlightRanges('שַעְ'+quote+'ל',query).length,1);
   assert.equal(s.searchHighlightRanges('شَغَل',query).length,1);
  }
+});
+
+test('search mode hides practice and the original field follows upward scrolling',()=>{
+ const toggles=[],top={},els={homePage:{classList:{toggle:(name,on)=>toggles.push([name,on])}},homePractice:{hidden:false},homeSearch:{offsetHeight:68,style:{removeProperty:k=>delete top[k],set top(v){top.top=v}}}};
+ let scroll=0;const s={by:id=>els[id],listScrollPosition:()=>scroll,activeView:'home',document:{body:{classList:{contains:()=>false}}}};
+ vm.createContext(s);vm.runInContext('let homeSearchMode=false,lastSearchScroll=0,searchHeaderOffset=0;'+['setHomeSearchMode','updateHomeSearchScroll'].map(extract).join('\n'),s);
+ s.setHomeSearchMode(true);assert.equal(els.homePractice.hidden,true);
+ scroll=300;s.updateHomeSearchScroll();assert.equal(top.top,'-80px');
+ scroll=260;s.updateHomeSearchScroll();assert.equal(top.top,'-40px');
+ scroll=210;s.updateHomeSearchScroll();assert.equal(top.top,'0px');
+ scroll=0;s.updateHomeSearchScroll();assert.equal(top.top,'0px');
+ s.setHomeSearchMode(false);assert.equal(els.homePractice.hidden,false);assert.equal(top.top,undefined);
+ assert.deepEqual(toggles,[['search-active',true],['search-active',false]]);
 });

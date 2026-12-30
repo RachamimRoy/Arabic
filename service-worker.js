@@ -1,5 +1,5 @@
-const CACHE_NAME='qawaem-v21.12';
-const APP_SHELL=['./sounds/tone.mp3','./sounds/complete.mp3','./sounds/level.mp3','./','./index.html','./styles.css?v=21.12','./app.js?v=21.12','./manifest.webmanifest','./icons/qawaem-192.png','./icons/qawaem-512.png','./icons/qawaem-maskable-512.png','./icons/settings.png','./upload/image(43).png','./upload/image(44).png','./fonts/fredoka-hebrew-400-normal.woff2','./fonts/fredoka-hebrew-500-normal.woff2','./fonts/fredoka-hebrew-600-normal.woff2','./fonts/fredoka-latin-400-normal.woff2','./fonts/fredoka-latin-500-normal.woff2','./fonts/fredoka-latin-600-normal.woff2','./fonts/google-sans-400-arabic.woff2','./fonts/google-sans-600-arabic.woff2','./fonts/google-sans-700-arabic.woff2'];
+const CACHE_NAME='qawaem-v21.13';
+const APP_SHELL=['./sounds/tone.mp3','./sounds/complete.mp3','./sounds/level.mp3','./','./index.html','./styles.css?v=21.13','./app.js?v=21.13','./manifest.webmanifest','./icons/qawaem-192.png','./icons/qawaem-512.png','./icons/qawaem-maskable-512.png','./icons/settings.png','./upload/image(43).png','./upload/image(44).png','./fonts/fredoka-hebrew-400-normal.woff2','./fonts/fredoka-hebrew-500-normal.woff2','./fonts/fredoka-hebrew-600-normal.woff2','./fonts/fredoka-latin-400-normal.woff2','./fonts/fredoka-latin-500-normal.woff2','./fonts/fredoka-latin-600-normal.woff2','./fonts/google-sans-400-arabic.woff2','./fonts/google-sans-600-arabic.woff2','./fonts/google-sans-700-arabic.woff2'];
 
 
 self.addEventListener('install',event=>{

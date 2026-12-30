@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="./icons/qawaem-192.png">
 <title>قوائم</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<link rel="stylesheet" href="./styles.css?v=21.12">
+<link rel="stylesheet" href="./styles.css?v=21.13">
 </head>
 <body class="app-booting">
 <div class="launch-splash" aria-hidden="true">
@@ -42,7 +42,7 @@
       <span id="homeSearchGlyph" class="home-search-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5"/></svg></span>
       <button id="homeSearchClear" class="home-search-clear" type="button" aria-label="סגירת החיפוש" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
-    <div class="continue-learning">
+    <div id="homePractice" class="continue-learning">
       <button id="continueLearningButton" class="primary continue-learning-button" type="button">תרגול</button>
     </div>
     <section id="homeSearchResults" class="home-search-results" aria-label="תוצאות חיפוש" hidden>
@@ -123,7 +123,7 @@
     <div class="summary-head summary-heading-row"><button id="continueButton" class="nav-button summary-continue" type="button">סט הבא</button><h2 id="summaryTitle" class="summary-title"></h2></div>
     <div id="summaryAnimation" class="summary-animation">
     <div id="summaryJourney" class="summary-journey" role="progressbar" aria-label="צעדי למידה בכל השיעורים" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0">
-      <span id="summaryJourneyStar" class="journey-level" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.57 0.78 Q12.00 0.30 12.43 0.78 L16.27 5.04 Q16.70 5.53 17.30 5.79 L22.53 8.12 Q23.13 8.38 22.80 8.95 L19.93 13.91 Q19.61 14.47 19.54 15.12 L18.94 20.82 Q18.88 21.47 18.24 21.33 L12.64 20.14 Q12.00 20.00 11.36 20.14 L5.76 21.33 Q5.12 21.47 5.06 20.82 L4.46 15.12 Q4.39 14.47 4.07 13.91 L1.20 8.95 Q0.87 8.38 1.47 8.12 L6.70 5.79 Q7.30 5.53 7.73 5.04 Z"/></svg><strong id="summaryJourneySegment"></strong></span>
+      <span id="summaryJourneyStar" class="journey-level" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.04 1.24 Q12 .02 12.96 1.24 L16.28 6.02 Q16.65 6.56 17.29 6.76 L22.64 8.32 Q24.02 8.72 23.15 9.93 L19.78 14.55 Q19.48 14.97 19.48 15.56 L19.48 21.54 Q19.48 23.05 18.04 22.61 L12.48 20.89 Q12 20.73 11.52 20.89 L5.96 22.61 Q4.52 23.05 4.52 21.54 L4.52 15.56 Q4.52 14.97 4.22 14.55 L.85 9.93 Q-.02 8.72 1.36 8.32 L6.71 6.76 Q7.35 6.56 7.72 6.02 Z"/></svg><strong id="summaryJourneySegment"></strong></span>
       <div class="journey-window"><div class="journey-track"><div id="summaryJourneyLosses" class="journey-losses"></div><div id="summaryJourneyFill" class="journey-fill"></div></div></div>
       <div id="summaryJourneyConfetti" class="summary-confetti" aria-hidden="true"></div>
     </div>
@@ -184,10 +184,10 @@
     </div>
   </div>
   <button id="resetProgress" class="menu-row danger setting-row" type="button"><span>איפוס התקדמות</span><strong class="menu-icon"><svg class="setting-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6M19 4v4h-4"/></svg></strong></button>
-  <p id="appVersion" class="app-version">v21.12 · פרודקשן</p>
+  <p id="appVersion" class="app-version">v21.13 · פרודקשן</p>
 </aside>
 
-<script src="./app.js?v=21.12" defer></script>
+<script src="./app.js?v=21.13" defer></script>
 </body>
 </html>
 

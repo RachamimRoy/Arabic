@@ -831,3 +831,8 @@ button{touch-action:manipulation}
 .top .home-journey .journey-window{margin-left:-25px;min-width:0}
 @media(max-width:560px){:root{--lesson-radius:10px}}
 @media(max-width:360px){.top .home-journey{margin-inline:20px}.top .home-journey .journey-level{flex-basis:46px;width:46px;height:46px}.top .home-journey .journey-window{margin-left:-23px}.top .home-journey .journey-level strong{font-size:20px}}
+
+/* Reveal the original search field as the user scrolls back toward it. */
+.wrap:has(.home-page.search-active){overflow:visible}
+.home-page.search-active>.home-search{position:sticky;top:0;z-index:18;background:#fff;padding-block:8px;margin-top:-8px;margin-bottom:-4px}
+.home-page.search-active .home-search-clear,.home-page.search-active .home-search-glyph{top:13px}
