@@ -858,14 +858,14 @@ function sortVocabularyList(words) {
 function normalizeVocabularySearch(value) {
   return String(value||'').normalize('NFKD').replace(/\p{M}/gu,'')
     .replace(/[\u0640\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'')
-    .replace(/ى/g,'ي').replace(/\*/g,'').replace(/[\p{P}\p{S}]/gu,' ')
+    .replace(/ى/g,'ي').replace(/[*'׳’‘ʼ]/g,'').replace(/[\p{P}\p{S}]/gu,' ')
     .toLowerCase().replace(/\s+/g,' ').trim();
 }
 function transliteratedArabicQuery(value) {
   let text=String(value||'').normalize('NFKD').replace(/\p{M}/gu,'');
   if(!/[א-ת]/.test(text))return '';
   const digraphs={"ג":"ج","ח":"خ","כ":"خ","ע":"غ","צ":"ض","ד":"ذ","ת":"ث","ט":"ظ","ז":"ظ"};
-  text=text.replace(/([גחכעצדתטז])['׳’]/g,(_,letter)=>digraphs[letter]);
+  text=text.replace(/([גחכעצדתטז])['׳’‘ʼ]/g,(_,letter)=>digraphs[letter]);
   const letters={'א':'ا','ב':'ب','ג':'ج','ד':'د','ה':'ه','ו':'و','ז':'ز','ח':'ح','ט':'ط','י':'ي','כ':'ك','ך':'ك','ל':'ل','מ':'م','ם':'م','נ':'ن','ן':'ن','ס':'س','ע':'ع','פ':'ف','ף':'ف','צ':'ص','ץ':'ص','ק':'ق','ר':'ر','ש':'ش','ת':'ت'};
   text=text.replace(/[א-ת]/g,letter=>letters[letter]||letter);
   return normalizeVocabularySearch(text);
@@ -897,7 +897,7 @@ function searchHighlightRanges(value,query) {
     const end=offset+char.length;
     const piece=char.normalize('NFKD').replace(/\p{M}/gu,'')
       .replace(/[\u0640\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'')
-      .replace(/ى/g,'ي').replace(/\*/g,'').replace(/[\p{P}\p{S}\s]/gu,' ').toLowerCase();
+      .replace(/ى/g,'ي').replace(/[*'׳’‘ʼ]/g,'').replace(/[\p{P}\p{S}\s]/gu,' ').toLowerCase();
     if(!piece&&ends.length)ends[ends.length-1]=end;
     for(const letter of piece){
       if(letter===' '&&(!normalized||normalized.endsWith(' '))){if(ends.length)ends[ends.length-1]=end;continue}

@@ -69,3 +69,17 @@ test('repeated matches are separate and duplicate query alternatives do not nest
  assert.equal(s.searchHighlightRanges('בית','בית بيت').length,1);
  assert.equal(s.searchHighlightRanges('<script>','[').length,0);
 });
+
+test('transliteration apostrophes stay within a single search term and never match scattered letters',()=>{
+ const s=scope(),pool=[
+  {id:'work',w:'شَغَل',tr:'שַעְ׳ל',m:['עבודה'],s:'هو شغل المحرك'},
+  {id:'divorce',w:'طَلَّق',tr:'טַלַّק',m:['גירש'],t:'הוא גירש את אשתו בשנה שעברה'}
+ ];
+ for(const quote of ["'",'׳','’','‘','ʼ']){
+  const query='שע'+quote+'ל';
+  assert.deepEqual(Array.from(s.searchVocabulary(pool,query),w=>w.id),['work']);
+  assert.equal(s.searchHighlightRanges('הוא גירש את אשתו בשנה שעברה (טלק)',query).length,0);
+  assert.equal(s.searchHighlightRanges('שַעְ'+quote+'ל',query).length,1);
+  assert.equal(s.searchHighlightRanges('شَغَل',query).length,1);
+ }
+});
